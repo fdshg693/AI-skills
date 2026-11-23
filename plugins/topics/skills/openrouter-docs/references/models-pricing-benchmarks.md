@@ -5,6 +5,7 @@ Source:
 - `guides/overview/models`（`extract_doc_section.py`でローカルキャッシュから再取得可能）
 - `https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties`（OpenAPI自動生成ページ。`output/llms.txt`・`output/llms-full.txt`のクロール対象外のため、`extract_doc_section.py`では取得できない。再確認は**WebFetchで直接このURLを取得**すること）
 - `GET https://openrouter.ai/api/v1/models/{author}/{slug}/endpoints`（2026-08-29時点でWebFetchによる実APIレスポンスを確認）
+- `GET https://openrouter.ai/api/v1/models`（2026-11-23時点で認証なしの実APIレスポンスを確認。下の「2026-11時点の実挙動」節）
 
 OpenRouterは「全モデルの価格・対応パラメータ・ベンチマークスコアを横断比較する」「特定モデルをプロバイダ別の価格・稼働率で比較する」ための複数のModels系エンドポイントを公開している。認証不要（`Authorization`ヘッダなしでも200が返る）だが、レート制限緩和のためAPIキー付与が推奨される。
 
@@ -21,45 +22,47 @@ TypeScript SDKでは`openRouter.models.list()` / `.count()` / `.listForUser()`�
 
 ## `GET /api/v1/models` クエリパラメータ
 
-| パラメータ                                          | 型      | 説明                                                                |
-| --------------------------------------------------- | ------- | ------------------------------------------------------------------- |
-| `offset` / `limit`                                  | integer | ページネーション（`limit`上限1000）                                 |
-| `q`                                                 | string  | モデル名検索                                                        |
-| `category`                                          | string  | ユースケース別フィルタ（例: `programming`）                         |
-| `arch`                                              | string  | アーキテクチャ絞り込み                                              |
-| `model_authors`                                     | string  | 作成組織（カンマ区切り、例: `openai,anthropic`）                    |
-| `providers`                                         | string  | ホスティングプロバイダ絞り込み                                      |
-| `input_modalities` / `output_modalities`            | string  | 入出力モダリティ（`text,image`等、`output_modalities=all`で全件）   |
-| `supported_parameters`                              | string  | 対応APIパラメータ（例: `tools`でtool calling対応モデルのみ）        |
-| `context`                                           | integer | 最小コンテキスト長                                                  |
-| `min_price` / `max_price`                           | number  | プロンプト価格の範囲（$/M tokens）                                  |
-| `min_output_price` / `max_output_price`             | number  | 出力価格の範囲                                                      |
-| `min_age_days` / `max_age_days`                     | integer | OpenRouter追加からの経過日数                                        |
-| `min_intelligence_index` / `max_intelligence_index` | number  | Artificial Analysis「Intelligence Index」の範囲                     |
-| `min_coding_index` / `max_coding_index`             | number  | 同「Coding Index」の範囲                                            |
-| `min_agentic_index` / `max_agentic_index`           | number  | 同「Agentic Index」の範囲                                           |
-| `min_tool_success_rate` / `max_tool_success_rate`   | number  | ツール呼び出し成功率（0〜1）の範囲                                  |
-| `distillable`                                       | string  | 蒸留可否フィルタ                                                    |
-| `zdr`                                               | string  | Zero Data Retentionエンドポイントのみに絞る                         |
-| `region`                                            | string  | データ処理リージョン（例: `eu`）                                    |
-| `sort`                                              | string  | ソート順（下表）                                                    |
-| `use_rss` / `use_rss_chat_links`                    | string  | RSS形式で返す（`https://openrouter.ai/api/v1/models?use_rss=true`） |
+| パラメータ                                          | 型      | 説明                                                                 |
+| --------------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `offset` / `limit`                                  | integer | ページネーション（`limit`上限1000。超えると400。省略すると全件）     |
+| `q`                                                 | string  | モデル名検索                                                         |
+| `category`                                          | string  | ユースケース別フィルタ（例: `programming`）                          |
+| `arch`                                              | string  | アーキテクチャ絞り込み                                               |
+| `model_authors`                                     | string  | 作成組織（カンマ区切り、例: `openai,anthropic`）                     |
+| `providers`                                         | string  | ホスティングプロバイダ絞り込み                                       |
+| `input_modalities` / `output_modalities`            | string  | 入出力モダリティ（`text,image`等、`output_modalities=all`で全件）    |
+| `supported_parameters`                              | string  | 対応APIパラメータ（例: `tools`でtool calling対応モデルのみ）         |
+| `context`                                           | integer | 最小コンテキスト長                                                   |
+| `min_price` / `max_price`                           | number  | プロンプト価格の範囲（$/M tokens）                                   |
+| `min_output_price` / `max_output_price`             | number  | 出力価格の範囲                                                       |
+| `min_age_days` / `max_age_days`                     | integer | OpenRouter追加からの経過日数                                         |
+| `min_intelligence_index` / `max_intelligence_index` | number  | Artificial Analysis「Intelligence Index」の範囲                      |
+| `min_coding_index` / `max_coding_index`             | number  | 同「Coding Index」の範囲（2026-11時点で値が全件nullのため0件になる） |
+| `min_agentic_index` / `max_agentic_index`           | number  | 同「Agentic Index」の範囲（同上）                                    |
+| `min_tool_success_rate` / `max_tool_success_rate`   | number  | ツール呼び出し成功率（0〜1）の範囲                                   |
+| `distillable`                                       | string  | 蒸留可否フィルタ                                                     |
+| `zdr`                                               | string  | Zero Data Retentionエンドポイントのみに絞る                          |
+| `region`                                            | string  | データ処理リージョン（例: `eu`）                                     |
+| `sort`                                              | string  | ソート順（下表）                                                     |
+| `use_rss` / `use_rss_chat_links`                    | string  | RSS形式で返す（`https://openrouter.ai/api/v1/models?use_rss=true`）  |
 
 `min_intelligence_index`以下のベンチマーク系フィルタ・`min_price`系の価格フィルタはOpenAPI生成ページ由来で`output/llms-full.txt`未収録のため、数値の単位や境界挙動（inclusive/exclusiveなど）を断定する前にWebFetchで該当URLを再取得して裏取りすること。
 
 ### `sort`の値（`guides/overview/models`で確認済み）
 
-| 値                            | 説明                                                     |
-| ----------------------------- | -------------------------------------------------------- |
-| `pricing-low-to-high`         | 安い順（prompt/completion/request/web_searchの加重平均） |
-| `pricing-high-to-low`         | 高い順                                                   |
-| `context-high-to-low`         | コンテキスト長が大きい順                                 |
-| `throughput-high-to-low`      | スループット（p50, tokens/sec）が高い順                  |
-| `latency-low-to-high`         | 初回トークンまでのレイテンシ（p50）が短い順              |
-| `most-popular` / `top-weekly` | 直近1週間の処理トークン数が多い順（同義）                |
-| `newest`                      | OpenRouterへの追加が新しい順                             |
+| 値                             | 説明                                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pricing-low-to-high`          | 安い順（prompt/completion/request/web_searchの加重平均）                                                                                                     |
+| `pricing-high-to-low`          | 高い順                                                                                                                                                       |
+| `context-high-to-low`          | コンテキスト長が大きい順                                                                                                                                     |
+| `throughput-high-to-low`       | スループット（p50, tokens/sec）が高い順                                                                                                                      |
+| `latency-low-to-high`          | 初回トークンまでのレイテンシ（p50）が短い順                                                                                                                  |
+| `most-popular` / `top-weekly`  | 直近1週間の処理トークン数が多い順（同義）                                                                                                                    |
+| `newest`                       | OpenRouterへの追加が新しい順                                                                                                                                 |
+| `<index>-high-to-low`          | 各Artificial Analysis指数が高い順（`intelligence-index-high-to-low`・`engineering-index-high-to-low`等。公式リファレンスで確認、正確な値はWebFetchで裏取り） |
+| `design-arena-elo-high-to-low` | Design ArenaのELOが高い順                                                                                                                                    |
 
-データが無いモデルはソート対象次元で末尾に回る。`sort`省略時は互換性のためデフォルト順を維持。
+データが無いモデルはソート対象次元で末尾に回る。`sort`省略時は互換性のためデフォルト順を維持。不正な値を渡すとエラーではなく`data`がnullで返る。
 
 同じフィルタ（`output_modalities`等）は`/api/v1/models/count`でも使え、一覧結果と件数の整合性を保てる。
 
@@ -113,14 +116,17 @@ curl "https://openrouter.ai/api/v1/model/openai/gpt-4:free"             # :free�
   ],
   "artificial_analysis": {
     "intelligence_index": 71.4,
-    "coding_index": 63.2,
-    "agentic_index": 55.8,
+    "coding_index": null, // 2026-11時点で全件null（キーだけ残っている）
+    "agentic_index": null, // 同上
+    "engineering_index": 68.9,
+    // ほかに finance_and_accounting_index・legal_index などの業務領域別指数、
+    // openness_index・multilingual_index など（値の無いキーもある）
   },
 }
 ```
 
 - **Design Arena**（[designarena.org](https://designarena.org)）: `arena`（`models`/`builders`/`agents`）×`category`（`website`/`gamedev`等）の組ごとに、OpenRouter掲載モデル内での相対順位（ELO・win_rate・rank）。外部リーダーボード全体ではなくOpenRouter掲載モデル間での順位である点に注意。
-- **Artificial Analysis**: `intelligence_index`/`coding_index`/`agentic_index`の3指標。`/api/v1/models`の`min_intelligence_index`等のフィルタ・ソートはこの値を参照する（推定。フィルタ名の対応関係は要WebFetch裏取り）。
+- **Artificial Analysis**: 当初は`intelligence_index`/`coding_index`/`agentic_index`の3指標だったが、2026-11時点では`coding_index`・`agentic_index`は全件null。代わりに`engineering_index`（intelligenceとの相関0.996）や業務領域別の指数が入っている。`intelligence_index`に値があるのは477件中106件（`:`付きvariantを除くと65件）。`/api/v1/models`の`min_intelligence_index`等のフィルタ・ソートはこの値を参照する（`min_intelligence_index`は実際に効くことを確認）。評価ごとのスコア（Terminal-Bench等）は含まれない。
 
 ベンチマークデータが無いモデルは`benchmarks`フィールドごと省略される。ベンチマークを持つモデルだけ抽出する例:
 
@@ -160,9 +166,22 @@ SDK版: `openRouter.endpoints.list({ author, slug })`。ZDR（Zero Data Retentio
 # tool calling対応かつ安い順
 curl "https://openrouter.ai/api/v1/models?supported_parameters=tools&sort=pricing-low-to-high"
 
-# コーディング性能が高い順に絞り込み（min_coding_indexは要裏取り）
-curl "https://openrouter.ai/api/v1/models?min_coding_index=70&sort=pricing-low-to-high"
+# intelligenceが一定以上のモデルを安い順に（min_coding_indexは値が全件nullなので使えない）
+curl "https://openrouter.ai/api/v1/models?min_intelligence_index=40&sort=pricing-low-to-high"
+
+# 全件を人気順で1回で取る（順位は配列の位置+1）
+curl "https://openrouter.ai/api/v1/models?sort=most-popular&limit=1000"
 
 # 特定モデルをプロバイダ別に価格・稼働率比較
 curl "https://openrouter.ai/api/v1/models/deepseek/deepseek-v3/endpoints"
 ```
+
+## 2026-11時点の実挙動（2026-11-23、認証なしのcurlで確認）
+
+- **件数と出力モダリティ**: パラメータなしで477件（`total_count`、`links.next`はnull）。既定で出力モダリティが絞られており、`output_modalities=all`を付けると743件（image・speech・embeddings・video・rerank等が増える）。
+- **`limit`・`offset`**: `limit`は上限1000で、超えると400（`Too big: expected number to be <=1000`）。省略すると全件。`offset`も効き、`links.next`に次ページのURLが入る。
+- **価格**: 値は文字列の$/token。`pricing.overrides[]`（`{min_prompt_tokens, prompt, completion, input_cache_read, input_cache_write}`）を持つモデルがあり、長いプロンプトで単価が上がる。ルーター系（`openrouter/auto`等）はprompt・completionが`"-1"`（固定価格なし）。
+- **variantと`~`エイリアス**: `:`を含むID（`:batch`・`:free`）がある。`~`始まりのIDは「最新版を指すエイリアス」で、`alias_target {name, slug}`を持ち、実体のモデルと重複する。一覧を集計するときは除く。
+- **新しいフィールド**: `hugging_face_id`・`knowledge_cutoff`・`alias_target`・`endpoints`（APIパスの配列で、プロバイダ情報ではない。プロバイダ別の価格・稼働率は上の`/endpoints`エンドポイントを使う）。
+- **throughput・latency**: レスポンスのフィールドには無く、`sort`の並び順として使えるだけ。
+- **レート制限・CORS**: `/models`固有の上限は文書に無く、`X-RateLimit-*`ヘッダも無い。GETに`access-control-allow-origin: *`と`cache-control: public, max-age=120, stale-while-revalidate=3600`が付く。

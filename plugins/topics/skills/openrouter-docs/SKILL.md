@@ -13,7 +13,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 !`python ${CLAUDE_SKILL_DIR}/download_openrouter_reference.py`
