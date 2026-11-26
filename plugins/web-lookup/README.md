@@ -5,7 +5,6 @@ WEB 調査用のスクリプトをスキルに同梱した Claude Code プラグ
 対応する CLI を `tools/` からインストールする必要はない。プラグイン（または個別スキル）をよそへ移しても動く。`tools/` 配下のインストール済み CLI を前提にするスキルは [my-tools](../../../tools/_plugin/my-tools/) に置く。
 
 - [skills/web-lookup/](skills/web-lookup/) — grep.app / Microsoft Learn / AWS Knowledge MCP / Tavily / Context7 を1つの同梱 CLI にまとめた WEB 調査
-- [skills/tav-lit/](skills/tav-lit/) — 既知の URL 1 件の本文（または関連部分）を Tavily extract で Markdown ファイルに取る（抽出スクリプト同梱）
 
 一覧は生成カタログ [skills/CATALOG.md](skills/CATALOG.md)。設計意図は各スキルの `README.md`、実行時の手順は `SKILL.md`。
 

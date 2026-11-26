@@ -5,6 +5,7 @@ description: Looks up current web information via a bundled CLI covering grep.ap
 # 前提: 起動は `uv run --project ${CLAUDE_SKILL_DIR} web-lookup`。`uv` 必須。
 # グローバル `uv tool install` はしない。`tools/` の CLI は使わない。
 # TAVILY_API_KEY / CONTEXT7_API_KEY が空なら該当バックエンドは unavailable。
+# TAVILY_API_BASE_URL で Tavily の接続先を差し替えられる（空なら https://api.tavily.com）。
 # WEB_LOOKUP_OUTPUT_DIR は未設定時 temp/web-lookup。
 # 同梱ファイル: ms.md / aws.md / ctx.md / grep.md / page.md / tav.md（各系統の判断フロー）
 # 設計意図・セットアップは同階層の README.md（人間のメンテナ向け）
@@ -12,14 +13,14 @@ allowed-tools: Bash(uv run *)
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: TAVILY_API_KEY, CONTEXT7_API_KEY, WEB_LOOKUP_OUTPUT_DIR
+  requires_env: TAVILY_API_KEY, TAVILY_API_BASE_URL, CONTEXT7_API_KEY, WEB_LOOKUP_OUTPUT_DIR
   dependencies: fastmcp, tavily-python, requests, python-dotenv, trafilatura, lxml
   requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: experimental
   description: no description
-  version: 1.4.0
+  version: 1.4.1
 ---
 
 ## いま使えるバックエンド
