@@ -20,7 +20,7 @@ meta:
 - interactive-learning
 ---
 name: interactive-learning
-description: Creates browser-based learning sessions with single-choice quizzes and readings with clickable terms. Use when a learner asks for an interactive lesson, wants to resume one, or reports that they answered a quiz or finished a reading in a session.
+description: Creates browser-based quizzes and readings with clickable terms and retrieves saved lessons and results. Use when a learner asks for an interactive lesson, wants to resume or retry one, reports an answer or a finished reading, asks to see a quiz they took before or review past mistakes, or asks to open the learning library.
 meta:
   tag: []
   requires_repo_tools: none
@@ -31,5 +31,5 @@ meta:
   requires_skills: none
   status: experimental
   description: 会話とブラウザを行き来しながら、クイズと読み物で学習する
-  version: 1.0.0
+  version: 1.1.0
 ---

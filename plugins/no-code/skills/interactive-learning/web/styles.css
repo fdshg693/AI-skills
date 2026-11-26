@@ -247,3 +247,252 @@ dialog::backdrop {
 .example p {
   margin-block-start: .25rem;
 }
+
+.library-return {
+  display: inline-block;
+  margin-block-end: 1rem;
+}
+
+.library {
+  width: min(100% - 2rem, 72rem);
+}
+
+.library-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  margin-block-end: 1.25rem;
+}
+
+.library-header h1 {
+  margin: 0;
+}
+
+.library-nav,
+.library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.library-button {
+  min-block-size: 2.75rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: white;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.library-button:hover:not(:disabled),
+.library-button[aria-current="page"] {
+  background: #edf6ef;
+  border-color: var(--accent);
+}
+
+.library-button.danger {
+  color: #852c20;
+}
+
+.library-button.danger:hover:not(:disabled) {
+  border-color: #852c20;
+  background: #fff0ea;
+}
+
+.library-button:disabled {
+  background: #f5f5ef;
+  color: var(--muted);
+  cursor: default;
+}
+
+.library-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.library-filters[hidden] {
+  display: none;
+}
+
+.library-field,
+.library-filters label {
+  display: grid;
+  min-inline-size: 0;
+  gap: .3rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.library-filters input,
+.library-filters select {
+  width: 100%;
+  min-block-size: 2.75rem;
+  padding: .45rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: white;
+  color: #202a25;
+  font: inherit;
+}
+
+.library-date-filter {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.library-date-filter legend {
+  margin-block-end: .25rem;
+  font-size: .95rem;
+}
+
+#library-timezone {
+  color: var(--muted);
+  font-size: .85em;
+  font-weight: 400;
+}
+
+.library-status {
+  margin: 1rem 0 .75rem;
+  color: var(--muted);
+}
+
+.library-status.error {
+  color: #852c20;
+}
+
+.library-toolbar {
+  margin-block: .75rem;
+}
+
+.library-checkbox {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+
+.library-checkbox input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.library-toolbar span {
+  margin-inline: .25rem .5rem;
+  color: var(--muted);
+}
+
+.library-rows {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: white;
+  list-style: none;
+}
+
+.library-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .55rem .85rem;
+  padding: 1rem;
+}
+
+.library-row + .library-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.library-row h3,
+.library-meta {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.library-row h3 {
+  font-size: 1.1rem;
+}
+
+.library-row > .library-actions:empty {
+  display: none;
+}
+
+.library-meta,
+.library-material-title {
+  color: var(--muted);
+}
+
+.library-material-title {
+  margin-block-start: .25rem;
+  white-space: pre-wrap;
+}
+
+.library-details {
+  grid-column: 2 / -1;
+}
+
+.library-details .library-details {
+  margin-block: .65rem;
+}
+
+.library-details summary {
+  color: var(--accent);
+  cursor: pointer;
+  white-space: pre-wrap;
+}
+
+.library-details p {
+  margin-block-start: .4rem;
+}
+
+.library-group-title {
+  margin-block: 1.25rem .5rem;
+}
+
+.library-empty {
+  margin: 0;
+  padding: 1rem;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .library-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .library-row > .library-actions {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 36rem) {
+  .library-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .library-title-filter,
+  .library-filters > .library-actions {
+    grid-column: 1 / -1;
+  }
+}

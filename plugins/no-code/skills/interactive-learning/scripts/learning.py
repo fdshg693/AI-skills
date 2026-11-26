@@ -2,36 +2,72 @@
 
 import argparse
 from contextlib import contextmanager
+from datetime import date, datetime, timedelta, timezone
 import errno
-import fcntl
 import hmac
 from http.client import HTTPConnection, HTTPException
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import socket
 import sqlite3
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 import threading
 import time
+from typing import NamedTuple
+from urllib.parse import parse_qs
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from material import MAX_JSON_BYTES, InputError, decode_json, fields, identifier, validate_material
-from storage import NotFound, Store
+from material import (
+    MAX_JSON_BYTES,
+    InputError,
+    decode_json,
+    fields,
+    identifier,
+    items,
+    validate_material,
+)
+from storage import Conflict, NotFound, Store
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 DEFAULT_PORT = 8765
 LOOPBACK = "127.0.0.1"
-DEFAULT_DIRECTORY = Path.home() / "Library" / "Application Support" / "interactive-learning"
+RUNTIME_VERSION = 2
 WEB = Path(__file__).resolve().parents[1] / "web"
 SESSION_ID = r"[A-Za-z0-9_-]{43}"
 PAGE_ROUTE = re.compile(rf"/sessions/({SESSION_ID})")
 API_ROUTE = re.compile(rf"/api/sessions/({SESSION_ID})(?:/(answers|readings)/([^/]+))?")
+LIBRARY_LINK = re.compile(r"/library/access/([a-f0-9]{64})")
+LIBRARY_API = "/library/api"
+MATERIAL_ROUTE = re.compile(
+    rf"{LIBRARY_API}/materials/([0-9]{{1,19}})/(attempts|resume|retry|saved)"
+)
+QUESTION_ROUTE = re.compile(rf"{LIBRARY_API}/sessions/({SESSION_ID})/questions/([^/]+)")
+KINDS = ("quiz", "reading")
+STATUSES = ("not_started", "in_progress", "completed")
+SEARCH_KEYS = (
+    "title",
+    "kind",
+    "status",
+    "studied_from",
+    "studied_through",
+    "timezone",
+    "last_answered_since",
+)
 STATIC = {
     "/assets/styles.css": ("styles.css", "text/css"),
     "/assets/app.js": ("app.js", "text/javascript"),
+    "/assets/library.js": ("library.js", "text/javascript"),
     "/assets/quiz.js": ("quiz.js", "text/javascript"),
     "/assets/reading.js": ("reading.js", "text/javascript"),
 }
@@ -52,14 +88,129 @@ def proof(token, purpose, challenge):
     return hmac.digest(token.encode(), f"{purpose}:{challenge}".encode(), "sha256").hex()
 
 
+def default_directory():
+    home = Path.home()
+    directory = home / ".interactive-learning"
+    legacy = home / "Library" / "Application Support" / "interactive-learning"
+    if not (directory / "learning.sqlite3").exists() and (legacy / "learning.sqlite3").exists():
+        return legacy
+    return directory
+
+
+def material_id(value, field="$.material_version_id"):
+    if type(value) is not int or not 0 < value < 2**63:
+        raise InputError(field, "Expected a positive material ID")
+    return value
+
+
+def session_id(value, field="$.session_id"):
+    if not isinstance(value, str) or not re.fullmatch(SESSION_ID, value):
+        raise InputError(field, "Expected a session ID")
+    return value
+
+
+def date_filter(value, field):
+    if value is None:
+        return None
+    try:
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            return date.fromisoformat(value)
+    except ValueError:
+        pass
+    raise InputError(field, "Expected a date in YYYY-MM-DD format")
+
+
+def answer_filter(value):
+    if value is None:
+        return None
+    try:
+        moment = datetime.fromisoformat(value)
+        if moment.utcoffset() is not None:
+            return moment.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        pass
+    raise InputError("$.last_answered_since", "Expected an ISO timestamp with a time zone")
+
+
+def display_zone(value):
+    if value is None or value == "UTC":
+        return timezone.utc
+    offset = re.fullmatch(r"([+-])([01][0-9]|2[0-3]):([0-5][0-9])", value)
+    if offset:
+        minutes = 60 * int(offset[2]) + int(offset[3])
+        return timezone(timedelta(minutes=minutes if offset[1] == "+" else -minutes))
+    try:
+        return ZoneInfo(value)
+    except (ValueError, ZoneInfoNotFoundError) as error:
+        raise InputError(
+            "$.timezone", "Expected an available IANA time zone or an offset such as +09:00"
+        ) from error
+
+
+def search_options(options):
+    kind, status = options.get("kind"), options.get("status")
+    if kind is not None and kind not in KINDS:
+        raise InputError("$.kind", "Expected quiz or reading")
+    if status is not None and status not in STATUSES:
+        raise InputError("$.status", "Expected not_started, in_progress or completed")
+    start = date_filter(options.get("studied_from"), "$.studied_from")
+    end = date_filter(options.get("studied_through"), "$.studied_through")
+    if start is not None and end is not None and start > end:
+        raise InputError("$.studied_through", "Expected a date on or after studied_from")
+    return {
+        "title": options.get("title") or "",
+        "kind": kind,
+        "status": status,
+        "studied_from": start,
+        "studied_through": end,
+        "display_timezone": display_zone(options.get("timezone")),
+        "last_answered_since": answer_filter(options.get("last_answered_since")),
+    }
+
+
+def query_options(query, allowed):
+    try:
+        params = parse_qs(query, keep_blank_values=True, errors="strict", max_num_fields=16)
+    except ValueError as error:
+        raise InputError("$", "Invalid query string") from error
+    for name, values in params.items():
+        if name not in allowed or len(values) != 1:
+            raise InputError(f"$.{name}", "Unexpected or repeated query parameter")
+    return {name: values[0] for name, values in params.items()}
+
+
+def trash_selection(data):
+    return {
+        "material_ids": [
+            material_id(value, field)
+            for field, value in items(data["material_ids"], "$.material_ids", minimum=0)
+        ],
+        "session_ids": [
+            session_id(value, field)
+            for field, value in items(data["session_ids"], "$.session_ids", minimum=0)
+        ],
+    }
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = False
+    allow_reuse_address = os.name != "nt"
+    allow_reuse_port = False
 
     def __init__(self, port, store, token):
         super().__init__((LOOPBACK, port), Handler)
         self.store = store
         self.token = token
         self.host = f"{LOOPBACK}:{self.server_port}"
+        self.library_cookie = f"learning_library_{self.server_port}"
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+    def library_proof(self, purpose):
+        return proof(self.token, purpose, "")
 
 
 class HTTPError(Exception):
@@ -76,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
         # Keep session URLs out of the runtime logs.
         pass
 
-    def reply(self, status, data, media_type="application/json"):
+    def reply(self, status, data, media_type="application/json", *, headers=()):
         if media_type == "application/json":
             data = json_bytes(data)
         self.send_response(status)
@@ -85,6 +236,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
+        for name, value in headers:
+            self.send_header(name, value)
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
@@ -103,6 +256,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400, error_body(error, "invalid_input"))
         except NotFound as error:
             self.reply(404, error_body(error, "not_found"))
+        except Conflict as error:
+            self.reply(409, error_body(error, "conflict"))
         except (OSError, sqlite3.Error) as error:
             self.reply(500, error_body(error, "runtime_error"))
 
@@ -115,12 +270,42 @@ class Handler(BaseHTTPRequestHandler):
     def get_route(self):
         if self.path == "/_health":
             challenge = self.read_challenge()
-            self.reply(200, {"proof": proof(self.server.token, "health", challenge)})
+            health = {"proof": proof(self.server.token, "health", challenge)}
+            if self.headers.get("X-Learning-Version") == "1":
+                health["version"] = RUNTIME_VERSION
+            self.reply(200, health)
+            return
+
+        link = LIBRARY_LINK.fullmatch(self.path)
+        if link:
+            if not hmac.compare_digest(link[1], self.server.library_proof("library-link")):
+                raise HTTPError(403, "forbidden", "Run the library command for a current link")
+            cookie = self.server.library_proof("library-cookie")
+            self.redirect_library(
+                headers=(
+                    (
+                        "Set-Cookie",
+                        f"{self.server.library_cookie}={cookie}; Path=/library; HttpOnly; SameSite=Lax",
+                    ),
+                )
+            )
+            return
+
+        if self.path == "/":
+            self.redirect_library()
+            return
+        if self.path == "/library":
+            self.require_library_access()
+            self.serve_asset("library.html", "text/html")
+            return
+        if self.path.startswith(f"{LIBRARY_API}/"):
+            self.require_library_access()
+            self.get_library()
             return
 
         page = PAGE_ROUTE.fullmatch(self.path)
         if page:
-            self.server.store.check_session(page[1])
+            self.server.store.check_session(page[1], touch=True)
             self.serve_asset("index.html", "text/html")
             return
 
@@ -134,6 +319,43 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         raise NotFound("Unknown route")
+
+    def redirect_library(self, *, headers=()):
+        self.reply(303, b"", "text/plain", headers=(("Location", "/library"), *headers))
+
+    def require_library_access(self):
+        try:
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+            cookie = cookies.get(self.server.library_cookie)
+            if cookie and hmac.compare_digest(
+                cookie.value.encode(), self.server.library_proof("library-cookie").encode()
+            ):
+                return
+        except CookieError:
+            pass
+        raise HTTPError(403, "forbidden", "Run the library command for a current link")
+
+    def get_library(self):
+        path, _, query = self.path.partition("?")
+        store = self.server.store
+        material = MATERIAL_ROUTE.fullmatch(path)
+        question = QUESTION_ROUTE.fullmatch(path)
+        if path == f"{LIBRARY_API}/materials":
+            options = search_options(query_options(query, SEARCH_KEYS))
+            data = {"materials": store.search_materials(**options)}
+        elif material and material[2] == "attempts":
+            options = query_options(query, ("last_answered_since",))
+            cutoff = answer_filter(options.get("last_answered_since"))
+            version = material_id(int(material[1]))
+            data = {"attempts": store.list_attempts(version, last_answered_since=cutoff)}
+        elif path == f"{LIBRARY_API}/trash" and not query:
+            data = store.list_trash()
+        elif question and not query:
+            identifier(question[2], "$.question")
+            data = store.result(question[1], question[2])
+        else:
+            raise NotFound("Unknown route")
+        self.reply(200, data)
 
     def serve_asset(self, name, media_type):
         try:
@@ -153,12 +375,16 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return
 
+        if self.path.startswith(f"{LIBRARY_API}/"):
+            self.require_library_access()
+            self.require_origin()
+            self.post_library()
+            return
+
         api = API_ROUTE.fullmatch(self.path)
         if not api or api[2] is None:
             raise NotFound("Unknown route")
-        if self.headers.get_all("Origin") != [f"http://{self.server.host}"]:
-            raise HTTPError(403, "forbidden", "Expected the session origin")
-
+        self.require_origin()
         session_id, action, block_id = api.groups()
         identifier(block_id, "$.block_id")
         data = self.read_json()
@@ -170,6 +396,48 @@ class Handler(BaseHTTPRequestHandler):
             fields(data, "$", ())
             result = self.server.store.finish_reading(session_id, block_id)
         self.reply(200, result)
+
+    def require_origin(self):
+        if self.headers.get_all("Origin") != [f"http://{self.server.host}"]:
+            raise HTTPError(403, "forbidden", "Expected the runtime origin")
+
+    def post_library(self):
+        store = self.server.store
+        material = MATERIAL_ROUTE.fullmatch(self.path)
+        data = self.read_json()
+        if material and material[2] in ("resume", "retry"):
+            fields(data, "$", ())
+            attempt = store.start_attempt(
+                material_id(int(material[1])), resume=material[2] == "resume"
+            )
+            result = {"session_id": attempt, "url": f"/sessions/{attempt}"}
+        elif material and material[2] == "saved":
+            fields(data, "$", ("saved",))
+            if type(data["saved"]) is not bool:
+                raise InputError("$.saved", "Expected true or false")
+            result = {"saved_at": store.set_saved(material_id(int(material[1])), data["saved"])}
+        else:
+            result = self.post_trash(data)
+        self.reply(200, result)
+
+    def post_trash(self, data):
+        store = self.server.store
+        actions = {
+            f"{LIBRARY_API}/trash/move": store.move_to_trash,
+            f"{LIBRARY_API}/trash/restore": store.restore,
+            f"{LIBRARY_API}/trash/preview": store.deletion_preview,
+        }
+        if self.path in actions:
+            fields(data, "$", ("material_ids", "session_ids"))
+            result = actions[self.path](**trash_selection(data))
+            return {"ok": True} if result is None else result
+        if self.path == f"{LIBRARY_API}/trash/delete":
+            fields(
+                data, "$", ("material_ids", "session_ids", "materials", "attempt_count", "token")
+            )
+            trash_selection(data)
+            return store.delete_permanently(data)
+        raise NotFound("Unknown route")
 
     def read_challenge(self):
         challenge = self.headers.get("X-Learning-Challenge", "")
@@ -196,9 +464,23 @@ class Handler(BaseHTTPRequestHandler):
 
 @contextmanager
 def file_lock(path, *, blocking=True):
-    with path.open("a") as lock_file:
-        mode = fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB
-        fcntl.flock(lock_file, mode)
+    with path.open("a+b") as lock_file:
+        # Closing the handle releases the lock even when the process exits abruptly.
+        if os.name == "nt":
+            lock_file.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as error:
+                    if error.errno not in (errno.EACCES, errno.EAGAIN):
+                        raise
+                    if not blocking:
+                        raise BlockingIOError(errno.EAGAIN, "Lock is busy", path) from error
+                    time.sleep(0.05)
+        else:
+            mode = fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB
+            fcntl.flock(lock_file, mode)
         yield
 
 
@@ -216,6 +498,17 @@ def runtime_request(port, method, path, headers):
     return None
 
 
+class Runtime(NamedTuple):
+    port: int
+    token: str
+    pid: int
+    version: int
+
+    @property
+    def origin(self):
+        return f"http://{LOOPBACK}:{self.port}"
+
+
 def active_runtime(directory):
     try:
         state = json.loads((directory / "runtime.json").read_text(encoding="utf-8"))
@@ -230,9 +523,17 @@ def active_runtime(directory):
         return None
 
     challenge = secrets.token_hex(16)
-    health = runtime_request(port, "GET", "/_health", {"X-Learning-Challenge": challenge})
-    if health == {"proof": proof(token, "health", challenge)}:
-        return port, token, pid
+    health = runtime_request(
+        port,
+        "GET",
+        "/_health",
+        {
+            "X-Learning-Challenge": challenge,
+            "X-Learning-Version": "1",
+        },
+    )
+    if isinstance(health, dict) and health.get("proof") == proof(token, "health", challenge):
+        return Runtime(port, token, pid, health.get("version", 0))
     return None
 
 
@@ -244,7 +545,11 @@ def serve(directory):
         try:
             server = Server(DEFAULT_PORT, store, token)
         except OSError as error:
-            if error.errno != errno.EADDRINUSE:
+            occupied = error.errno == errno.EADDRINUSE or getattr(error, "winerror", None) in (
+                10013,
+                10048,
+            )
+            if not occupied:
                 raise
             server = Server(0, store, token)
 
@@ -256,18 +561,33 @@ def serve(directory):
                     json_bytes({"port": server.server_port, "token": token, "pid": os.getpid()})
                 )
             try:
-                temporary_state.replace(state)
+                replace_runtime_state(temporary_state, state)
                 server.serve_forever(poll_interval=0.1)
             finally:
                 temporary_state.unlink(missing_ok=True)
                 state.unlink(missing_ok=True)
 
 
-def start_runtime(directory):
-    runtime = active_runtime(directory)
-    if runtime:
-        return runtime[0]
+def replace_runtime_state(source, destination):
+    deadline = time.monotonic() + 1
+    while True:
+        try:
+            source.replace(destination)
+            return
+        except PermissionError:
+            # Windows readers can briefly prevent replacing an open file.
+            if os.name != "nt" or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
 
+
+def start_runtime(directory):
+    if os.name == "nt":
+        detach = {
+            "creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        }
+    else:
+        detach = {"start_new_session": True}
     with (directory / "server.log").open("ab") as log:
         process = subprocess.Popen(
             [
@@ -281,16 +601,16 @@ def start_runtime(directory):
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=log,
-            start_new_session=True,
+            **detach,
         )
     deadline = time.monotonic() + 6
     try:
         while time.monotonic() < deadline and process.poll() is None:
             runtime = active_runtime(directory)
-            if runtime:
-                if runtime[2] != process.pid:
+            if runtime and runtime.version == RUNTIME_VERSION:
+                if runtime.pid != process.pid:
                     terminate_startup(process)
-                return runtime[0]
+                return runtime
             time.sleep(0.05)
     except BaseException:
         terminate_startup(process)
@@ -321,15 +641,14 @@ def stop_runtime(directory):
         if not stopping:
             runtime = active_runtime(directory)
             if runtime:
-                port, token, _ = runtime
                 challenge = secrets.token_hex(16)
                 response = runtime_request(
-                    port,
+                    runtime.port,
                     "POST",
                     "/_stop",
                     {
                         "X-Learning-Challenge": challenge,
-                        "X-Learning-Proof": proof(token, "stop", challenge),
+                        "X-Learning-Proof": proof(runtime.token, "stop", challenge),
                     },
                 )
                 if response != {"stopping": True}:
@@ -344,14 +663,27 @@ class JSONArgumentParser(argparse.ArgumentParser):
         print(json.dumps(error_body(InputError("$", message), "invalid_input"), ensure_ascii=False))
         self.exit(2)
 
+    def _parse_optional(self, arg_string):
+        # An existing URL-safe session ID can begin with a hyphen.
+        if arg_string.startswith("-") and re.fullmatch(SESSION_ID, arg_string):
+            return None
+        return super()._parse_optional(arg_string)
+
 
 def parser():
     cli = JSONArgumentParser(description=__doc__)
-    cli.add_argument("--data-dir", type=Path, default=DEFAULT_DIRECTORY)
+    cli.add_argument("--data-dir", type=Path)
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("start")
     commands.add_parser("stop")
+    commands.add_parser("library", help="Start the server and return a library link")
     commands.add_parser("_serve")
+    search = commands.add_parser("search", help="Search materials in SQLite")
+    for name in SEARCH_KEYS:
+        search.add_argument(f"--{name.replace('_', '-')}")
+    attempts = commands.add_parser("attempts", help="List attempts for a material in SQLite")
+    attempts.add_argument("material_version_id")
+    attempts.add_argument("--last-answered-since")
     register = commands.add_parser("register")
     register.add_argument("material", help="UTF-8 JSON file or - for stdin")
     for command in ("open", "result", "retry"):
@@ -374,38 +706,59 @@ def register_material(source):
 
 
 def run(args, directory, store):
-    if args.command == "register":
+    command = args.command
+    if command == "register":
         material = register_material(args.material)
-    elif args.command in ("open", "retry", "result"):
-        identifier(args.session_id, "$.session_id")
-        if args.command == "result":
-            if args.question is not None:
-                identifier(args.question, "$.question")
-            store.initialize()
-            return store.result(args.session_id, args.question)
-        store.initialize()
-        store.check_session(args.session_id)
+    elif command in ("open", "retry", "result"):
+        attempt = session_id(args.session_id)
+        if command == "result" and args.question is not None:
+            identifier(args.question, "$.question")
+    elif command == "search":
+        filters = search_options(vars(args))
+    elif command == "attempts":
+        if not re.fullmatch(r"[0-9]{1,19}", args.material_version_id):
+            raise InputError("$.material_version_id", "Expected a positive material ID")
+        version = material_id(int(args.material_version_id))
+        cutoff = answer_filter(args.last_answered_since)
 
     with file_lock(directory / "command.lock"):
-        if args.command == "stop":
+        if command == "stop":
             return stop_runtime(directory)
-        port = start_runtime(directory)
-        origin = f"http://{LOOPBACK}:{port}"
-        if args.command == "start":
-            return {"origin": origin}
-        if args.command == "register":
-            session_id = store.register(material)
-        elif args.command == "retry":
-            session_id = store.retry(args.session_id)
+
+        runtime = active_runtime(directory)
+        if runtime and runtime.version != RUNTIME_VERSION:
+            stop_runtime(directory)
+            runtime = None
+        store.initialize()
+        if command == "result":
+            return store.result(attempt, args.question)
+        if command == "search":
+            return {"materials": store.search_materials(**filters)}
+        if command == "attempts":
+            return {"attempts": store.list_attempts(version, last_answered_since=cutoff)}
+        if command in ("open", "retry"):
+            store.check_session(attempt)
+
+        runtime = runtime or start_runtime(directory)
+        if command == "start":
+            return {"origin": runtime.origin}
+        if command == "library":
+            key = proof(runtime.token, "library-link", "")
+            return {"url": f"{runtime.origin}/library/access/{key}"}
+        if command == "register":
+            attempt = store.register(material)
+        elif command == "retry":
+            attempt = store.retry(attempt)
         else:
-            session_id = args.session_id
-        return {"session_id": session_id, "url": f"{origin}/sessions/{session_id}"}
+            store.check_session(attempt, touch=True)
+        return {"session_id": attempt, "url": f"{runtime.origin}/sessions/{attempt}"}
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
     args = parser().parse_args()
     try:
-        directory = args.data_dir.expanduser().resolve()
+        directory = (args.data_dir or default_directory()).expanduser().resolve()
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if args.command == "_serve":
             serve(directory)
