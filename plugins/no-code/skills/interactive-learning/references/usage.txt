@@ -1,0 +1,74 @@
+操作例
+
+スキルの配置先を SKILL_DIR に設定する。普段の学習では既定の保存先を使う。
+
+  SKILL_DIR="/path/to/installed/interactive-learning"
+  python3 "$SKILL_DIR/scripts/learning.py" register "$SKILL_DIR/examples/lesson.json"
+  open '返された url'
+  python3 "$SKILL_DIR/scripts/learning.py" result SESSION_ID
+  python3 "$SKILL_DIR/scripts/learning.py" result SESSION_ID --question all-customers
+  python3 "$SKILL_DIR/scripts/learning.py" open SESSION_ID
+  python3 "$SKILL_DIR/scripts/learning.py" retry SESSION_ID
+
+SESSION_ID は対象セッションの ID に置き換える。register は教材 JSON のパスか、
+標準入力を示す - を受け取る。open は既存の進捗を再表示し、retry は同じ教材版で
+未着手のセッションを作る。返された URL はランタイムが動く Mac で開く。
+画面上の用語クリックと選択肢の選択は、その時点で学習結果を保存しない。
+結果に反映されるのは「回答を確定」と「読了にする」を押して保存が完了した操作。
+
+エラーからの復旧
+
+- invalid_input は error.field と error.message を確認する。教材の検証に失敗したら
+  該当箇所を直して register を再実行する。
+- not_found は対象のセッション ID と保存先を確認する。問題の詳細を取得するときは
+  result の answers に含まれる question_id を使う。
+- ページが開けないときは同じ Mac で open SESSION_ID を実行し、新しい URL を使う。
+  CLI が起動失敗を返したら、メッセージに記載された server.log を確認する。
+- 保存に失敗したと画面に出たら、同じ保存ボタンで再試行する。すでに確定していた
+  回答があれば、その最初の内容が返る。
+
+通し検証
+
+検証専用のディレクトリを作り、全コマンドに同じ --data-dir を付ける。
+
+  TEST_DATA_DIR="$(mktemp -d)"
+  learn_test() { python3 "$SKILL_DIR/scripts/learning.py" --data-dir "$TEST_DATA_DIR" "$@"; }
+  learn_test register "$SKILL_DIR/examples/lesson.json"
+
+1. 登録した URL を開き、result SESSION_ID が not_started になることを確認する。
+   「LEFT JOIN」を開いて例を読み、補足を閉じて「読了にする」を押す。
+2. 最初の問題 all-customers で INNER JOIN を選び「回答を確定」を押す。
+   result で in_progress、誤答1件、読了 join-overview を確認する。
+3. 2問目 matching-customers は INNER JOIN を確定する。result で completed と
+   回答2件を確認する。ページを再読み込みして、回答と読了が復元されることを確認する。
+4. learn_test stop の後、元の教材ファイルを参照せず、セッション ID だけで result を
+   実行する。answers の誤答 ID を使って result SESSION_ID --question all-customers を
+   実行し、設問、選んだ回答、正解、解説を取得する。learn_test open SESSION_ID が返す
+   URL を開き直し、誤答・正答・読了が表示されることを確認する。
+5. 「注文がない顧客も一覧に残すので、顧客を左に置いた LEFT JOIN を使う」と説明し、
+   同じ考え方を別の題材で確かめる1問を登録する。例えば次の JSON を使える。
+
+learn_test register - <<'JSON'
+{
+  "schema_version": 1,
+  "title": "復習：左側の行をすべて残す",
+  "blocks": [
+    {
+      "type": "quiz",
+      "id": "all-members",
+      "question": "会員を左側、貸出記録を右側に置きます。貸出記録がない会員も全員表示するには、どの結合を使いますか？",
+      "choices": [
+        {"id": "inner", "text": "INNER JOIN"},
+        {"id": "left", "text": "LEFT JOIN"}
+      ],
+      "correct_choice_id": "left",
+      "explanation": "LEFT JOIN は左側の会員をすべて残し、貸出記録がなければ右側の列を NULL にします。"
+    }
+  ]
+}
+JSON
+
+   新しい URL を開き、result で元の回答と読了が新しいセッションに含まれないことを確認する。
+   復習問題に正解し、元のセッションの結果も保持されることを確認する。
+   Web アセットを変更せず、教材 JSON の登録だけで復習を表示できることを確認する。
+6. 検証終了後は learn_test stop で検証用ランタイムを止める。

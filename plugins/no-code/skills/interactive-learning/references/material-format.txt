@@ -1,0 +1,118 @@
+教材フォーマット v1
+
+教材は UTF-8 の JSON オブジェクト。最大 2 MiB。schema_version は整数の 1。
+title は空白以外を含むテキスト。blocks は表示順の配列で、1 件以上を指定する。
+型ごとに下記のフィールドを使う。記載のないフィールドはエラーになる。
+ID は英数字で始まり、以降は英数字、ハイフン、アンダースコアを使える（最大 64 文字）。
+ブロック ID は教材内で一意とする。選択肢 ID は問題内、用語 ID は読み物内で一意とする。
+テキストはそのまま表示する。段落の text は連結するため、必要な空白も指定する。
+
+{
+  "schema_version": 1,
+  "title": "SQL の JOIN",
+  "blocks": [
+    {
+      "type": "reading",
+      "id": "intro",
+      "heading": "テーブルを結合する",
+      "paragraphs": [
+        [
+          {"text": "共通の値を持つ行は "},
+          {"text": "INNER JOIN", "term_id": "inner"},
+          {"text": " で取り出せます。"}
+        ]
+      ],
+      "terms": [
+        {
+          "id": "inner",
+          "definition": "結合条件に一致する行の組だけを返す結合。",
+          "example": "注文に対応する顧客がいる行を取り出す。"
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "id": "matching-rows",
+      "question": "結合条件に一致する行の組だけを返すのはどれですか？",
+      "choices": [
+        {"id": "inner", "text": "INNER JOIN"},
+        {"id": "left", "text": "LEFT JOIN"}
+      ],
+      "correct_choice_id": "inner",
+      "explanation": "LEFT JOIN は右側に一致する行がない左側の行も返します。",
+      "reading_id": "intro"
+    }
+  ]
+}
+
+reading
+  heading と paragraphs は必須。paragraphs は1件以上の段落で、
+  各段落は1件以上の text を持つ要素の配列。text は空文字を指定できない。
+  任意の term_id は同じブロックの terms を参照し、その要素の text が用語の表示名になる。
+  terms は任意の配列。各用語には定義 definition が必須、example は任意。
+
+quiz
+  question、2件以上の choices、correct_choice_id、explanation は必須。
+  correct_choice_id は同じ問題の choices を参照する。
+  任意の reading_id は同じ教材の reading ブロックを参照する。順序は自由。
+
+CLI
+  python3 scripts/learning.py [--data-dir DIR] COMMAND
+  start                           サーバーを起動または再利用して {"origin": "..."} を返す。
+  register MATERIAL.json          教材を検証し、教材版とセッションを作成する。
+  register -                      標準入力から教材を読む。
+  open SESSION_ID                 セッションを開く現在の URL を取得する。
+  retry SESSION_ID                同じ教材版で新しいセッションを作成する。
+  result SESSION_ID               セッションの進捗を SQLite から取得する。
+  result SESSION_ID --question ID  回答済みの1問の設問、選択肢、回答、正解、解説を取得する。
+  stop                            停止を確認して {"stopped": true} を返す。停止済みなら false。
+
+  register、open、retry は {"session_id": "...", "url": "..."} を返す。
+  登録するたびに新しい教材版が作られ、既存セッションの教材は最初の版に固定される。
+  既定の保存先は ~/Library/Application Support/interactive-learning。
+  URL は http://127.0.0.1:<port>/sessions/<session_id>。再起動後は open で取得する。
+  result はサーバーが停止中でも使える。通常の result は例えば次の JSON を返す。
+
+  {
+    "session_id": "...",
+    "material_version_id": 1,
+    "status": "in_progress",
+    "answers": [{"question_id": "matching-rows", "choice_id": "left", "correct": false}],
+    "completed_reading_ids": []
+  }
+
+  not_started は提出・読了が0件、in_progress は一部を保存済み、
+  completed は全問提出と全読み物の明示的な読了を保存済みの状態。
+  詳細取得で設問を指定する際は、answers に含まれる question_id を使う。
+  エラーは非ゼロ終了とともに {"error":{"code":"invalid_input","field":"$.blocks[0].type",
+  "message":"Expected quiz or reading"}} の形式で stdout に返る。
+  field は入力エラーで返る。存在しないセッションや未回答の詳細は not_found。
+
+画面用 HTTP API（セッションの URL と同じオリジン）
+  GET  /api/sessions/<session_id>
+       result と同じ進捗に加え、表示用の material を返す。
+       クイズブロックの correct_choice_id と explanation は除外する。
+       回答済みの answers の各要素には explanation が付く。
+  POST /api/sessions/<session_id>/answers/<question_id>
+       {"choice_id":"left"} を送信。確定した question_id、choice_id、correct、
+       explanation を返す。同じ問題を再送すると最初の確定結果を返す。
+  POST /api/sessions/<session_id>/readings/<reading_id>
+       {} を送信。{"reading_id":"intro","completed":true} を返す。再送しても1件として記録する。
+
+  POST は Content-Type: application/json とセッションの URL のオリジンを持つ Origin が必要。
+  ブラウザでの同一オリジン POST ではブラウザが Origin を設定する。
+  入力エラーは 400、オリジン不一致は 403、存在しないセッションまたはブロックは 404。
+  エラー本体は CLI と同じ JSON 形式。
+  画面の共通 HTML は web/index.html。静的アセットは /assets/{styles.css,app.js,quiz.js,reading.js}。
+
+表示部品
+  web/app.js が blocks の並び順で表示し、共通の進捗を更新する。
+  quiz は web/quiz.js で単一選択と回答確定を表示し、サーバーで採点・保存した
+  正誤と解説を表示する。reading_id があれば該当する読み物へのリンクを表示する。
+  reading は web/reading.js で段落と用語ボタンを表示する。
+  用語の補足はダイアログに開き、読了は「読了にする」で保存する。
+  教材の文字列はテキストとして描画する。クイズの確定回答と読了は再読み込みで復元する。
+  両方の部品を使った確認用教材は examples/lesson.json。
+  部品を追加するときは scripts/material.py の入力検証、画面の型と表示部品の対応、
+  この仕様と examples/lesson.json を更新する。学習結果を保存する部品では、保存・
+  結果取得・完了判定の契約も更新する。

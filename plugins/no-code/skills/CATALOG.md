@@ -16,3 +16,20 @@ meta:
   description: no description
   version: 1.0.3
 ---
+
+- interactive-learning
+---
+name: interactive-learning
+description: Creates browser-based learning sessions with single-choice quizzes and readings with clickable terms. Use when a learner asks for an interactive lesson, wants to resume one, or reports that they answered a quiz or finished a reading in a session.
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: none
+  requires_hooks: none
+  requires_skills: none
+  status: experimental
+  description: 会話とブラウザを行き来しながら、クイズと読み物で学習する
+  version: 1.0.0
+---
