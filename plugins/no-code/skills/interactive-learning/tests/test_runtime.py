@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import sqlite3
@@ -19,7 +20,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 from unittest.mock import patch
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 SCRIPT = SCRIPTS / "learning.py"
@@ -412,56 +413,64 @@ class RuntimeTests(unittest.TestCase):
         )
         self.assertFalse((self.directory / "runtime.json").exists())
 
-    def test_library_auth_search_history_and_trash(self):
-        attempt, _, origin = self.register()
+    def test_library_return_search_history_and_trash(self):
+        attempt, lesson_url, origin = self.register()
         version = self.cli("result", attempt)["material_version_id"]
         api = f"{origin}/library/api"
         materials = f"{api}/materials"
         material = f"{materials}/{version}"
         answer = f"{origin}/api/sessions/{attempt}/answers/q1"
         question = f"{api}/sessions/{attempt}/questions/q1"
-        self.assertEqual(request(materials)[0], 403)
-        self.assertEqual(request(f"{origin}/library")[0], 403)
-        self.assertEqual(request(f"{origin}/library/access/{'0' * 64}")[0], 403)
+        status, lesson, headers = request(lesson_url, include_headers=True)
+        self.assertEqual(status, 200)
+        self.assertNotIn("Set-Cookie", headers)
+        back_link = re.search(r'<a\b[^>]*href="([^"]+)">教材ライブラリに戻る</a>', lesson.decode())
+        self.assertIsNotNone(back_link)
+        library_url = urljoin(lesson_url, back_link[1])
+        self.assertEqual(library_url, f"{origin}/library")
+        status, page, headers = request(library_url, include_headers=True)
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get_content_type(), "text/html")
+        self.assertNotIn("Set-Cookie", headers)
+        self.assertIn(b'<script type="module" src="/assets/library.js">', page)
+        status, listing, headers = request(materials, include_headers=True)
+        self.assertEqual(status, 200)
+        self.assertEqual(listing, self.cli("search"))
+        self.assertEqual([row["material_version_id"] for row in listing["materials"]], [version])
+        self.assertNotIn("Set-Cookie", headers)
 
-        link = self.cli("library")["url"]
-        self.assertEqual(link, self.cli("library")["url"])
-        status, _, headers = request(link, include_headers=True)
+        self.assertEqual(self.cli("library"), {"url": library_url})
+        status, _, headers = request(origin, include_headers=True)
         self.assertEqual(status, 303)
         self.assertEqual(headers["Location"], "/library")
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertEqual(headers["Referrer-Policy"], "no-referrer")
-        cookie = headers["Set-Cookie"]
-        self.assertIn("HttpOnly", cookie)
-        self.assertIn("SameSite=Lax", cookie)
-        auth = {"Cookie": cookie.split(";")[0]}
-
-        def get(url):
-            return request(url, headers=auth)
+        self.assertNotIn("Set-Cookie", headers)
+        status, _, headers = request(f"{origin}/library/access/{'0' * 64}", include_headers=True)
+        self.assertEqual(status, 404)
+        self.assertNotIn("Set-Cookie", headers)
 
         def post(url, body):
-            return request(url, method="POST", body=body, origin=origin, headers=auth)
+            return request(url, method="POST", body=body, origin=origin)
 
-        status, page, headers = request(f"{origin}/library", headers=auth, include_headers=True)
-        self.assertEqual(status, 200)
-        self.assertEqual(headers.get_content_type(), "text/html")
-        self.assertIn(b'<script type="module" src="/assets/library.js">', page)
         status, asset, headers = request(f"{origin}/assets/library.js", include_headers=True)
         self.assertEqual(status, 200)
         self.assertEqual(headers.get_content_type(), "text/javascript")
         self.assertIn(b'"/library/api"', asset)
-        self.assertEqual(get(question)[0], 404)
+        self.assertEqual(request(question)[0], 404)
         self.assertEqual(
             request(answer, method="POST", body={"choice_id": "left"}, origin=origin)[0], 200
         )
-        detail = get(question)
+        detail = request(question)
         self.assertEqual(detail, (200, self.cli("result", attempt, "--question", "q1")))
         self.assertEqual(detail[1]["correct_choice_id"], "inner")
-        self.assertEqual(request(question)[0], 403)
-        self.assertEqual(request(materials, headers={**auth, "Host": "other.example"})[0], 403)
+        self.assertEqual(request(materials, headers={"Host": "other.example"})[0], 403)
+        status, _, headers = request(materials, origin="http://other.example", include_headers=True)
+        self.assertEqual(status, 200)
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
         filters = urlencode({"title": "SQL の", "kind": "quiz", "status": "in_progress"})
         self.assertEqual(
-            get(f"{materials}?{filters}"),
+            request(f"{materials}?{filters}"),
             (
                 200,
                 self.cli(
@@ -469,14 +478,29 @@ class RuntimeTests(unittest.TestCase):
                 ),
             ),
         )
-        self.assertEqual(get(f"{materials}?kind=quiz&kind=reading")[0], 400)
-        self.assertEqual(get(f"{materials}?studied_from=2026-02-30")[0], 400)
-        self.assertEqual(get(f"{material}/attempts"), (200, self.cli("attempts", str(version))))
+        self.assertEqual(request(f"{materials}?kind=quiz&kind=reading")[0], 400)
+        self.assertEqual(request(f"{materials}?studied_from=2026-02-30")[0], 400)
+        self.assertEqual(request(f"{material}/attempts"), (200, self.cli("attempts", str(version))))
+        for rejected_origin in (None, "http://other.example"):
+            with self.subTest(origin=rejected_origin):
+                self.assertEqual(
+                    request(
+                        f"{material}/saved",
+                        method="POST",
+                        body={"saved": True},
+                        origin=rejected_origin,
+                    )[0],
+                    403,
+                )
         self.assertEqual(
-            request(f"{material}/saved", method="POST", body={"saved": True}, headers=auth)[0], 403
-        )
-        self.assertEqual(
-            request(f"{material}/saved", method="POST", body={"saved": True}, origin=origin)[0], 403
+            request(
+                f"{material}/saved",
+                method="POST",
+                body={"saved": True},
+                origin=origin,
+                headers={"Host": "other.example"},
+            )[0],
+            403,
         )
         self.assertEqual(post(f"{material}/saved", {"saved": 1})[0], 400)
         self.assertTrue(post(f"{material}/saved", {"saved": True})[1]["saved_at"])
@@ -486,35 +510,46 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertNotEqual(retry["session_id"], attempt)
         self.assertEqual(request(origin + retry["url"])[0], 200)
-        self.assertEqual(get(f"{origin}/library")[0], 200)
 
         trash = f"{api}/trash"
         selection = {"material_ids": [version], "session_ids": []}
         self.assertEqual(post(f"{trash}/move", {"material_ids": None, "session_ids": []})[0], 400)
         self.assertEqual(post(f"{trash}/preview", selection)[0], 409)
         self.assertEqual(post(f"{trash}/move", selection), (200, {"ok": True}))
-        self.assertEqual(get(materials), (200, {"materials": []}))
-        self.assertEqual(get(question)[0], 404)
-        self.assertEqual(get(trash)[1]["materials"][0]["attempt_count"], 2)
+        self.assertEqual(request(materials), (200, {"materials": []}))
+        self.assertEqual(request(question)[0], 404)
+        self.assertEqual(request(trash)[1]["materials"][0]["attempt_count"], 2)
         status, preview = post(f"{trash}/preview", selection)
         self.assertEqual(status, 200)
         self.assertEqual(preview["materials"][0]["title"], MATERIAL["title"])
         self.assertEqual(preview["attempt_count"], 2)
         self.assertEqual(post(f"{trash}/restore", selection), (200, {"ok": True}))
-        self.assertEqual(get(question), detail)
+        self.assertEqual(request(question), detail)
         self.assertEqual(post(f"{trash}/delete", preview)[0], 409)
         self.assertEqual(post(f"{trash}/move", selection)[0], 200)
         fresh = post(f"{trash}/preview", selection)[1]
         self.assertEqual(post(f"{trash}/delete", fresh), (200, fresh))
-        self.assertEqual(get(trash), (200, {"materials": [], "attempts": []}))
+        self.assertEqual(request(trash), (200, {"materials": [], "attempts": []}))
+        self.assertFalse((self.directory / "server.log").read_bytes())
 
+    def test_library_history_after_restart(self):
+        attempt, _, origin = self.register()
+        answer = f"{origin}/api/sessions/{attempt}/answers/q1"
+        self.assertEqual(
+            request(answer, method="POST", body={"choice_id": "left"}, origin=origin)[0], 200
+        )
+        version = self.cli("result", attempt)["material_version_id"]
+        history = self.cli("attempts", str(version))
         self.assertEqual(self.cli("stop"), {"stopped": True})
-        new_link = self.cli("library")["url"]
-        self.assertNotEqual(new_link, link)
-        new_origin = new_link.split("/library/")[0]
-        self.assertEqual(get(f"{new_origin}/library")[0], 403)
-        self.assertEqual(request(new_origin + urlsplit(link).path)[0], 403)
-        self.assertEqual(request(new_link)[0], 303)
+        link = self.cli("library")["url"]
+        current_origin = self.cli("start")["origin"]
+        self.assertEqual(link, f"{current_origin}/library")
+        self.assertEqual(request(link)[0], 200)
+        self.assertEqual(request(f"{link}/api/materials"), (200, self.cli("search")))
+        self.assertEqual(request(f"{link}/api/materials/{version}/attempts"), (200, history))
+        status, detail = request(f"{link}/api/sessions/{attempt}/questions/q1")
+        self.assertEqual(status, 200)
+        self.assertEqual(detail["choice_id"], "left")
         self.assertFalse((self.directory / "server.log").read_bytes())
 
     def test_upgrade_stops_legacy_runtime_before_migration(self):
@@ -556,7 +591,7 @@ class RuntimeTests(unittest.TestCase):
             try:
                 self.assertTrue(ready.wait(timeout=3))
                 url = self.cli("library")["url"]
-                self.assertEqual(request(url)[0], 303)
+                self.assertEqual(request(url)[0], 200)
             finally:
                 legacy.shutdown()
                 thread.join()

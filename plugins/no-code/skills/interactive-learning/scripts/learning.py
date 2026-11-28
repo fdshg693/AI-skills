@@ -6,7 +6,6 @@ from datetime import date, datetime, timedelta, timezone
 import errno
 import hmac
 from http.client import HTTPConnection, HTTPException
-from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -42,12 +41,11 @@ else:
 
 DEFAULT_PORT = 8765
 LOOPBACK = "127.0.0.1"
-RUNTIME_VERSION = 2
+RUNTIME_VERSION = 3
 WEB = Path(__file__).resolve().parents[1] / "web"
 SESSION_ID = r"[A-Za-z0-9_-]{43}"
 PAGE_ROUTE = re.compile(rf"/sessions/({SESSION_ID})")
 API_ROUTE = re.compile(rf"/api/sessions/({SESSION_ID})(?:/(answers|readings)/([^/]+))?")
-LIBRARY_LINK = re.compile(r"/library/access/([a-f0-9]{64})")
 LIBRARY_API = "/library/api"
 MATERIAL_ROUTE = re.compile(
     rf"{LIBRARY_API}/materials/([0-9]{{1,19}})/(attempts|resume|retry|saved)"
@@ -202,15 +200,11 @@ class Server(ThreadingHTTPServer):
         self.store = store
         self.token = token
         self.host = f"{LOOPBACK}:{self.server_port}"
-        self.library_cookie = f"learning_library_{self.server_port}"
 
     def server_bind(self):
         if os.name == "nt":
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
-
-    def library_proof(self, purpose):
-        return proof(self.token, purpose, "")
 
 
 class HTTPError(Exception):
@@ -276,30 +270,13 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, health)
             return
 
-        link = LIBRARY_LINK.fullmatch(self.path)
-        if link:
-            if not hmac.compare_digest(link[1], self.server.library_proof("library-link")):
-                raise HTTPError(403, "forbidden", "Run the library command for a current link")
-            cookie = self.server.library_proof("library-cookie")
-            self.redirect_library(
-                headers=(
-                    (
-                        "Set-Cookie",
-                        f"{self.server.library_cookie}={cookie}; Path=/library; HttpOnly; SameSite=Lax",
-                    ),
-                )
-            )
-            return
-
         if self.path == "/":
-            self.redirect_library()
+            self.reply(303, b"", "text/plain", headers=(("Location", "/library"),))
             return
         if self.path == "/library":
-            self.require_library_access()
             self.serve_asset("library.html", "text/html")
             return
         if self.path.startswith(f"{LIBRARY_API}/"):
-            self.require_library_access()
             self.get_library()
             return
 
@@ -319,21 +296,6 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         raise NotFound("Unknown route")
-
-    def redirect_library(self, *, headers=()):
-        self.reply(303, b"", "text/plain", headers=(("Location", "/library"), *headers))
-
-    def require_library_access(self):
-        try:
-            cookies = SimpleCookie(self.headers.get("Cookie", ""))
-            cookie = cookies.get(self.server.library_cookie)
-            if cookie and hmac.compare_digest(
-                cookie.value.encode(), self.server.library_proof("library-cookie").encode()
-            ):
-                return
-        except CookieError:
-            pass
-        raise HTTPError(403, "forbidden", "Run the library command for a current link")
 
     def get_library(self):
         path, _, query = self.path.partition("?")
@@ -376,7 +338,6 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if self.path.startswith(f"{LIBRARY_API}/"):
-            self.require_library_access()
             self.require_origin()
             self.post_library()
             return
@@ -743,8 +704,7 @@ def run(args, directory, store):
         if command == "start":
             return {"origin": runtime.origin}
         if command == "library":
-            key = proof(runtime.token, "library-link", "")
-            return {"url": f"{runtime.origin}/library/access/{key}"}
+            return {"url": f"{runtime.origin}/library"}
         if command == "register":
             attempt = store.register(material)
         elif command == "retry":

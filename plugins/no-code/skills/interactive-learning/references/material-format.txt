@@ -67,7 +67,7 @@ quiz ブロック
 
   python scripts/learning.py [--data-dir DIR] COMMAND  （Python 3.11 以上）
   start                           サーバーを起動または再利用して {"origin": "..."} を返す。
-  library                         サーバーを起動または再利用して {"url": "..."} を返す。
+  library                         サーバーを起動または再利用して {"url": "http://127.0.0.1:<port>/library"} を返す。
   search [FILTERS]                 教材の候補を {"materials": [...]} で返す。
   attempts MATERIAL_VERSION_ID [--last-answered-since TIMESTAMP]
                                   挑戦の履歴を {"attempts": [...]} で返す。
@@ -155,12 +155,13 @@ quiz ブロック
 
   ライブラリ
 
-  library が返す URL を開くと、ランタイム単位の認可 Cookie を設定して /library へ
-  303 リダイレクトする。以降の /library と /library/api/ 以下のリクエストには
-  同じブラウザの Cookie が必要。ランタイムを再起動した場合は library で新しいリンクを取得する。
-  /library では web/library.html を配信する。教材画面からも /library に戻れる。
-  GET / は /library へ 303 リダイレクトする。認可 Cookie がない場合は library が
-  発行したリンクを開いてから利用する。
+  /library では web/library.html を配信する。教材画面の「教材ライブラリに戻る」からも開ける。
+  GET / は /library へ 303 リダイレクトする。旧 /library/access/… は 404 を返す。
+  保存した旧リンクは library コマンドで現在の URL を取得し直す。
+  ランタイムは 127.0.0.1 で待ち受け、同じマシンから接続するプロセスを信頼する。
+  /library と /library/api/ は URL や Cookie による認証なしで利用できる。
+  接続できるローカルプロセスは履歴を閲覧・更新・削除できる。
+  ライブラリ API は CORS による外部オリジンからの読み取りを許可しない。
 
   GET  /library/api/materials
        search と同じ絞り込み・出力。クエリキーは title、kind、status、studied_from、
@@ -192,10 +193,10 @@ quiz ブロック
        教材名と削除対象の挑戦件数の確認後に、preview の JSON 全体をそのまま送信する。
        成功時は削除した対象の確認データを返す。409 の場合は改めてプレビューと確認を行う。
 
-  POST は Content-Type: application/json とセッションの URL のオリジンを持つ Origin が必要。
+  画面用 API の POST は Content-Type: application/json とランタイムのオリジンを示す Origin が必要。
   ブラウザでの同一オリジン POST ではブラウザが Origin を設定する。
   入力エラーは 400（読み込みの時間切れは 408、サイズ超過は 413、Content-Type の不一致は 415）。
-  Host・Origin・認可情報の不一致は 403、対象不明は 404、削除対象の状態変更などは 409、
+  Host・Origin の欠落や不一致は 403、対象不明は 404、削除対象の状態変更などは 409、
   実行時エラーは 500。ゴミ箱の教材・挑戦は進捗取得、回答、読了、再挑戦の対象外となる。
   エラー本体は CLI と同じ JSON 形式。HTTP の error.code は "invalid_input"、
   "not_found"、"runtime_error"、"forbidden"、"conflict"。

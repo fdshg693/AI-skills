@@ -20,6 +20,8 @@ material_version_id に置き換える。会話では、返された url を Mar
 `[教材を開く](返されたURL)` や `[教材ライブラリを開く](返されたURL)` にして案内する。
 ターミナルから利用する場合は url をブラウザで開く。
 URL はランタイムのループバックに接続できるブラウザで使う。
+library は現在の /library URL を返す。教材を開いている場合は画面の
+「教材ライブラリに戻る」から直接一覧を開ける。
 TIMESTAMP は探したい時間帯の下限を示す、オフセット付きの ISO 8601 日時。
 過去の回答を見る場合は attempts から answered_count が正の履歴を探す。
 複数あれば last_answered_at を比較し、日時不明などで順序が分からなければ
@@ -77,7 +79,9 @@ test-data は検証専用のパスに置き換える。初回の実行時に作�
 
   python scripts/learning.py --data-dir test-data register examples/lesson.json
 
-1. 登録した URL を開き、result SESSION_ID が not_started になることを確認する。
+1. Cookie のないブラウザで登録した URL を開き、result SESSION_ID が not_started
+   になることを確認する。「教材ライブラリに戻る」を押し、一覧に登録した教材が
+   表示されることを確認する。「続きから」で教材を開き直す。
    「LEFT JOIN」を開いて例を読み、補足を閉じて「読了にする」を押す。
 2. 最初の問題 all-customers で INNER JOIN を選び「回答を確定」を押す。
    result で in_progress、誤答1件、読了 join-overview を確認する。

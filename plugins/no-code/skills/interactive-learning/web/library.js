@@ -65,11 +65,6 @@ function libraryRequest(path, data) {
   return request("/library/api" + path, data);
 }
 
-function errorText(error, fallback) {
-  if (error.status === 403) return "library コマンドで取得した新しいリンクから開き直してください。";
-  return fallback;
-}
-
 function announce(message, error = false) {
   status.textContent = message;
   status.classList.toggle("error", error);
@@ -86,7 +81,7 @@ async function run(action) {
       await refresh();
       announce("対象の状態が変わりました。表示を確認して、もう一度お試しください。", true);
     } else {
-      announce(errorText(error, "操作を完了できませんでした。もう一度お試しください。"), true);
+      announce("操作を完了できませんでした。もう一度お試しください。", true);
     }
   } finally {
     content.removeAttribute("aria-busy");
@@ -161,10 +156,10 @@ async function refresh(message = "") {
     }
   } catch (error) {
     content.replaceChildren(button("再読み込み", () => run(() => refresh(message))));
-    const fallback = error.status === 404 && view === "attempts"
+    const detail = error.status === 404 && view === "attempts"
       ? "この教材の履歴を表示できません。教材一覧を確認してください。"
       : "一覧を読み込めませんでした。";
-    announce(message + errorText(error, fallback), true);
+    announce(message + detail, true);
   }
   if (focusWasInList) heading.focus();
 }
@@ -276,8 +271,8 @@ function disclosure(label, load) {
     try {
       body.replaceChildren(await load());
       loaded = true;
-    } catch (error) {
-      notice.textContent = errorText(error, "結果を読み込めませんでした。");
+    } catch {
+      notice.textContent = "結果を読み込めませんでした。";
       body.append(button("再読み込み", populate));
     } finally {
       loading = false;
