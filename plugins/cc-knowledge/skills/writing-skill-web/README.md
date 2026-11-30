@@ -29,7 +29,7 @@
 ```text
 writing-skill        … name/description/本文構造などスキル一般の作法（必須の前提）
   └─ writing-skill-web … WEB固有の判断（静的/動的パターンの選択、テンプレート提供）
-       ├─ tav-cli / tav-lit … 動的検索/取得の実装（クライアントを重複実装しない）
+       ├─ tav-cli / web-lookup … 動的検索/取得の実装（クライアントを重複実装しない）
        └─ aim CLI          … 索引が大きい場合のAI生成抜粋(excerpt)でのAIモデル単発呼び出し
 ```
 

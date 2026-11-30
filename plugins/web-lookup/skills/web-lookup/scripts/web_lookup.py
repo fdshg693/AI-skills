@@ -35,6 +35,7 @@ from env_check import (
     BACKEND_TAV,
     format_availability_table,
     get_context7_api_key,
+    get_tavily_api_base_url,
     get_tavily_api_key,
     load_environment,
     unavailable_reason,
@@ -141,6 +142,7 @@ def cmd_tav_search(args: argparse.Namespace) -> int:
     items = tav_search(
         args.query,
         api_key=get_tavily_api_key(),
+        base_url=get_tavily_api_base_url(),
         include_domains=args.include_domain,
         exclude_domains=args.exclude_domain,
     )
@@ -150,7 +152,12 @@ def cmd_tav_search(args: argparse.Namespace) -> int:
 def cmd_tav_extract(args: argparse.Namespace) -> int:
     if (code := _reject_if_unavailable(BACKEND_TAV)) is not None:
         return code
-    items = tav_extract(args.urls, api_key=get_tavily_api_key(), query=args.query)
+    items = tav_extract(
+        args.urls,
+        api_key=get_tavily_api_key(),
+        base_url=get_tavily_api_base_url(),
+        query=args.query,
+    )
     return _write_with_hints(args.urls[0], items, excerpt=bool(args.query))
 
 

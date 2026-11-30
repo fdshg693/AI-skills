@@ -25,7 +25,7 @@ grep.app / Microsoft Learn / AWS Knowledge MCP / ローカルのページ取得�
 ## 前提条件
 
 - `uv` がインストール済みであること。起動は常に `uv run --project <このスキルディレクトリ> web-lookup <subcommand>`
-- 任意: スキル直下の `.env` に `TAVILY_API_KEY` / `CONTEXT7_API_KEY` / `WEB_LOOKUP_OUTPUT_DIR`。実 `.env` はコミットしない（[`.env.example`](.env.example) のみ）
+- 任意: スキル直下の `.env` に `TAVILY_API_KEY` / `TAVILY_API_BASE_URL`（Tavily の接続先の差し替え。空なら `https://api.tavily.com`）/ `CONTEXT7_API_KEY` / `WEB_LOOKUP_OUTPUT_DIR`。実 `.env` はコミットしない（[`.env.example`](.env.example) のみ）
 - page / grep / ms / aws は API キー不要。tav は `TAVILY_API_KEY`、ctx は `CONTEXT7_API_KEY` が空なら `available` が unavailable を出す
 
 ## 汎用 CLI との差分（意図的）
