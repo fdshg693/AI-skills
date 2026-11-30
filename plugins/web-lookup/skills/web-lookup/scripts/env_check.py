@@ -26,6 +26,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 TAVILY_API_KEY_ENV = "TAVILY_API_KEY"
+TAVILY_API_BASE_URL_ENV = "TAVILY_API_BASE_URL"
 CONTEXT7_API_KEY_ENV = "CONTEXT7_API_KEY"
 OUTPUT_DIR_ENV = "WEB_LOOKUP_OUTPUT_DIR"
 DEFAULT_OUTPUT_DIR = "temp/web-lookup"
@@ -64,6 +65,14 @@ def _key(name: str) -> str:
 
 def get_tavily_api_key() -> str:
     return _key(TAVILY_API_KEY_ENV)
+
+
+def get_tavily_api_base_url() -> str | None:
+    """Tavily API base URL override; ``None`` lets tavily-python use its default.
+
+    A trailing ``/`` is stripped because the SDK appends ``/search`` etc. directly.
+    """
+    return _key(TAVILY_API_BASE_URL_ENV).rstrip("/") or None
 
 
 def get_context7_api_key() -> str:
