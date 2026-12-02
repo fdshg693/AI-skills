@@ -23,6 +23,27 @@ meta:
   version: 1.0.1
 ---
 
+- crafting-learning-prompts
+---
+# 同梱ファイル: prompt-patterns.md（一般化の例・理解度別のプロンプト設計・出力例）
+# 出力はターミナルへのテキストのみ。ファイルは書かない（ユーザーが保存を頼んだ場合だけ書く）
+# 生成するプロンプトはユーザーが ChatGPT 等の外部チャットへ貼る前提。リポジトリ固有情報・秘密情報を外へ出さないことが最重要
+name: crafting-learning-prompts
+description: 指定されたファイル・ディレクトリ、または指定が無ければここまでのセッションの内容から、ユーザーが学ぶべき技術トピックを AskUserQuestion で段階的に絞り込み（1〜5件）、トピックごとに難易度・観点を変えた学習用プロンプトを約3本ずつ出力する。プロンプトはリポジトリ固有の情報を一般化してあり、ChatGPT などの外部チャットにそのまま貼って学習に使える。「このファイルを理解するために何を学べばいい？」「今日のセッションで出てきた知らない技術を勉強したい」「学習用のプロンプトを作って」のような依頼に使う。
+argument-hint: "[学習の題材にするファイル/ディレクトリのパス（省略時はセッションの内容）]"
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: none
+  requires_hooks: none
+  requires_skills: none
+  status: draft
+  description: 指定リソースやセッション内容から学習トピックを質問で絞り込み、外部チャット用の学習プロンプトを作る
+  version: 0.1.0
+---
+
 - gh-pr
 ---
 name: gh-pr
