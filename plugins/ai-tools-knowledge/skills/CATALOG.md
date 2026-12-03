@@ -510,7 +510,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.1.0
 ---
 
 - copilot-writing-plugins
