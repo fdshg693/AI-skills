@@ -12,7 +12,7 @@ meta:
   requires_skills: github-copilot-docs, copilot-cli-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code・cloud agent）の hooks の書き方と契約
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # GitHub Copilot Hooks の書き方

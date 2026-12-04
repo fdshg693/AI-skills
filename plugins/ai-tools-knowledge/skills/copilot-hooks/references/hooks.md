@@ -24,6 +24,7 @@
 - [終了コードとタイムアウト](#終了コードとタイムアウト)
 - [matcher](#matcher)
 - [信頼・無効化・制限](#信頼無効化制限)
+- [範囲付きルール（hooks ではないが関係する実測）](#範囲付きルールhooks-ではないが関係する実測)
 - [未確認・食い違い](#未確認食い違い)
 
 ## 読み込み元と順序
@@ -215,10 +216,16 @@ stdout を行ごとに見て、`{"type": "progress"}` の 1 行 JSON はタイ�
 - **sandbox**（CLI）: セッションの sandbox が有効なら、リポジトリ・ユーザー・プラグインのコマンドフックもシェルコマンドと同じ制限で走る。`cwd`・`env` で権限は広がらない。
 - **cloud agent**: 非対話で、ツールの許可は事前に与えられ、通知は無い。ファイルシステムは使い捨て（残したい出力は `http` で送る）。外向き通信は既定で GitHub/Copilot のホストだけ。
 
+## 範囲付きルール（hooks ではないが関係する実測）
+
+Claude Code のフックで行う「範囲付きルールの注入」を Copilot で省けるかに関わるので、ここに残す（Windows 上の CLI 1.0.120 で実測）。
+
+- `.claude/rules/*.md` のうち `paths:` frontmatter が無いものは、本文がセッション開始時からシステムプロンプトに入る。
+- `paths:` があるものは本文が入らず、`Path`（glob）・ファイルの絶対パス・`Description` の表として載るだけ。本文はモデルが必要と判断したときに `view` ツールで読む（強制ではないので、一致するファイルを触っても読まないことも、一致しないのに読むこともありうる）。
+
 ## 未確認・食い違い
 
 - `userPromptSubmitted` の `additionalContext`: `copilot help hooks`（1.0.120）は「足せる」、公式リファレンスは「設定ファイルのフックの出力は捨てる」。
 - `windows`・`linux`・`osx` キー: `copilot help hooks` は通常のフックで使えるとし、公式リファレンスはエージェントの frontmatter だけに書く。
 - 読み込み元の順序（[上記](#読み込み元と順序)）。
 - VS Code の Copilot ハーネスで `notification` イベントが発火するか。
-- `.claude/rules/**/*.md` の `paths:` frontmatter を Copilot が尊重するか（hooks ではないが、Claude Code のフックで行う「範囲付きルールの注入」を Copilot で省けるかに関わる）。
