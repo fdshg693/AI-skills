@@ -103,7 +103,7 @@
 | `COPILOT_PLUGIN_ROOT`・`COPILOT_PLUGIN_DATA`           | プラグインのフックだけ。`PLUGIN_ROOT`・`CLAUDE_PLUGIN_ROOT`・`CLAUDE_PLUGIN_DATA` としても渡る                       |
 
 - Copilot 本体の PID やセッション ID を表す変数はフックに渡らない（`COPILOT_AGENT_SESSION_ID` はエージェントのシェルコマンドにだけ渡る）。
-- 実測: フックはシェル経由で起動され、`ppid` は呼び出しのたびに違うシェルの PID になる。
+- 実測: フックはシェル経由で起動され、`ppid` は呼び出しのたびに違うシェルの PID になる。Windows で `python` がシム（pnpm・mise など）だと、親は短命の `python.exe` になり、祖先をたどってもシェル以外の最初のプロセスは Copilot 本体ではない。
 
 ## イベント一覧
 
@@ -140,6 +140,8 @@
 
 - 公式リファレンスは PascalCase 側を「VS Code compatible format」と呼ぶ。`subagentStart`・`userPromptTransformed`・`notification` には PascalCase の別名が無く、`PermissionRequest`・`SubagentStart`・`Notification` は camelCase のフィールドのまま（`copilot help hooks`）。
 - 実測: `toolArgs` は JSON 文字列ではなくオブジェクトで来た。
+- 実測: camelCase 名で登録すると、`sessionStart`・`sessionEnd`・`userPromptSubmitted`・`postToolUse`・`agentStop`・`subagentStart`・`subagentStop` のペイロードに**イベント名が入らない**（1 本のスクリプトを複数イベントに登録するなら、イベント固有のフィールドで見分けるか、コマンドの引数で渡す）。`notification` には `hook_event_name: "Notification"`、`permissionRequest` には `hookName: "permissionRequest"` が入る。
+- 実測: サブエージェント内のイベント（`userPromptSubmitted`・`postToolUse`・`agentStop` など）の `sessionId` はサブエージェントの ID（`agentId` と同じ）で、親のセッション ID は `parentAgentId`。`subagentStart`・`subagentStop` は親側で発火し、`sessionId` は親のまま `agentId`・`parentAgentId` が付く。`events.jsonl` でもサブエージェントのレコードにはトップレベルの `agentId` が付く。
 
 イベント固有のフィールド（camelCase 側。PascalCase 側は snake_case にしたもの）:
 
@@ -205,7 +207,7 @@ stdout を行ごとに見て、`{"type": "progress"}` の 1 行 JSON はタイ�
 
 ## 信頼・無効化・制限
 
-- **フォルダーの信頼**: リポジトリのフック（`.github/hooks/`・リポジトリの設定ファイル）は、フォルダーを信頼するまで走らない。信頼済みフォルダーは `~/.copilot/config.json` の `trustedFolders` に入る。`-p` では `--trust-folder` を付けて初めて走った（実測）。`COPILOT_ALLOW_ALL=true` もフォルダーを信頼したことになる。
+- **フォルダーの信頼**: リポジトリのフック（`.github/hooks/`・リポジトリの設定ファイル）は、フォルダーを信頼するまで走らない。信頼済みフォルダーは `~/.copilot/config.json` の `trustedFolders` に入る。`-p` では `--trust-folder` を付けて初めて走った（実測）。`--trust-folder` は起動ディレクトリだけを信頼するので、サブディレクトリから起動するとリポジトリルートの `.github/hooks` は「Skipped repository hooks」の警告を出して飛ばされる（実測。ルートから起動するか `-C <root>`）。`COPILOT_ALLOW_ALL=true` もフォルダーを信頼したことになる。
 - **ポリシーのフック**: 管理者が入れ、ユーザーは変えられない。sandbox の外で走り、フォルダーの信頼と無関係に使える。`disableAllHooks` でも止まらない。
 - **`disableAllHooks`**: フックファイルに書くとそのファイルだけを止める（CLI・cloud）。リポジトリの `settings.json` に書くと、そのリポジトリのセッションでユーザー・リポジトリ・プラグインの全フックを止める（CLI だけ）。
 - **`disabledHooks`**: 見つかったが走らせないフック（内容のハッシュがキー）。ポリシーのフックは止められない（`copilot help config`）。
