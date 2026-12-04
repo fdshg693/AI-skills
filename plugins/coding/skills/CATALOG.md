@@ -23,6 +23,27 @@ meta:
   version: 1.0.1
 ---
 
+- crafting-learning-prompts
+---
+# 同梱ファイル: prompt-patterns.md（一般化の例・理解度別のプロンプト設計・出力例）
+# 出力はターミナルへのテキストのみ。ファイルは書かない（ユーザーが保存を頼んだ場合だけ書く）
+# 生成するプロンプトはユーザーが ChatGPT 等の外部チャットへ貼る前提。リポジトリ固有情報・秘密情報を外へ出さないことが最重要
+name: crafting-learning-prompts
+description: 指定されたファイル・ディレクトリ、または指定が無ければここまでのセッションの内容から、ユーザーが学ぶべき技術トピックを AskUserQuestion で段階的に絞り込み（1〜5件）、トピックごとに難易度・観点を変えた学習用プロンプトを約3本ずつ出力する。プロンプトはリポジトリ固有の情報を一般化してあり、ChatGPT などの外部チャットにそのまま貼って学習に使える。「このファイルを理解するために何を学べばいい？」「今日のセッションで出てきた知らない技術を勉強したい」「学習用のプロンプトを作って」のような依頼に使う。
+argument-hint: "[学習の題材にするファイル/ディレクトリのパス（省略時はセッションの内容）]"
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: none
+  requires_hooks: none
+  requires_skills: none
+  status: draft
+  description: 指定リソースやセッション内容から学習トピックを質問で絞り込み、外部チャット用の学習プロンプトを作る
+  version: 0.1.0
+---
+
 - gh-pr
 ---
 name: gh-pr
@@ -38,7 +59,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 - merge-proposal
@@ -122,20 +143,20 @@ argument-hint:
     merge先ブランチ名 | PR番号/PRのURL (省略可。未コミット変更のレビューでは不要),
   ]
 arguments: [target]
-allowed-tools: Bash(python plugins/review/skills/review/*.py *)
-# Python依存: pathspec (`.diffignore` で除外パターンを指定する場合のみ必要。事前に `pip install pathspec` でグローバルインストールしておくこと)
+allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+# Python依存: pathspec（`.diffignore` を使う場合のみ）。各スクリプトの PEP 723 メタデータに書いてあり、`uv run` なら自動で入る
 # PRレビューのみ gh CLI(認証済み)が必須。無い場合はエラーで終了する
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: pathspec, git, python, gh
-  requires_install: pathspec
+  dependencies: git, uv, gh
+  requires_install: none
   requires_hooks: none
   requires_skills: none
   status: stable
-  description: no description
-  version: 1.1.1
+  description: ブランチ間差分・未コミット変更・既存PRを読み取り専用でレビューする
+  version: 1.2.0
 ---
 
 - systematic-debugging

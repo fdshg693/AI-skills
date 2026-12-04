@@ -325,11 +325,11 @@ meta:
 # WEB情報(ダウンロード済スナップショット参照 / その場での動的検索・取得)を扱うスキルを作るためのメタスキル
 # writing-skillの手順・チェックリストは前提として重複させず、WEB固有の判断だけを扱う
 name: writing-skill-web
-description: Use when creating or editing a skill that needs web content — either a pre-downloaded/cached reference snapshot (XML sitemap or llms.txt URL index, or Markdown docs mirrored from a GitHub repository via gh api, refreshed on a freshness window) or dynamic on-the-spot web search/fetch of unknown URLs. Covers choosing between the static-snapshot pattern and the dynamic-query pattern, provides reusable sitemap/llms.txt normalization, compact-tree, selection, constrained-fetch, and GitHub docs-mirror templates, plus freshness checks and an AI-generated excerpt workflow for large indexes. For general skill-writing practice (naming, description, structure, checklist) see writing-skill first — this skill does not repeat it. For dynamic search/fetch, delegates to tav-cli/tav-lit rather than duplicating a client.
+description: Use when creating or editing a skill that needs web content — either a pre-downloaded/cached reference snapshot (XML sitemap or llms.txt URL index, or Markdown docs mirrored from a GitHub repository via gh api, refreshed on a freshness window) or dynamic on-the-spot web search/fetch of unknown URLs. Covers choosing between the static-snapshot pattern and the dynamic-query pattern, provides reusable sitemap/llms.txt normalization, compact-tree, selection, constrained-fetch, and GitHub docs-mirror templates, plus freshness checks and an AI-generated excerpt workflow for large indexes. For general skill-writing practice (naming, description, structure, checklist) see writing-skill first — this skill does not repeat it. For dynamic search/fetch, delegates to tav-cli/web-lookup rather than duplicating a client.
 
 # 依存関係:
 #   - writing-skillスキルへの依存: 必須の前提。name/description/本文構造などの一般原則はそちらに従う
-#   - tav-cli・tav-litスキル(tools/_plugin/my-tools/skills配下)への依存: 動的検索/取得が必要な場合はまずこれらを使う想定。クライアントを重複実装しない
+#   - tav-cli・web-lookupスキル(tools/_plugin/my-tools/skills配下)への依存: 動的検索/取得が必要な場合はまずこれらを使う想定。クライアントを重複実装しない
 #   - 実運用例(出自メモ。スキル作成に必要なテンプレートはすべてscripts/配下に同梱済みで、
 #     スキル外のフォルダを読みに行く必要はない):
 #     skills/plugins/others/skills/vscode-docs, skills/plugins/ai-tools-knowledge/skills/{github-copilot-docs,vscode-copilot-docs},
@@ -343,10 +343,10 @@ meta:
   dependencies: requests, typer, uv, gh
   requires_install: none
   requires_hooks: none
-  requires_skills: writing-skill, tav-cli, tav-lit, aim-cli
+  requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.5
+  version: 1.2.6
 ---
 
 - writing-subagents

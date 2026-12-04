@@ -16,3 +16,20 @@ meta:
   description: no description
   version: 1.0.3
 ---
+
+- interactive-learning
+---
+name: interactive-learning
+description: Creates browser-based quizzes and readings with clickable terms and retrieves saved lessons and results. Use when a learner asks for an interactive lesson, wants to resume or retry one, reports an answer or a finished reading, asks to see a quiz they took before or review past mistakes, or asks to open the learning library.
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: none
+  requires_hooks: none
+  requires_skills: none
+  status: experimental
+  description: 会話とブラウザを行き来しながら、クイズと読み物で学習する
+  version: 1.1.0
+---

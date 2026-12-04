@@ -2,11 +2,11 @@
 # WEB情報(ダウンロード済スナップショット参照 / その場での動的検索・取得)を扱うスキルを作るためのメタスキル
 # writing-skillの手順・チェックリストは前提として重複させず、WEB固有の判断だけを扱う
 name: writing-skill-web
-description: Use when creating or editing a skill that needs web content — either a pre-downloaded/cached reference snapshot (XML sitemap or llms.txt URL index, or Markdown docs mirrored from a GitHub repository via gh api, refreshed on a freshness window) or dynamic on-the-spot web search/fetch of unknown URLs. Covers choosing between the static-snapshot pattern and the dynamic-query pattern, provides reusable sitemap/llms.txt normalization, compact-tree, selection, constrained-fetch, and GitHub docs-mirror templates, plus freshness checks and an AI-generated excerpt workflow for large indexes. For general skill-writing practice (naming, description, structure, checklist) see writing-skill first — this skill does not repeat it. For dynamic search/fetch, delegates to tav-cli/tav-lit rather than duplicating a client.
+description: Use when creating or editing a skill that needs web content — either a pre-downloaded/cached reference snapshot (XML sitemap or llms.txt URL index, or Markdown docs mirrored from a GitHub repository via gh api, refreshed on a freshness window) or dynamic on-the-spot web search/fetch of unknown URLs. Covers choosing between the static-snapshot pattern and the dynamic-query pattern, provides reusable sitemap/llms.txt normalization, compact-tree, selection, constrained-fetch, and GitHub docs-mirror templates, plus freshness checks and an AI-generated excerpt workflow for large indexes. For general skill-writing practice (naming, description, structure, checklist) see writing-skill first — this skill does not repeat it. For dynamic search/fetch, delegates to tav-cli/web-lookup rather than duplicating a client.
 
 # 依存関係:
 #   - writing-skillスキルへの依存: 必須の前提。name/description/本文構造などの一般原則はそちらに従う
-#   - tav-cli・tav-litスキル(tools/_plugin/my-tools/skills配下)への依存: 動的検索/取得が必要な場合はまずこれらを使う想定。クライアントを重複実装しない
+#   - tav-cli・web-lookupスキル(tools/_plugin/my-tools/skills配下)への依存: 動的検索/取得が必要な場合はまずこれらを使う想定。クライアントを重複実装しない
 #   - 実運用例(出自メモ。スキル作成に必要なテンプレートはすべてscripts/配下に同梱済みで、
 #     スキル外のフォルダを読みに行く必要はない):
 #     skills/plugins/others/skills/vscode-docs, skills/plugins/ai-tools-knowledge/skills/{github-copilot-docs,vscode-copilot-docs},
@@ -20,10 +20,10 @@ meta:
   dependencies: requests, typer, uv, gh
   requires_install: none
   requires_hooks: none
-  requires_skills: writing-skill, tav-cli, tav-lit, aim-cli
+  requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.5
+  version: 1.2.6
 ---
 
 # WEB情報を扱うスキルの作り方
@@ -120,7 +120,7 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page
 
 **このスキルはWEB検索クライアントを自前実装しない。** まず以下のスキルで要件が満たせないか確認する。
 
-- 1つの既知URLの本文をその場で1回取得したいだけ -> **tav-litスキル**
+- 1つの既知URLの本文をその場で1回取得したいだけ -> **web-lookupスキル**
 - キーワード検索・サイトmap/crawl・複数タスクにまたがる蓄積・AIによる調査要約(`research`)が必要 -> **tav-cliスキル**
 
 これらで満たせない要件(Tavily以外のAPI、Web検索ではない特定SaaS連携など)がある場合のみ、独自スクリプトを書く。その場合に守るべき規約は [web-patterns-reference.md](web-patterns-reference.md) の「独自スクリプトを書く場合の規約」を参照。
@@ -140,8 +140,8 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page
 - [ ] (上記が成立し、キーワードでGrepする必要がある場合)`scripts/grep_doc_sections.py`をコピーして、該当行と所属URLを紐付けて返すようにした(行番号だけ返してどのURL由来か分からない状態にしていない)
 - [ ] (静的の場合)索引が200行以上、または目的のパスが索引のごく一部しかないなら、`scripts/generate_llms_excerpt.py`+`scripts/prompt_generate_excerpt.template.md`をコピーしてAI生成の抜粋ファイルを作った。プロンプトの構造化出力指示(URL/titleを元索引から文字単位でコピー)を保っている(自由文要約にしていない)
 - [ ] (静的の場合、抜粋を生成した場合)`scripts/check_llms_excerpt.py`をコピー・適応して形式・元索引との一致を検証し、スキルに同梱した。検証エラーはAIモデルの再呼び出しではなく、抜粋ファイルの直接編集で修正した
-- [ ] (動的の場合)まずtav-cli/tav-litで足りるか検討し、足りる場合は独自スクリプトを書いていない
-- [ ] 取得した本文が大きい場合、全文をコンテキストに流さずファイルに書き出し、パスだけを提示するようにした(tav-litスキルの方式)
+- [ ] (動的の場合)まずtav-cli/web-lookupで足りるか検討し、足りる場合は独自スクリプトを書いていない
+- [ ] 取得した本文が大きい場合、全文をコンテキストに流さずファイルに書き出し、パスだけを提示するようにした(web-lookupスキルの方式)
 - [ ] ネットワーク呼び出しには明示的なtimeoutとエラーハンドリングがある(ハングや例外の握りつぶしがない)
 - [ ] APIキー等の秘匿情報は`.env`経由で読み、コミット・出力に含めていない
 - [ ] コピーしたテンプレート自体のpytestテストは**このメタスキル側(`tests/`)にのみ存在する**。新しく作るスキルにはテンプレートのテストを複製しない(理由は同梱`tests/README.md`参照)。新しいスキル固有のロジックを書き足した場合、そのテストを書くかは通常のプロジェクト方針に従う
@@ -150,5 +150,5 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page
 
 1. スキル一般の作法(name/description/本文構造など)は**writing-skillスキル**
 2. 静的スナップショットの設計詳細・実例一覧は同梱の [web-patterns-reference.md](web-patterns-reference.md)
-3. 動的検索の具体的な使い方(クエリ言語、出力レイアウト等)は**tav-cli**/**tav-lit**スキル本体
+3. 動的検索の具体的な使い方(クエリ言語、出力レイアウト等)は**tav-cli**/**web-lookup**スキル本体
 4. Claude Codeのスキル機構そのもの(動的コンテキスト注入`${CLAUDE_SKILL_DIR}`等)は**writing-skillスキル**同梱の`skills-reference.md`

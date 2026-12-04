@@ -379,20 +379,21 @@ def aws_fetch(url: str) -> tuple[list[tuple[str, str]], list[str]]:
     return [(_clean_title(raw_title), content)], warnings
 
 
-def _tavily_client(api_key: str) -> Any:
+def _tavily_client(api_key: str, base_url: str | None = None) -> Any:
     from tavily import TavilyClient
 
-    return TavilyClient(api_key=api_key)
+    return TavilyClient(api_key=api_key, api_base_url=base_url)
 
 
 def tav_search(
     query: str,
     *,
     api_key: str,
+    base_url: str | None = None,
     include_domains: list[str] | None = None,
     exclude_domains: list[str] | None = None,
 ) -> list[tuple[str, str]]:
-    response = _tavily_client(api_key).search(
+    response = _tavily_client(api_key, base_url).search(
         query=query,
         search_depth="advanced",
         topic="general",
@@ -419,7 +420,11 @@ def tav_search(
 
 
 def tav_extract(
-    urls: list[str], *, api_key: str, query: str | None = None
+    urls: list[str],
+    *,
+    api_key: str,
+    base_url: str | None = None,
+    query: str | None = None,
 ) -> list[tuple[str, str]]:
     options: dict[str, Any] = {
         "extract_depth": "advanced",
@@ -431,7 +436,7 @@ def tav_extract(
     }
     if query:
         options["chunks_per_source"] = 3
-    response = _tavily_client(api_key).extract(urls=urls, query=query, **options)
+    response = _tavily_client(api_key, base_url).extract(urls=urls, query=query, **options)
     items: list[tuple[str, str]] = []
     for position, raw in enumerate(response.get("results") or [], start=1):
         url = raw.get("url", "")
