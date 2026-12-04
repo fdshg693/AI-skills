@@ -552,7 +552,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - copilot-writing-plugins

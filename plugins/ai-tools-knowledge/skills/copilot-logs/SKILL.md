@@ -18,7 +18,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # GitHub Copilot のローカル会話ログ
@@ -110,6 +110,9 @@ Copilot CLI と VS Code の Copilot がローカルに残す会話ログの所�
 
 - **主: `session.shutdown.data.modelMetrics[<model>].usage`**（`inputTokens`・`outputTokens`・`cacheReadTokens`・`cacheWriteTokens`・`reasoningTokens`）をモデルごとに足す。確認した全セッション（CLI・VS Code）にあった。
 - **補: `session.usage_record.data.usage` の合計**。`session.shutdown` が無いとき（使用中・異常終了）に使う。`usage_record` は VS Code のセッションでは確認できた範囲で 1 件も無く、CLI でも出ないセッションがある。両方あるときに足し合わせると二重になる。
+- **`inputTokens` はキャッシュ分を含む**（`inputTokens` = キャッシュなし入力 + `cacheReadTokens` + `cacheWriteTokens`。`usage_record`・`modelMetrics` とも）。キャッシュなしの入力は差し引いて求める。CLI のセッションの `modelMetrics[<model>].tokenDetails`（`input`・`cache_read`・`cache_write`・`output` の `tokenCount`）がこの差し引いた値と一致した。VS Code のセッションには `tokenDetails` が無い。
+- `outputTokens` と `reasoningTokens` の関係（含むか別か）は未確認。
+- `session.shutdown` が 1 ファイルに複数ある場合（再開したセッション）に `modelMetrics` が累計か実行ごとかは未確認（確認した範囲では全件 1 個）。
 - `assistant.message.outputTokens` はメッセージ単位の出力トークンで、VS Code のセッションには無い。
 - 同じ `modelMetrics` に `totalNanoAiu`・`requests`（premium request の数）もある。
 
