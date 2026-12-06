@@ -121,7 +121,7 @@ meta:
   requires_skills: claude-code-docs, writing-rules, writing-hooks, claude-settings
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - claude-code-openai-gateway
@@ -295,7 +295,7 @@ meta:
   requires_skills: claude-code-docs,writing-skill-complex
   status: stable
   description: no description
-  version: 2.0.1
+  version: 2.0.2
 ---
 
 - writing-skill-complex
