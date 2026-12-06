@@ -46,7 +46,7 @@
 - `--debug-file <path>` — デバッグログを指定ファイルに書き出す（暗黙的にdebugモードを有効化）。実地検証で動作確認済み（非対話1回実行 `claude -p "..." --model claude-haiku-4-5-20251001 --debug-file <path>` で通常起動と同形式の`[DEBUG]`ログがファイルに書き出された）
 - `claude --debug` — MCPサーバーのstderr出力（接続してもツールが0件、等の切り分けに有効）や、hookのマッチャー判定・終了コード・出力のライブトレースを確認（`--debug=mcp` / `--debug=hooks` のように `=` 形式でカテゴリを指定すると絞り込める。`--debug mcp` のスペース区切りはフィルタにならない）
   - > 実地検証: このプロジェクトには`.mcp.json`も`~/.claude.json`の`mcpServers`キーも存在しなかったが、`--debug-file`の出力には`claude.ai Google Drive/Calendar/Gmail`という**アカウント紐付けのリモートMCP統合**が登場した。プロジェクトローカルのMCP設定が空でも、アカウント側のMCP接続ログは出る点に注意
-- `--safe-mode` — 全カスタマイズ（hook/MCP/skills等）を無効化して起動し、問題の切り分けを行う（実地検証詳細は[testing.md](testing.md)）
+- `--safe-mode` — 全カスタマイズ（hook/MCP/skills等）を無効化して起動し（管理者管理（managed）の設定と、組織の managed プラグインの hook は残る）、問題の切り分けを行う（実地検証詳細は[testing.md](testing.md)）
 - `CLAUDE_CONFIG_DIR=/tmp/claude-clean claude` — クリーンな設定ディレクトリで起動して切り分ける（実地検証詳細は[testing.md](testing.md)）
 - セッション内スラッシュコマンド:
   - `/context` — コンテキスト消費の内訳
