@@ -459,7 +459,7 @@ meta:
   requires_skills: codex-cli-use, codex-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - codex-settings
@@ -476,7 +476,7 @@ meta:
   requires_skills: codex-docs, codex-cli-docs, codex-hooks, codex-memory, codex-skill-authoring
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - codex-skill-authoring
