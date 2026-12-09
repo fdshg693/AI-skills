@@ -513,6 +513,48 @@ meta:
   version: 1.0.4
 ---
 
+- copilot-hooks
+---
+# 同梱ファイル: references/hooks.md（イベント別の入出力・終了コード・読み込み元の詳細）
+name: copilot-hooks
+description: Use when creating, editing, reviewing, or debugging GitHub Copilot hooks for Copilot CLI, the Copilot harness in VS Code / Copilot app, or Copilot cloud agent — where hook files are read (.github/hooks/*.json, ~/.copilot/hooks/*.json, the hooks key of settings.json including a repository's .claude/settings.json, plugin hooks.json), the {version, hooks} file format and entry keys (command/bash/powershell, exec+args, cwd, env, timeoutSec, matcher), choosing events (sessionStart, sessionEnd, userPromptSubmitted, preToolUse, postToolUse, agentStop, subagentStart/Stop, notification, preCompact, errorOccurred), camelCase vs Claude-style PascalCase payloads, stdout JSON output (permissionDecision, additionalContext, decision), exit codes and fail-closed preToolUse, folder trust, and host differences. Do not use for Copilot plugin packaging in general (use copilot-writing-plugins), Copilot product questions (use github-copilot-docs), CLI flags (use copilot-cli-docs), or Claude Code hooks (use writing-hooks — same event names behave differently).
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: none
+  requires_hooks: none
+  requires_skills: github-copilot-docs, copilot-cli-docs
+  status: experimental
+  description: GitHub Copilot（CLI・VS Code・cloud agent）の hooks の書き方と契約
+  version: 1.0.1
+---
+
+- copilot-logs
+---
+name: copilot-logs
+description: >-
+  GitHub Copilot（Copilot CLI と VS Code の Copilot Chat・Copilot ハーネス）がローカルに残す会話ログ
+  （~/.copilot/session-state/<id>/ の events.jsonl と workspace.yaml、VS Code の workspaceStorage の
+  chatSessions）の所在・保存系統・レコード構造・プロジェクトとの対応・トークンの数え方・安全な読み方・
+  秘密情報の扱いを説明する。「Copilot の過去の会話を探したい」「Copilot のログを集計・解析したい」
+  「Copilot CLI と VS Code のセッションを区別したい」「Copilot のトークン使用量をローカルで数えたい」
+  ときに使う。OpenTelemetry・診断ログ・監査ログ・usage metrics は対象外（github-copilot-observability-docs を使う）。
+  hooks の書き方は copilot-hooks を使う。
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: none
+  requires_hooks: none
+  requires_skills: github-copilot-observability-docs
+  status: experimental
+  description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
+  version: 1.0.1
+---
+
 - copilot-writing-plugins
 ---
 name: copilot-writing-plugins
@@ -741,7 +783,7 @@ meta:
   requires_skills: github-copilot-docs, vscode-copilot-docs, copilot-cli-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - github-copilot-sdk-docs
