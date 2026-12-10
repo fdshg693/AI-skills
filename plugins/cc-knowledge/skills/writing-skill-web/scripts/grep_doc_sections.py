@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Copy-and-adapt template: grep an llms-full.txt-style dump and report,
 for every matching line, which page (# Title / Source: URL) it belongs to.
 
@@ -20,10 +24,10 @@ Copy this file into the new skill's directory and adjust DEFAULT_INPUT
 (or pass --input instead of editing the default).
 
 Usage:
-    python grep_doc_sections.py "some search pattern"
-    python grep_doc_sections.py "some search pattern" --input output/llms-full.txt
-    python grep_doc_sections.py "ERROR_CODE_\\d+" --ignore-case --max-matches 50
-    python grep_doc_sections.py "exact literal string" --fixed-strings
+    uv run grep_doc_sections.py "some search pattern"
+    uv run grep_doc_sections.py "some search pattern" --input output/llms-full.txt
+    uv run grep_doc_sections.py "ERROR_CODE_\\d+" --ignore-case --max-matches 50
+    uv run grep_doc_sections.py "exact literal string" --fixed-strings
 """
 
 from __future__ import annotations

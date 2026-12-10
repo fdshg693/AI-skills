@@ -1,3 +1,10 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
 """Copy-and-adapt template: unified Typer entry point for this skill's other
 scripts/*.py templates.
 
@@ -12,26 +19,33 @@ SUBCOMMANDS below:
      to match (the module name is the filename without ".py").
 
 Once adapted, invoke every copied script through one command instead of
-remembering each script's own filename:
+remembering each script's own filename. Dependencies are declared in the
+PEP 723 block above (requests for the fetch scripts, typer for this
+dispatcher). Run `uv run webref_cli.py`. `uv run python webref_cli.py` does
+not read that block, and a bare `python webref_cli.py` dies on a missing
+typer before this file starts.
 
-    python webref_cli.py download --url https://example.com/llms.txt
-    python webref_cli.py download-github --repo owner/name --docs-root docs
-    python webref_cli.py check-urls --url https://example.com/llms.txt --only-broken
-    python webref_cli.py generate-excerpt --model minimax-m3
-    python webref_cli.py check-excerpt
-    python webref_cli.py inspect-markers output/llms-full.txt
-    python webref_cli.py extract-section some/known/page
-    python webref_cli.py grep-sections "ERROR_CODE_\\d+" --ignore-case
-    python webref_cli.py download-index --url https://example.com/sitemap.xml
-    python webref_cli.py select-urls --keyword routing
-    python webref_cli.py fetch-pages --manifest output/selection.json
+Do not hardcode an aim model nickname. `generate-excerpt` and
+`extract-section --summarize` pass `--model` only when the caller names one.
+
+    uv run webref_cli.py download --url https://example.com/llms.txt
+    uv run webref_cli.py download-github --repo owner/name --docs-root docs
+    uv run webref_cli.py check-urls --url https://example.com/llms.txt --only-broken
+    uv run webref_cli.py generate-excerpt
+    uv run webref_cli.py check-excerpt
+    uv run webref_cli.py inspect-markers output/llms-full.txt
+    uv run webref_cli.py extract-section some/known/page
+    uv run webref_cli.py grep-sections "ERROR_CODE_\\d+" --ignore-case
+    uv run webref_cli.py download-index --url https://example.com/sitemap.xml
+    uv run webref_cli.py select-urls --keyword routing
+    uv run webref_cli.py fetch-pages --manifest output/selection.json
 
 Each subcommand forwards its arguments VERBATIM to that script's own
 argparse-based main() -- the per-script flags documented in each script's
 docstring/--help are unchanged. This file only replaces "which script do I
 run" with a single command palette; it does not reimplement any script's
-argument parsing. Run `python webref_cli.py --help` to list the subcommands
-actually wired up here, and `python webref_cli.py <subcommand> --help` for
+argument parsing. Run `uv run webref_cli.py --help` to list the subcommands
+actually wired up here, and `uv run webref_cli.py <subcommand> --help` for
 that script's own arguments.
 """
 

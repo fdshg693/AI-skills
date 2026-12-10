@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+# ]
+# ///
 """Copy-and-adapt template for a static web reference snapshot (llms.txt-style).
 
 Copy this file into a new skill's directory and adjust DEFAULT_URL /
@@ -13,8 +19,8 @@ importable shared module: a plain
 `scripts/` folder one level up to import from.
 
 Usage:
-    python download_web_reference.py --url https://example.com/llms.txt
-    python download_web_reference.py --force
+    uv run download_web_reference.py --url https://example.com/llms.txt
+    uv run download_web_reference.py --force
 """
 
 from __future__ import annotations

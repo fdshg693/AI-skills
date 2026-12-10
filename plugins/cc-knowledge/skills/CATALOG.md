@@ -339,14 +339,14 @@ description: Use when creating or editing a skill that needs web content — eit
 meta:
   tag: []
   requires_repo_tools: aim, tav
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv, gh
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.6
+  version: 1.2.7
 ---
 
 - writing-subagents

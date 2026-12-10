@@ -16,14 +16,14 @@ description: Use when creating or editing a skill that needs web content — eit
 meta:
   tag: []
   requires_repo_tools: aim, tav
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv, gh
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.6
+  version: 1.2.7
 ---
 
 # WEB情報を扱うスキルの作り方
@@ -31,6 +31,19 @@ meta:
 新しく作る・編集するスキルが「WEB上の情報」を根拠にする場合に、**静的スナップショット参照**と**動的検索/取得**のどちらのパターンを使うべきかを判断し、その型に沿った実装を進めるためのメタスキル。
 
 **REQUIRED BACKGROUND:** スキル一般の作法(name/description/本文構造/チェックリスト)は**writing-skillスキル**が前提。このスキルはWEB固有の判断だけを扱い、writing-skillの内容は繰り返さない。
+
+## 依存・起動・外部送信
+
+ページ取得は aim も `OPENROUTER_API_KEY` も無しで全文まで成功する。要約と抜粋生成だけが aim を呼ぶ。
+
+- 入口は `uv run <script>.py`。各スクリプト先頭の PEP 723 が `requests` / `typer` を宣言する。`uv run python <script>.py` は PEP 723 を読まない。素の `python` は依存が無いとスクリプトの前で死ぬ。このディレクトリの `pyproject.toml` はワークスペースのテスト用で、コピー先には置かない
+- 起動注入は download が非 0 でもスキル本文が残る形にする。`` !`uv run ... || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"` ``。uv が無い場合はスクリプト側の exit 0 では救えない
+- `extract_doc_section.py` の要約は既定オフ。`--summarize` のときだけ、閾値を超えた本文を aim 経由で OpenRouter に送る。料金が発生する。`--no-summarize` は残し、既定と同じ（全文のみ）
+- `generate_llms_excerpt.py` は抜粋を作ることが仕事なので opt-in にはしない。実行すると索引本文を aim 経由で OpenRouter に送る。料金が発生する
+- `--model` は利用者が略記を指定したときだけ aim に渡す。省略時はフラグを付けず、その PC の `models.json` の `default` に任せる。略記をテンプレートやスキル本文に直書きしない
+- `OPENROUTER_API_KEY` が要るのは要約・抜粋のときだけ。`requires_env` に宣言し、本文にもそう書く。aim 不在・略記が無効・キー未設定は、スクリプトが別の1行で次の一手を出す（導入は aim の README、`aim --list-models`、キーの設定）
+- `requires_install` の `uv tool install --editable tools/llm/aim` はこのリポジトリ専用。配布先のスキルに `tools/llm/aim` は無い。導入手順は aim の README を見る
+- `requires_repo_tools: aim` と `requires_skills: aim-cli` は、要約・抜粋を使うスキルに書く。ページ取得だけのスキルには aim を宣言しない。この雛形自身は抜粋生成を教えるので宣言する
 
 ## 最初の判断: どちらのパターンか
 
@@ -51,13 +64,13 @@ meta:
 
 対象ドキュメントを事前にダウンロードしてファイルに保存し、Claudeはそのファイルを読んで回答する。`llms.txt`/`llms-full.txt`のような索引・全文ダンプを公開しているサイト向け。
 
-- 同梱スクリプトはすべて[scripts/webref_cli.py](scripts/webref_cli.py)(Typer製の統一CLI)経由で実行する。新しいスキルにコピーした各スクリプトを個別に`python download_xxx.py`のように都度呼び分けるのではなく、`python webref_cli.py <subcommand>`という1つの入口に統一する(詳細は本節末尾)
-- スキル起動時に**必ず**ダウンロードスクリプトを実行させる(判断をClaudeに委ねず、`!`記号の直後にバッククォートでコマンドを囲む動的コンテキスト注入の記法、例えば`python webref_cli.py download`をそう囲んだ形、で確実に実行する)
+- 同梱スクリプトはすべて[scripts/webref_cli.py](scripts/webref_cli.py)(Typer製の統一CLI)経由で実行する。新しいスキルにコピーした各スクリプトを個別に`uv run download_xxx.py`のように都度呼び分けるのではなく、`uv run webref_cli.py <subcommand>`という1つの入口に統一する(詳細は本節末尾)
+- スキル起動時に**必ず**ダウンロードスクリプトを実行させる(判断をClaudeに委ねず、`!`記号の直後にバッククォートでコマンドを囲む動的コンテキスト注入で確実に実行する)。失敗しても本文が落ちないよう、末尾を `|| echo` にする。例はパターン1b
 - ダウンロード結果には`fetched_at`(取得時刻)を記録し、一定期間(既定24時間)以内なら再取得をスキップする。強制更新用に`--force`を用意する
 - `llms-full.txt`(全文)が無いサイトも多い。索引(`llms.txt`)しか無い場合は、本文取得にWebFetchを都度使う指示を本文に書く(`vscode-docs`/`github-copilot-docs`スキルの実例を参照)
 - 索引(`llms.txt`)から、スキルの目的に関連するエントリだけを集めた**AI生成の抜粋(excerpt)ファイル**を用意する。**索引が200行以上なら必ず**生成し、200行をはるかに下回っていても、目的のパスが索引のごく一部しか占めないなら積極的に生成する。生成には同梱の [scripts/generate_llms_excerpt.py](scripts/generate_llms_excerpt.py) と [scripts/prompt_generate_excerpt.template.md](scripts/prompt_generate_excerpt.template.md) を新しいスキルにコピーして使う(aim CLIによるAIモデル単発呼び出し)。プロンプトには**構造化された出力を強制する指示を必ず入れる**(自由文の要約は不可。同梱ひな形は「URLを元索引から文字単位でコピーして1行1件」を強制し、`- [Title](URL)`エントリの組み立てはスクリプト側が元索引からverbatimで行うため、後段のスクリプトバリデーションが可能になる)。生成後は同梱の [scripts/check_llms_excerpt.py](scripts/check_llms_excerpt.py) のコピーで形式と元索引との一致(URL実在・タイトル一致)を検証し、問題が見つかったら**AIモデルを再度呼び出さず**、抜粋ファイルを自分で直接編集して修正→再チェックする(手順詳細は [web-patterns-reference.md](web-patterns-reference.md) 1.6節)
 - 対象サイトに`llms.txt`/`llms-full.txt`(ルート、ガイド単位など候補が複数あり得る)が実際に存在するかどうかは、WebFetchで1件ずつ確認しない。同梱の [scripts/check_urls.py](scripts/check_urls.py) に候補URLを`--url`でまとめて渡し、並列HEADリクエストで一括確認する(詳細は [web-patterns-reference.md](web-patterns-reference.md) 1.5節)
-- `llms-full.txt`(全文ダンプ)を取得できた場合、`# タイトル`+`Source: URL`の組で複数ページが連結されている形式かどうかを同梱の [scripts/inspect_section_markers.py](scripts/inspect_section_markers.py) で確認する。この形式なら1問1問`llms-full.txt`全体をGrepせず、URL/パス単位でセクションだけ抽出できる。確認できた場合は同梱の [scripts/extract_doc_section.py](scripts/extract_doc_section.py) をコピーして使う(詳細は [web-patterns-reference.md](web-patterns-reference.md) 1.7節)。抽出した本文が大きい場合は`extract_doc_section.py`組み込みの閾値ベース要約(`aim` CLI、全文パスも必ず併記)が働く(1.8節)
+- `llms-full.txt`(全文ダンプ)を取得できた場合、`# タイトル`+`Source: URL`の組で複数ページが連結されている形式かどうかを同梱の [scripts/inspect_section_markers.py](scripts/inspect_section_markers.py) で確認する。この形式なら1問1問`llms-full.txt`全体をGrepせず、URL/パス単位でセクションだけ抽出できる。確認できた場合は同梱の [scripts/extract_doc_section.py](scripts/extract_doc_section.py) をコピーして使う(詳細は [web-patterns-reference.md](web-patterns-reference.md) 1.7節)。抽出は既定で全文のみ。大きいページを要約するのは `--summarize` を付けたときだけで、そのとき全文パスも必ず併記する(1.8節)
 - 上記の形式が成立するサイトに対して、質問のキーワードでGrepしたいがどのURL由来か分からない場合は、同梱の [scripts/grep_doc_sections.py](scripts/grep_doc_sections.py) をコピーして使う。該当行と、その行が属するセクションのURL/タイトルを紐付けて返す(1.9節)
 
 ## パターン1b: sitemap/llms.txt URLインデックス
@@ -67,7 +80,7 @@ meta:
 コピー後の起動時更新は`webref_cli.py`経由に統一する。対象スキルの`SKILL.md`先頭で次のように動的コンテキスト注入を使う。
 
 ```markdown
-!`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 ```
 
 `download-index`は`fetched_at`(既定24時間)が新しければ再取得を省略し、`--force`で強制更新できる。`--allowed-host`を明示し、必要なら`--include-prefix`で技術文書のURL範囲を限定する。非HTTPS、認証情報付き、プライベート/ループバック/リンクローカル、許可ホスト外のURLは取得しない。XMLのDTD/entityを拒否し、文書数・ネスト深度・入力サイズ・エントリ数にも上限を設ける。
@@ -80,9 +93,9 @@ meta:
 4. `fetch-pages`を実行するのは、manifestまたは明示的な`--url`で選んだページだけにする。HTTPS・許可ホスト・prefixをリダイレクト後にも再検証し、本文は`output/temp/`へ書いてパスだけを扱う。未選択ページを推測してクロールしない。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index --url https://example.com/sitemap.xml --allowed-host example.com
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" select-urls --keyword routing --include-prefix https://example.com/docs/
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-pages --manifest "${CLAUDE_SKILL_DIR}/output/selection.json" --allowed-host example.com --include-prefix https://example.com/docs/
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index --url https://example.com/sitemap.xml --allowed-host example.com
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" select-urls --keyword routing --include-prefix https://example.com/docs/
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-pages --manifest "${CLAUDE_SKILL_DIR}/output/selection.json" --allowed-host example.com --include-prefix https://example.com/docs/
 ```
 
 索引に本文は含まれない。本文が必要な場合だけ選択済みURLを取得し、回答では取得元の正規URLを引用する。raw sitemap、selection manifest、取得本文は通常コミットしない。
@@ -92,19 +105,19 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-pages --manifest "${CLAUDE_SKIL
 **統一コマンド([scripts/webref_cli.py](scripts/webref_cli.py)):** 上記の各スクリプトをコピーしたら、[scripts/webref_cli.py](scripts/webref_cli.py) も一緒にコピーする。これはTyperベースの薄いディスパッチャで、コピーした各スクリプトを`download`/`download-github`/`check-urls`/`generate-excerpt`/`check-excerpt`/`inspect-markers`/`extract-section`/`grep-sections`というサブコマンドにまとめ、各スクリプト自身のargparseへ引数をそのまま転送する(各スクリプトの引数仕様は変えない)。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" check-urls --url https://example.com/llms.txt --only-broken
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" check-urls --url https://example.com/llms.txt --only-broken
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page
 ```
 
-コピー時に、ファイル先頭の`SUBCOMMANDS`テーブルを対象スキルに合わせて調整する: そのスキルにコピーしなかったスクリプトの行は削除し、コピー時にファイル名を変えた場合はモジュール名(拡張子を除いたファイル名)を修正する。`python webref_cli.py --help`で、そのスキルに実際に配線されているサブコマンド一覧を確認できる。
+コピー時に、ファイル先頭の`SUBCOMMANDS`テーブルを対象スキルに合わせて調整する: そのスキルにコピーしなかったスクリプトの行は削除し、コピー時にファイル名を変えた場合はモジュール名(拡張子を除いたファイル名)を修正する。`uv run webref_cli.py --help`で、そのスキルに実際に配線されているサブコマンド一覧を確認できる。直接実行する各 `.py` にも、そのファイル単体で `uv run` できる PEP 723 を残す。
 
 ## パターン1c: GitHubリポジトリ上のドキュメント
 
 公式ドキュメントのソース(Markdown/MDX)がGitHubの公開リポジトリにある場合(`site/src/content/docs`、`docs/`等)、HTMLサイトを経由せず`gh api`でリポジトリから直接ミラーする。同梱の [scripts/download_github_docs.py](scripts/download_github_docs.py) をコピーし、`DEFAULT_REPO`/`DEFAULT_DOCS_ROOT`/`DEFAULT_REF`を書き換えて`webref_cli.py download-github`で起動時に実行する。
 
 ```markdown
-!`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 ```
 
 - 列挙は既定でGit Trees API(1リクエストで全ツリー、truncated時はContents APIの再帰walkへフォールバック)。docsルートに下書き・部品ファイルが混ざるなら、目次ファイル(`summary.md`等)のリンク先だけを取る`--toc`を使う
@@ -128,15 +141,17 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page
 ## チェックリスト(WEB固有・writing-skillの一般チェックリストへの追加分)
 
 - [ ] 静的/動的/ハイブリッドのどれかを最初に決めた
-- [ ] (静的の場合)コピーした各スクリプトを`scripts/webref_cli.py`経由の1つの入口(`download`/`download-github`/`check-urls`/`generate-excerpt`/`check-excerpt`/`inspect-markers`/`extract-section`/`grep-sections`サブコマンド)にまとめた。個別スクリプトを`python xxx.py`で都度呼び分ける本文にしていない
+- [ ] (静的の場合)コピーした各スクリプトを`scripts/webref_cli.py`経由の1つの入口(`download`/`download-github`/`check-urls`/`generate-excerpt`/`check-excerpt`/`inspect-markers`/`extract-section`/`grep-sections`サブコマンド)にまとめた。個別スクリプトを`uv run xxx.py`で都度呼び分ける本文にしていない。起動は `uv run <script>.py`（PEP 723）。`uv run python` も素の `python` も正規手順にしていない
 - [ ] (静的の場合)取得元がサイト側(`llms.txt`/sitemap)かGitHubリポジトリか、両方ある場合はどちらに寄せる/どう組み合わせるかを、対象の実物を確認して決めた(1.12節)
 - [ ] (GitHub取得の場合)`scripts/download_github_docs.py`をコピーし`DEFAULT_REPO`/`DEFAULT_DOCS_ROOT`/`DEFAULT_REF`を設定した。本文で`summary.md`→該当ファイルだけReadの順を指示し、回答に上流URLを明示させている
 - [ ] (静的の場合)`fetched_at`によるfreshnessチェックと`--force`を実装した。毎回無条件で再ダウンロードしていない
 - [ ] (静的の場合)候補パス(`llms.txt`/`llms-full.txt`等)の存在確認は`scripts/check_urls.py`に複数URLをまとめて渡している。WebFetch等で1件ずつ確認していない
-- [ ] (静的の場合)ダウンロードは`!`記号+バッククォート囲みコマンドの動的コンテキスト注入で起動時に確実に実行させている(Claudeの判断任せにしていない)
+- [ ] (静的の場合)ダウンロードは`!`記号+バッククォート囲みコマンドの動的コンテキスト注入で起動時に確実に実行させている(Claudeの判断任せにしていない)。注入コマンドは `|| echo` で非 0 を吸収し、download 失敗や uv 不在でもスキル本文が残る
 - [ ] (静的の場合)`llms-full.txt`が無いサイトなら、本文取得にWebFetchが必要である旨を本文に明記した
 - [ ] (静的の場合、`llms-full.txt`がある場合)`scripts/inspect_section_markers.py`で`(# タイトル / Source: URL)`パターンかどうかを確認し、成立するなら`scripts/extract_doc_section.py`をコピーしてセクション抽出スクリプトを同梱した(全文を毎回Grepしていない)
-- [ ] (上記が成立する場合)`extract_doc_section.py`の閾値ベース要約(`--summarize-threshold`超えで`aim` CLI要約)をそのまま活かし、要約時も全文ファイルのパスを必ず併記するようにしている(要約だけ返して全文への経路を失っていない)
+- [ ] (上記が成立する場合)要約は opt-in。`extract_doc_section.py` は既定で全文のみとし、`--summarize` を付けて閾値を超えたときだけ `aim` で要約する。要約時も全文ファイルのパスを必ず併記する(要約だけ返して全文への経路を失っていない)。`--no-summarize` は残し、既定と同じ意味にする。全文を `fetched_at` でスキップするコピーは、`--summarize` で要約ファイルが無いとき fresh 扱いにして終わらせない(期限内の全文は再取得せず、要約だけやり直す)
+- [ ] モデル略記をスクリプト・本文・注入コマンドに直書きしていない。`--model` は利用者が指定したときだけ渡す
+- [ ] 要約または抜粋生成で本文・索引を aim 経由で OpenRouter に送ること、そのとき料金が発生すること、`OPENROUTER_API_KEY` が要ることを、`meta.requires_env` と本文に書いた。aim を使うスキルだけ `requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `uv tool install --editable tools/llm/aim`)を宣言した。配布先に `tools/llm/aim` は無いことも本文に書いた
 - [ ] (上記が成立し、キーワードでGrepする必要がある場合)`scripts/grep_doc_sections.py`をコピーして、該当行と所属URLを紐付けて返すようにした(行番号だけ返してどのURL由来か分からない状態にしていない)
 - [ ] (静的の場合)索引が200行以上、または目的のパスが索引のごく一部しかないなら、`scripts/generate_llms_excerpt.py`+`scripts/prompt_generate_excerpt.template.md`をコピーしてAI生成の抜粋ファイルを作った。プロンプトの構造化出力指示(URL/titleを元索引から文字単位でコピー)を保っている(自由文要約にしていない)
 - [ ] (静的の場合、抜粋を生成した場合)`scripts/check_llms_excerpt.py`をコピー・適応して形式・元索引との一致を検証し、スキルに同梱した。検証エラーはAIモデルの再呼び出しではなく、抜粋ファイルの直接編集で修正した
