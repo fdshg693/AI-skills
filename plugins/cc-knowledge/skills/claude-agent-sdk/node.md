@@ -13,10 +13,10 @@ Claude Codeをライブラリとして組み込むNode.js/TypeScriptアプリケ
 SDK スキルの起動時に `llms.txt` の小さな索引だけが更新される。`llms-full.txt` は取得しない。必要なページを選び、ページ単位のキャッシュへ保存してから検索する。
 
 ```text
-python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py download \
+uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py download \
   --slug agent-sdk/typescript \
   --slug agent-sdk/quickstart
-python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py grep "allowedTools|permissionMode|outputFormat" --ignore-case
+uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py grep "allowedTools|permissionMode|outputFormat" --ignore-case
 ```
 
 最初に読むページは `agent-sdk/typescript`（型・camelCase）、`agent-sdk/quickstart`（最小構成）、`agent-sdk/streaming-vs-single-mode`（入力方式）である。要件に応じて `sessions`、`permissions`、`hooks`、`mcp`、`custom-tools`、`structured-outputs`、`hosting`、`secure-deployment` などを追加取得する。全ページの用途と検索キーは同梱の `reference-map.md` にある。

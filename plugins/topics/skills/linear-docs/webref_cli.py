@@ -1,16 +1,27 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
 """Unified Typer entry point for this skill's bundled web-reference scripts.
+
+Dependencies are declared in the PEP 723 block above. Run `uv run webref_cli.py`.
+`uv run python webref_cli.py` does not read that block. fetch-page summarizes
+only with --summarize, and passes --model only when the caller names one.
 
 Adapted from writing-skill-web's scripts/webref_cli.py template. extract-section
 / grep-sections / inspect-markers are not wired: Linear publishes no
 llms-full.txt-style dump (https://linear.app/llms-full.txt is an HTML fallback).
 Body retrieval is fetch-page (docs URL + .md).
 
-    python webref_cli.py download
-    python webref_cli.py download --force
-    python webref_cli.py fetch-page docs/triage developers/graphql
-    python webref_cli.py fetch-page changelog --no-summarize
-    python webref_cli.py schema
-    python webref_cli.py check-urls --url https://linear.app/llms.txt --only-broken
+    uv run webref_cli.py download
+    uv run webref_cli.py download --force
+    uv run webref_cli.py fetch-page docs/triage developers/graphql
+    uv run webref_cli.py fetch-page changelog --no-summarize
+    uv run webref_cli.py schema
+    uv run webref_cli.py check-urls --url https://linear.app/llms.txt --only-broken
 """
 
 from __future__ import annotations
@@ -55,7 +66,7 @@ def _root() -> None:
     subcommand name entirely, e.g. `download --force` would parse `download`
     itself as a stray positional arg) whenever exactly one @app.command() is
     registered and no callback exists. Registering this callback forces Typer
-    to always build a Group, so `python webref_cli.py download ...` keeps
+    to always build a Group, so `uv run webref_cli.py download ...` keeps
     working regardless of how many subcommands are wired up.
     """
 

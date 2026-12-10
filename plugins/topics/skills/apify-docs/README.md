@@ -23,20 +23,20 @@
 
 - 抽出基準は [prompts/prompt_generate_excerpt.md](prompts/prompt_generate_excerpt.md)（各領域の入口ページ、Actor/storage の概念、AI 連携。API 個別エンドポイント・Academy 講座・法務文書は除外）
 - 生成後に手で追加したもの: Claude / Claude Code CLI / Codex CLI / Cursor / GitHub Copilot CLI / VS Code の各 integration、MCP connectors
-- `aim` の既定モデルは `gemini-3.8-flash`（この環境の `aim` で選べるモデルに合わせた）
+- `generate-excerpt` は索引を aim 経由で OpenRouter に送る。`--model` は指定したときだけ渡す。省略時はその PC の aim の default に任せる
 
 ```text
-python webref_cli.py download --force
-python webref_cli.py check-excerpt        # MISSING/TITLE MISMATCH は excerpt.md を直接編集して直す
-python webref_cli.py generate-excerpt --force   # 大きく崩れたときだけ。再生成後は再レビュー
+uv run webref_cli.py download --force
+uv run webref_cli.py check-excerpt        # MISSING/TITLE MISMATCH は excerpt.md を直接編集して直す
+uv run webref_cli.py generate-excerpt --force   # 大きく崩れたときだけ。再生成後は再レビュー
 ```
 
 ## コマンド
 
 ```text
-python webref_cli.py download
-python webref_cli.py fetch-page actors cli/docs/reference
-python webref_cli.py fetch-page https://apify.com/agents.md
-python webref_cli.py search-store "google maps" --limit 5
-python webref_cli.py check-urls --url https://docs.apify.com/llms.txt --url https://apify.com/llms.txt
+uv run webref_cli.py download
+uv run webref_cli.py fetch-page actors cli/docs/reference
+uv run webref_cli.py fetch-page https://apify.com/agents.md
+uv run webref_cli.py search-store "google maps" --limit 5
+uv run webref_cli.py check-urls --url https://docs.apify.com/llms.txt --url https://apify.com/llms.txt
 ```

@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+# ]
+# ///
 """Fetch one or more Apify docs / apify.com pages as Markdown.
 
 Both https://docs.apify.com and https://apify.com serve each page as Markdown
@@ -9,16 +15,26 @@ extract_doc_section.py cannot slice it by URL.
 
 Given a docs path (resolved against docs.apify.com) or an absolute URL on
 docs.apify.com / apify.com, this writes the page to output/temp/<slug>.txt
-(always) and, when the body exceeds --summarize-threshold characters, also
-writes a summary via the `aim` CLI. The full-text path is printed even when
-a summary is produced. Other hosts are refused.
+(always). Other hosts are refused. Summarization is off unless --summarize
+is passed. With --summarize, a body longer than --summarize-threshold
+characters is also summarized via the `aim` CLI. That call sends the page
+text to OpenRouter and can incur a charge. --no-summarize forces full text
+only, which is the same as the default. Pass --model only when the caller
+names a nickname.
+
+If the full text is still inside the freshness window and --summarize is
+set but the summary file is missing, the page is not fetched again; only
+the summary is retried.
+
+Run with `uv run fetch_doc_page.py` (or via `uv run webref_cli.py`).
+`uv run python fetch_doc_page.py` does not read this file's PEP 723 block.
 
 Usage:
-    python fetch_doc_page.py platform/actors
-    python fetch_doc_page.py cli/docs/reference api/v2/actor-runs
-    python fetch_doc_page.py https://apify.com/agents.md
-    python fetch_doc_page.py https://apify.com/compass/crawler-google-places
-    python fetch_doc_page.py platform/actors --no-summarize
+    uv run fetch_doc_page.py platform/actors
+    uv run fetch_doc_page.py cli/docs/reference api/v2/actor-runs
+    uv run fetch_doc_page.py https://apify.com/agents.md
+    uv run fetch_doc_page.py https://apify.com/compass/crawler-google-places
+    uv run fetch_doc_page.py platform/actors --no-summarize
 """
 
 from __future__ import annotations
@@ -41,7 +57,6 @@ DEFAULT_OUTPUT_DIR = SKILL_DIR / "output" / "temp"
 # cli/docs/reference.md is ~58k chars; 6000 is the writing-skill-web default
 # that keeps one page + prompt inside a typical model context.
 DEFAULT_SUMMARIZE_THRESHOLD_CHARS = 6000
-DEFAULT_SUMMARIZE_MODEL = "gemini-3.8-flash"  # see aim-cli skill for model choices
 DEFAULT_FRESHNESS_DAYS = 1.0
 REQUEST_TIMEOUT_SECONDS = 30
 FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
@@ -126,21 +141,114 @@ def title_from_body(body: str) -> str:
     return "(untitled)"
 
 
-def summarize_via_aim(model: str, title: str, source: str, body: str) -> str:
+def aim_argv(model: str | None) -> list[str]:
+    """Build the aim command. ``--model`` is included only when the caller set one."""
+    argv = ["aim"]
+    if model:
+        argv.extend(["--model", model])
+    return argv
+
+
+def aim_invocation_label(model: str | None) -> str:
+    if model:
+        return f"aim --model {model}"
+    return "aim"
+
+
+def aim_failure_line(stderr: str) -> str:
+    """One next step. Do not paste aim's usage text into the warning."""
+    text = stderr or ""
+    if "OPENROUTER_API_KEY" in text:
+        return "OPENROUTER_API_KEY is missing or empty. Set it, then retry."
+    if "invalid choice" in text and "--model" in text:
+        return (
+            "aim rejected --model as an invalid choice. "
+            "Run `aim --list-models` and pass one of those nicknames."
+        )
+    return "aim failed. See the aim README, then retry."
+
+
+def cached_page_body(path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    match = FRONTMATTER_RE.match(text)
+    if match is None:
+        return text
+    return text[match.end() :].lstrip("\n")
+
+
+def summary_requested(args: argparse.Namespace) -> bool:
+    return bool(args.summarize) and not args.no_summarize
+
+
+def summarize_via_aim(model: str | None, title: str, source: str, body: str) -> str:
     prompt = SUMMARIZE_PROMPT_TEMPLATE.format(title=title, source=source, body=body)
     try:
         result = subprocess.run(
-            ["aim", "--model", model],
+            aim_argv(model),
             input=prompt,
             capture_output=True,
             text=True,
             encoding="utf-8",
         )
     except FileNotFoundError:
-        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)")
+        raise RuntimeError(
+            "aim is not on PATH. Install it from the aim README, then retry."
+        ) from None
     if result.returncode != 0:
-        raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
+        raise RuntimeError(aim_failure_line(result.stderr))
     return result.stdout.strip()
+
+
+def write_summary(
+    args: argparse.Namespace,
+    out_path: Path,
+    slug: str,
+    title: str,
+    source: str,
+    body: str,
+    *,
+    announce_full_text: bool = True,
+) -> None:
+    if announce_full_text:
+        print(f"Wrote full text ({len(body)} chars) -> {out_path}", flush=True)
+        print(f"Source: {source}", flush=True)
+    print(
+        "Body exceeds --summarize-threshold "
+        f"({args.summarize_threshold} chars); "
+        f"calling {aim_invocation_label(args.model)} to summarize ...",
+        flush=True,
+    )
+    try:
+        summary = summarize_via_aim(args.model, title, source, body)
+    except RuntimeError as exc:
+        print(
+            f"WARNING: summarization failed ({exc}). Use the full text above.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return
+
+    summary_path = args.output_dir / f"{slug}.summary.md"
+    summary_path.write_text(
+        "\n".join(
+            [
+                "---",
+                f"source: {source}",
+                f"title: {title}",
+                f"original_length_chars: {len(body)}",
+                f"full_text: {out_path.name}",
+                f"summarized_at: {datetime.now(timezone.utc).isoformat()}",
+                f"summarized_by: {Path(__file__).name} ({aim_invocation_label(args.model)})",
+                "---",
+                "",
+                summary,
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    print(f"Wrote summary -> {summary_path}")
+    print(f"(full text for verification if needed -> {out_path})")
 
 
 def main() -> int:
@@ -176,15 +284,22 @@ def main() -> int:
         "--summarize-threshold",
         type=int,
         default=DEFAULT_SUMMARIZE_THRESHOLD_CHARS,
-        help="Summarize bodies longer than this many characters via aim CLI (default: %(default)s)",
+        help="With --summarize, summarize bodies longer than this many characters (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--summarize",
+        action="store_true",
+        help="Summarize bodies over --summarize-threshold via aim. Off by default.",
     )
     parser.add_argument(
         "--model",
-        default=DEFAULT_SUMMARIZE_MODEL,
-        help="aim CLI model to use for summarization (default: %(default)s)",
+        default=None,
+        help="Nickname passed to aim as --model. Omit to use aim's own default.",
     )
     parser.add_argument(
-        "--no-summarize", action="store_true", help="Always write full text only, never summarize"
+        "--no-summarize",
+        action="store_true",
+        help="Write full text only. Same as the default; kept for existing invocations.",
     )
     args = parser.parse_args()
 
@@ -202,6 +317,28 @@ def main() -> int:
             if fetched_at is not None:
                 age = datetime.now(timezone.utc) - fetched_at
                 if age < timedelta(days=args.freshness_days):
+                    summary_path = args.output_dir / f"{slug}.summary.md"
+                    cached = cached_page_body(out_path)
+                    if (
+                        summary_requested(args)
+                        and not summary_path.is_file()
+                        and len(cached) > args.summarize_threshold
+                    ):
+                        print(
+                            f"{out_path}: full text is fresh "
+                            f"(fetched at {fetched_at.isoformat()}). "
+                            "Retrying the summary only."
+                        )
+                        write_summary(
+                            args,
+                            out_path,
+                            slug,
+                            title_from_body(cached),
+                            source,
+                            cached,
+                            announce_full_text=False,
+                        )
+                        continue
                     print(
                         f"{out_path}: already fresh (fetched at {fetched_at.isoformat()}). Use --force to refetch."
                     )
@@ -215,45 +352,11 @@ def main() -> int:
             encoding="utf-8",
         )
 
-        if args.no_summarize or len(body) <= args.summarize_threshold:
+        if not summary_requested(args) or len(body) <= args.summarize_threshold:
             print(f"Wrote {out_path} ({len(body)} chars)\nSource: {source}")
             continue
 
-        print(f"Wrote full text ({len(body)} chars) -> {out_path}")
-        print(f"Source: {source}")
-        print(
-            f"Body exceeds --summarize-threshold ({args.summarize_threshold} chars); calling aim --model {args.model} to summarize ..."
-        )
-        try:
-            summary = summarize_via_aim(args.model, title, source, body)
-        except RuntimeError as exc:
-            print(
-                f"WARNING: summarization failed ({exc}); use the full text above directly.",
-                file=sys.stderr,
-            )
-            continue
-
-        summary_path = args.output_dir / f"{slug}.summary.md"
-        summary_path.write_text(
-            "\n".join(
-                [
-                    "---",
-                    f"source: {source}",
-                    f"title: {title}",
-                    f"original_length_chars: {len(body)}",
-                    f"full_text: {out_path.name}",
-                    f"summarized_at: {datetime.now(timezone.utc).isoformat()}",
-                    f"summarized_by: {Path(__file__).name} (aim --model {args.model})",
-                    "---",
-                    "",
-                    summary,
-                    "",
-                ]
-            ),
-            encoding="utf-8",
-        )
-        print(f"Wrote summary -> {summary_path}")
-        print(f"(full text for verification if needed -> {out_path})")
+        write_summary(args, out_path, slug, title, source, body)
 
     return 0
 

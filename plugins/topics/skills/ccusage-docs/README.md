@@ -17,8 +17,8 @@ CLI 側の抽出方式は `claude-cli-docs` と同じ「実 CLI の `--help` キ
 - ダウンロードは UTF-8 を明示している。サーバーが charset を付けない場合に requests が Latin-1 と誤認し、引用符や絵文字が文字化けするため
 
 ```
-python webref_cli.py download
-python webref_cli.py download --force
+uv run webref_cli.py download
+uv run webref_cli.py download --force
 ```
 
 ## CLI 側

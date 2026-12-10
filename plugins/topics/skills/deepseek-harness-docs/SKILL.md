@@ -1,7 +1,7 @@
 ---
 name: deepseek-harness-docs
 description: Use when answering questions about DeepSeek Harness (`dsh`) - its Web UI, CLI profiles, Python SDK, model providers, permissions, sessions, plugins, Cordis APIs, tools, or architecture. Grounds answers in the current English-only official documentation at deepseek-harness.github.io instead of training-data memory, which may be stale.
-allowed-tools: Bash(uv run --with requests --with typer python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
 # The bundled downloader refreshes the English-only index at skill startup.
 meta:
   tag: []
@@ -13,14 +13,16 @@ meta:
   requires_skills: none
   status: stable
   description: Official English DeepSeek Harness documentation index
-  version: 1.0.0
+  version: 1.0.1
 ---
 
-!`uv run --with requests --with typer python "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # DeepSeek Harness Official Documentation
 
 Use the current English DeepSeek Harness documentation as the source of truth for `dsh`, its Web UI, SDKs, plugin system, Cordis framework, and runtime architecture. Do not answer from the Chinese documentation or from stale training-data knowledge.
+
+The entry point is `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`. The PEP 723 block at the top of that file declares `requests` and `typer`. A failed startup download leaves this skill body in place.
 
 ## English-Only Index
 
@@ -47,5 +49,5 @@ Use the current English DeepSeek Harness documentation as the source of truth fo
 The startup download skips a snapshot fetched within 24 hours. To refresh it explicitly, run:
 
 ```sh
-uv run --with requests --with typer python "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force
 ```

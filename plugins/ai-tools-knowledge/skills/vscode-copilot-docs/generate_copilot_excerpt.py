@@ -33,7 +33,12 @@ The result is an UNREVIEWED DRAFT. A human must read it end-to-end and fix any
 miscuration before it replaces the real output/copilot-excerpt.md -- this script
 refuses to overwrite an existing file unless --force is given.
 
-Usage: uv run generate_copilot_excerpt.py [--model {mini-m3,gpt-120b,glm-5.2,gpt-luna}]
+Running this script sends the index text to OpenRouter via `aim` and can incur
+a charge. It needs OPENROUTER_API_KEY. Pass --model only when the caller names
+a nickname. Omit it to leave the choice to aim's own default (this machine's
+models.json). Do not hardcode a nickname.
+
+Usage: uv run generate_copilot_excerpt.py [--model NAME]
                                            [--source PATH] [--out PATH] [--prompt PATH] [--force]
 """
 
@@ -78,17 +83,49 @@ def render_chunk(entries_chunk: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def call_aim(model: str, prompt: str, source_text: str) -> str:
+def aim_argv(model: str | None) -> list[str]:
+    """Build the aim command. ``--model`` is included only when the caller set one."""
+    argv = ["aim"]
+    if model:
+        argv.extend(["--model", model])
+    return argv
+
+
+def aim_invocation_label(model: str | None) -> str:
+    if model:
+        return f"aim --model {model}"
+    return "aim"
+
+
+def aim_failure_line(stderr: str) -> str:
+    """One next step. Do not paste aim's usage text into the error."""
+    text = stderr or ""
+    if "OPENROUTER_API_KEY" in text:
+        return "OPENROUTER_API_KEY is missing or empty. Set it, then retry."
+    if "invalid choice" in text and "--model" in text:
+        return (
+            "aim rejected --model as an invalid choice. "
+            "Run `aim --list-models` and pass one of those nicknames."
+        )
+    return "aim failed. See the aim README, then retry."
+
+
+def call_aim(model: str | None, prompt: str, source_text: str) -> str:
     full_prompt = f"{prompt}\n---\n\n{source_text}"
-    result = subprocess.run(
-        ["aim", "--model", model],
-        input=full_prompt,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
+    try:
+        result = subprocess.run(
+            aim_argv(model),
+            input=full_prompt,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+    except FileNotFoundError:
+        raise RuntimeError(
+            "aim is not on PATH. Install it from the aim README, then retry."
+        ) from None
     if result.returncode != 0:
-        raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
+        raise RuntimeError(aim_failure_line(result.stderr))
     return result.stdout
 
 
@@ -104,7 +141,7 @@ def _looks_suspicious(chunk_included: set[str], chunk: list[dict]) -> bool:
 
 
 def _judge_chunk(
-    model: str, prompt: str, chunk: list[dict], chunk_source_urls: set[str]
+    model: str | None, prompt: str, chunk: list[dict], chunk_source_urls: set[str]
 ) -> tuple[set[str], set[str]]:
     ai_output = call_aim(model, prompt, render_chunk(chunk))
     ai_urls = extract_urls(ai_output)
@@ -112,7 +149,11 @@ def _judge_chunk(
 
 
 def build_excerpt(
-    entries: list[dict], included_urls: set[str], source_rel: str, fetched_at: str, model: str
+    entries: list[dict],
+    included_urls: set[str],
+    source_rel: str,
+    fetched_at: str,
+    model: str | None,
 ) -> tuple[str, int]:
     generated_at = datetime.now(timezone.utc).isoformat()
     lines = [
@@ -120,7 +161,7 @@ def build_excerpt(
         f"source: {source_rel}",
         f"extracted_from_fetched_at: {fetched_at}",
         f"generated_at: {generated_at}",
-        f"generated_by: generate_copilot_excerpt.py (aim --model {model})",
+        f"generated_by: generate_copilot_excerpt.py ({aim_invocation_label(model)})",
         "note: >",
         "  DRAFT generated automatically by asking an AI model which entries in",
         "  vscode-docs/output/llms.txt relate to GitHub Copilot / AI features in VS",
@@ -151,15 +192,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--model",
-        default="mini-m3",
-        choices=["mini-m3", "gpt-120b", "glm-5.2", "gpt-luna"],
+        default=None,
         help=(
-            "default mini-m3 (cheapest). In manual testing this model was flaky on this "
-            "task -- across repeated identical calls it sometimes returned an empty "
-            "response, and at least once dumped the entire input chunk back as "
-            "'included' despite explicit instructions not to. The suspicious-chunk "
-            "retry/warning below exists specifically to catch that failure mode; it "
-            "does not require switching the default model."
+            "Nickname passed to aim as --model. Omit to use aim's own default. "
+            "A model can return an empty response or echo the whole chunk; the "
+            "suspicious-chunk retry below catches that failure mode."
         ),
     )
     parser.add_argument("--source", type=Path, default=base.DEFAULT_SOURCE)
@@ -195,7 +232,7 @@ def main() -> int:
     prompt = args.prompt.read_text(encoding="utf-8")
     chunks = chunk_entries(entries, CHUNK_SIZE)
     print(
-        f"Calling aim --model {args.model} to judge {len(entries)} source entries "
+        f"Calling {aim_invocation_label(args.model)} to judge {len(entries)} source entries "
         f"in {len(chunks)} chunks of up to {CHUNK_SIZE} ..."
     )
 

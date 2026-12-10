@@ -14,14 +14,16 @@ meta:
   requires_skills: none
   status: stable
   description: Current LiteLLM technical documentation indexed from the official sitemap
-  version: 1.0.1
+  version: 1.0.2
 ---
 
-!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # LiteLLM 最新ドキュメント参照
 
 LiteLLM SDK、LiteLLM Proxy/Gateway、およびその公式技術ドキュメントに関する質問へ、現在の公式ページを根拠に回答する。対象URLは厳密に `https://docs.litellm.ai/docs/` 配下だけであり、リリースノート、ブログ、タグ、会社情報などはこのSkillの対象外。
+
+入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する。起動時の download が失敗しても、この本文はそのまま使える。
 
 ## 索引と本文の取り方
 

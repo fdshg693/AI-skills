@@ -39,7 +39,12 @@ extract_uncurated_entries.py) as subprocesses using the *same* interpreter that 
 this script (sys.executable) -- so this script also depends on PyYAML being available
 in that interpreter. Run it via `uv run verify_agent_relevance.py`, not bare `python`.
 
-Usage: uv run verify_agent_relevance.py [--model {mini-m3,gpt-120b,glm-5.2,gpt-luna}] [--verify-dir PATH]
+Running this script sends the excerpt and candidate lists to OpenRouter via
+`aim` and can incur a charge. It needs OPENROUTER_API_KEY. Pass --model only
+when the caller names a nickname. Omit it to leave the choice to aim's own
+default (this machine's models.json).
+
+Usage: uv run verify_agent_relevance.py [--model NAME] [--verify-dir PATH]
 """
 
 from __future__ import annotations
@@ -67,17 +72,49 @@ def run_subprocess(args: list[str]) -> subprocess.CompletedProcess:
     return result
 
 
-def call_aim(model: str, prompt: str, entries_text: str) -> str:
+def aim_argv(model: str | None) -> list[str]:
+    """Build the aim command. ``--model`` is included only when the caller set one."""
+    argv = ["aim"]
+    if model:
+        argv.extend(["--model", model])
+    return argv
+
+
+def aim_invocation_label(model: str | None) -> str:
+    if model:
+        return f"aim --model {model}"
+    return "aim"
+
+
+def aim_failure_line(stderr: str) -> str:
+    """One next step. Do not paste aim's usage text into the error."""
+    text = stderr or ""
+    if "OPENROUTER_API_KEY" in text:
+        return "OPENROUTER_API_KEY is missing or empty. Set it, then retry."
+    if "invalid choice" in text and "--model" in text:
+        return (
+            "aim rejected --model as an invalid choice. "
+            "Run `aim --list-models` and pass one of those nicknames."
+        )
+    return "aim failed. See the aim README, then retry."
+
+
+def call_aim(model: str | None, prompt: str, entries_text: str) -> str:
     full_prompt = f"{prompt}\n---\n\n{entries_text}"
-    result = subprocess.run(
-        ["aim", "--model", model],
-        input=full_prompt,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
+    try:
+        result = subprocess.run(
+            aim_argv(model),
+            input=full_prompt,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+    except FileNotFoundError:
+        raise RuntimeError(
+            "aim is not on PATH. Install it from the aim README, then retry."
+        ) from None
     if result.returncode != 0:
-        raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
+        raise RuntimeError(aim_failure_line(result.stderr))
     return result.stdout
 
 
@@ -85,8 +122,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--model",
-        default="mini-m3",
-        choices=["mini-m3", "gpt-120b", "glm-5.2", "gpt-luna"],
+        default=None,
+        help="Nickname passed to aim as --model. Omit to use aim's own default.",
     )
     parser.add_argument("--excerpt", type=Path, default=DEFAULT_EXCERPT)
     parser.add_argument("--verify-dir", type=Path, default=DEFAULT_VERIFY_DIR)
@@ -118,7 +155,7 @@ def main() -> int:
     candidates_path = args.verify_dir / "uncurated_agent_candidates.md"
     non_candidates_path = args.verify_dir / "uncurated_non_candidates.md"
 
-    print(f"\nStep 3/3: asking {args.model} to judge relevance (3 calls) ...")
+    print(f"\nStep 3/3: asking {aim_invocation_label(args.model)} to judge relevance (3 calls) ...")
     jobs = [
         (args.excerpt, PROMPT_EXCERPT, args.verify_dir / "llm_judgement_excerpt.md"),
         (
@@ -142,7 +179,8 @@ def main() -> int:
         prompt = prompt_path.read_text(encoding="utf-8")
         entries_text = source_path.read_text(encoding="utf-8")
         print(
-            f"  calling aim --model {args.model} for {source_path.name} (prompt: {prompt_path.name}) ..."
+            f"  calling {aim_invocation_label(args.model)} for {source_path.name} "
+            f"(prompt: {prompt_path.name}) ..."
         )
         try:
             judgement = call_aim(args.model, prompt, entries_text)
