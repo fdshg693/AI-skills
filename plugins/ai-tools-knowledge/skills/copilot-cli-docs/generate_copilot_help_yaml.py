@@ -1,15 +1,21 @@
-"""Generate a YAML summary of `copilot --help` output.
+"""Generate a YAML summary of `copilot --help` output, plus raw help texts.
 
-Assumes the CLI usage is `copilot [options] [command]`. Each Options/Commands/
+Assumes the CLI usage is `copilot [OPTIONS] [COMMAND]`. Each Options/Commands/
 Help Topics entry is split into a left (name/flags) and right (description)
 column by scanning the line left-to-right for the first run of 2+ spaces (a
-single space is never treated as a separator). Wrapped description lines
-(indented further than the 2-space entry indent) are appended to the previous
-entry's description.
+single space is never treated as a separator). Wrapped description lines,
+indented further than their entry, are appended to the previous entry's
+description.
 
 The Examples section uses a different format (a `#` comment line followed by
 one or more `$ ...` command lines), so it is parsed separately into a list of
 {description, commands} entries.
+
+Besides the YAML, the full text of every help topic (`copilot help <topic>`)
+is saved to output/topics/<topic>.txt, and the `--help` of every subcommand,
+nested ones included, to output/commands/<cmd>[.<sub>...].txt. Both folders
+are rebuilt from scratch on each run, so files for removed topics or commands
+disappear.
 
 The output YAML records a `fetched_at` timestamp. On rerun, generation is
 skipped if the existing output was fetched within the last 24 hours; pass
@@ -29,6 +35,9 @@ import yaml
 
 SKILL_DIR = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = SKILL_DIR / "output" / "help_result.yaml"
+TOPICS_DIRNAME = "topics"
+COMMANDS_DIRNAME = "commands"
+MAX_COMMAND_DEPTH = 4
 
 SPLIT_RE = re.compile(r" {2,}")
 ENTRY_SECTIONS = ("Options:", "Commands:", "Help Topics:")
@@ -82,7 +91,7 @@ def parse_section(lines: list[str]) -> list[dict[str, str]]:
             continue
         indent = len(line) - len(line.lstrip(" "))
         text = line.strip()
-        if indent <= 2:
+        if indent <= 6:
             name, description = split_entry(text)
             entries.append({"name": name, "description": description})
         elif entries:
@@ -136,6 +145,50 @@ def parse_help(help_text: str) -> dict:
     }
 
 
+def command_names(help_text: str) -> list[str]:
+    """Return the subcommand names listed in a help text's Commands: section."""
+    lines: list[str] = []
+    in_commands = False
+    for line in help_text.splitlines():
+        stripped = line.strip()
+        if stripped == "Commands:":
+            in_commands = True
+        elif in_commands and stripped.endswith(":") and not line.startswith(" "):
+            break
+        elif in_commands:
+            lines.append(line)
+    return [entry["name"].split()[0] for entry in parse_section(lines) if entry["name"]]
+
+
+def reset_dir(path: Path) -> None:
+    if path.is_dir():
+        for child in path.glob("*.txt"):
+            child.unlink()
+    path.mkdir(parents=True, exist_ok=True)
+
+
+def write_topics(topics: list[dict[str, str]], out_dir: Path) -> int:
+    reset_dir(out_dir)
+    for topic in topics:
+        name = topic["name"].split()[0]
+        (out_dir / f"{name}.txt").write_text(run_copilot("help", name), encoding="utf-8")
+    return len(topics)
+
+
+def write_commands(names: list[str], out_dir: Path) -> int:
+    reset_dir(out_dir)
+    count = 0
+    pending = [[name] for name in names if name != "help"]
+    while pending:
+        path = pending.pop(0)
+        text = run_copilot(*path, "--help")
+        (out_dir / f"{'.'.join(path)}.txt").write_text(text, encoding="utf-8")
+        count += 1
+        if len(path) < MAX_COMMAND_DEPTH:
+            pending.extend([*path, sub] for sub in command_names(text) if sub != "help")
+    return count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -171,6 +224,14 @@ def main() -> None:
 
     fetched_at_now = datetime.now(timezone.utc).isoformat()
     data = {"version": version, "fetched_at": fetched_at_now, **parse_help(help_text)}
+
+    if not args.help_file:
+        out_dir = args.output.parent
+        topic_count = write_topics(data["help_topics"], out_dir / TOPICS_DIRNAME)
+        command_count = write_commands(
+            [entry["name"].split()[0] for entry in data["commands"]], out_dir / COMMANDS_DIRNAME
+        )
+        print(f"Wrote {topic_count} topics and {command_count} command helps")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as f:

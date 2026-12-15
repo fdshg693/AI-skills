@@ -11,7 +11,7 @@ meta:
   requires_skills: codex-cli-use, codex-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # Codex SDK 利用ガイド
@@ -22,7 +22,7 @@ OpenAI公式のCodex SDKで、ローカルのCodexエージェントをアプリ
 
 - **Codex SDK**: コーディング中心のCodexスレッドを自分のアプリ・CI/CDパイプライン・内部ツールに埋め込む場合
 - **`codex exec`（codex-cli-use）**: シェルやCIからの単発・非対話実行で十分な場合
-- **Codex CLI を MCP サーバー化 + Agents SDK**: Codexが大きなオーケストレーション内の1専門家にすぎない場合（`https://developers.openai.com/codex/guides/agents-sdk` を参照）
+- **Codex CLI を MCP サーバー化 + Agents SDK**: Codexが大きなオーケストレーション内の1専門家にすぎない場合（`https://developers.openai.com/codex/guides/agents-sdk` を参照）。ただし `codex mcp-server` サブコマンドは `codex --help`（0.166.0 時点）に載っていないため、この方法を使う前にガイドで現在の手順を確認すること
 
 ## 実行前の確認
 

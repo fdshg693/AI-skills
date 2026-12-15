@@ -43,17 +43,17 @@ Codexのアクセス制御には2系統あり、**同時に設定しない**（`
 
 ### 従来方式（sandbox_mode + approval_policy）
 
-| キー                                                                   | 値                                                        | 説明                                                                                                        |
-| ---------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `sandbox_mode`                                                         | `read-only` / `workspace-write` / `danger-full-access`    | コマンド実行時のファイルシステム・ネットワークアクセス範囲                                                  |
-| `sandbox_workspace_write.writable_roots`                               | `array<string>`                                           | `workspace-write` 時の追加書き込み可能ルート                                                                |
-| `sandbox_workspace_write.network_access`                               | `boolean`                                                 | `workspace-write` サンドボックス内での外向きネットワークアクセス許可                                        |
-| `sandbox_workspace_write.exclude_tmpdir_env_var` / `exclude_slash_tmp` | `boolean`                                                 | `$TMPDIR` / `/tmp` を書き込み可能ルートから除外                                                             |
-| `approval_policy`                                                      | `untrusted` / `on-request` / `never` / `{granular={...}}` | コマンド実行前に承認を求めるタイミング。`on-failure` は非推奨（`on-request`か`never`を使う）                |
-| `approval_policy.granular.*`                                           | `boolean`                                                 | `sandbox_approval` / `rules` / `mcp_elicitations` / `request_permissions` / `skill_approval` を個別にON/OFF |
-| `approvals_reviewer`                                                   | `user` / `auto_review`                                    | `on-request`/granular時の承認を誰がレビューするか（既定 `user`）                                            |
-| `windows.sandbox`                                                      | `unelevated` / `elevated`                                 | Windowsネイティブ実行時のサンドボックスモード（`elevated`推奨）                                             |
-| `windows.sandbox_private_desktop`                                      | `boolean`                                                 | サンドボックス化した子プロセスを専用デスクトップで実行するか                                                |
+| キー                                                                   | 値                                                     | 説明                                                                                                          |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `sandbox_mode`                                                         | `read-only` / `workspace-write` / `danger-full-access` | コマンド実行時のファイルシステム・ネットワークアクセス範囲                                                    |
+| `sandbox_workspace_write.writable_roots`                               | `array<string>`                                        | `workspace-write` 時の追加書き込み可能ルート                                                                  |
+| `sandbox_workspace_write.network_access`                               | `boolean`                                              | `workspace-write` サンドボックス内での外向きネットワークアクセス許可                                          |
+| `sandbox_workspace_write.exclude_tmpdir_env_var` / `exclude_slash_tmp` | `boolean`                                              | `$TMPDIR` / `/tmp` を書き込み可能ルートから除外                                                               |
+| `approval_policy`                                                      | `on-request` / `never` / `{granular={...}}`            | コマンド実行前に承認を求めるタイミング。`untrusted`・`on-failure` は現行スキーマで受け付けない (0.166.0 時点) |
+| `approval_policy.granular.*`                                           | `boolean`                                              | `sandbox_approval` / `rules` / `mcp_elicitations` / `request_permissions` / `skill_approval` を個別にON/OFF   |
+| `approvals_reviewer`                                                   | `user` / `auto_review`                                 | `on-request`/granular時の承認を誰がレビューするか（既定 `user`）                                              |
+| `windows.sandbox`                                                      | `unelevated` / `elevated`                              | Windowsネイティブ実行時のサンドボックスモード（`elevated`推奨）                                               |
+| `windows.sandbox_private_desktop`                                      | `boolean`                                              | サンドボックス化した子プロセスを専用デスクトップで実行するか                                                  |
 
 ### 新方式（named permission profiles、beta）
 
