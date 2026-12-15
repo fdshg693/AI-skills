@@ -11,7 +11,7 @@ meta:
   requires_skills: github-copilot-docs, vscode-copilot-docs, copilot-cli-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # GitHub Copilot のログ・監視・OpenTelemetry 最新ドキュメント参照
@@ -68,4 +68,4 @@ VS Code 製品 telemetry（`telemetry.telemetryLevel`）と Copilot OTel export 
 - 内容が見えない: content capture が意図的に無効なのかを確認し、監視目的に不要な本文収集は有効化しない。必要なら metadata / token / duration のみで調査する。
 - GitHub の audit log で prompt を探している: audit log、CLI hooks、クライアントログ、OTel は別の収集経路であることを説明し、必要なデータに合う経路を選ぶ。
 
-CLI 単体の一般的なコマンド仕様は [copilot-cli-docs](../copilot-cli-docs/SKILL.md)、VS Code の Copilot 機能全般は [vscode-copilot-docs](../vscode-copilot-docs/SKILL.md)、GitHub Copilot の監視以外の一般的な仕様は [github-copilot-docs](../github-copilot-docs/SKILL.md) に委譲する。
+ローカルに残る会話ログ（`~/.copilot/session-state/<id>/events.jsonl`・VS Code の `chatSessions`）の所在・レコード構造・トークンの数え方は [copilot-logs](../copilot-logs/SKILL.md)、hooks の書き方は [copilot-hooks](../copilot-hooks/SKILL.md) に委譲する。CLI 単体の一般的なコマンド仕様は [copilot-cli-docs](../copilot-cli-docs/SKILL.md)、VS Code の Copilot 機能全般は [vscode-copilot-docs](../vscode-copilot-docs/SKILL.md)、GitHub Copilot の監視以外の一般的な仕様は [github-copilot-docs](../github-copilot-docs/SKILL.md) に委譲する。

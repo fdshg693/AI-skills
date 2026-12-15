@@ -61,6 +61,8 @@ Copilot CLI 形式では通常 Plugin ルートの `hooks.json` を使う。別�
 
 hook command はインストール先が workspace 外でも動くよう、Plugin 内ファイルの参照方法を対象 client の仕様で確認する。実行する shell、引数、環境変数、標準入力、タイムアウト、終了コードをレビューし、破壊的操作や秘密情報の送信を避ける。
 
+hooks の書式・イベントごとの入出力・終了コード・読み込み元の詳細は [copilot-hooks](../../copilot-hooks/SKILL.md) スキルにある。
+
 公式: [About hooks for GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-hooks-for-github-copilot)、[GitHub Copilot CLI hooks reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-hooks-reference)
 
 ## MCP

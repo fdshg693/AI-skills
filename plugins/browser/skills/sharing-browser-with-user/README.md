@@ -94,7 +94,7 @@ Google は webdriver 以外の複数シグナルで判定しており A が弾�
   `PushNotification` は「ユーザーが端末を見ているときは送信をスキップする」仕様で、
   在席中のユーザーをブラウザに呼ぶというまさにこの用途では黙る
 - **通知はベストエフォートで、失敗してもスクリプトを止めない。**トーストは環境依存（集中モード、RDP、
-  実行ポリシー）。本命は会話側の依頼文で、OS 通知は気づきやすさの上乗せ。だから `notify-user.ps1` は
+  実行ポリシー。WSL から呼ぶとパスが UNC になり RemoteSigned で弾かれるので `-ExecutionPolicy Bypass` を付ける）。本命は会話側の依頼文で、OS 通知は気づきやすさの上乗せ。だから `notify-user.ps1` は
   トースト → ビープ → 無音と落ちながら**常に exit 0** を返す
 - **ps1 だけは例外的に PowerShell スクリプト。**`profiles.mjs`（Node 単体・依存なし）と方針が違うが、
   WinRT トーストは Windows PowerShell 5.1 からしか叩けない（`pwsh` 7 では型が無い）ため Node からは出せない。

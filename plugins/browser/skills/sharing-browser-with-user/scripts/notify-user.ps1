@@ -11,7 +11,7 @@
   pwsh 7 には WinRT の型射影が無く、ToastNotificationManager が見つからずに失敗する。
 
 .EXAMPLE
-  powershell.exe -NoProfile -File notify-user.ps1 -Title "ログインをお願いします" -Body "github の窓で認証を完了してください"
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File notify-user.ps1 -Title "ログインをお願いします" -Body "github の窓で認証を完了してください"
 #>
 param(
   [string]$Title = 'ログインをお願いします',
