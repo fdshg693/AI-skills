@@ -12,7 +12,7 @@ meta:
   requires_skills: writing-hooks, claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 # Claude Code ログ調査・仕込みスキル
@@ -35,7 +35,7 @@ Claude Code自体の挙動を、既存ログから調査する/新たに記録�
 
 ### `~/.claude/` 配下のログ関連パス
 
-- `projects/<project>/<session-id>.jsonl` — セッショントランスクリプト本体。`<project>` は作業ディレクトリの絶対パスの非英数字を `-` に置換したもの。1行1JSONで、会話・ツール呼び出し・thinking・添付ファイル等が記録される(実体は内部形式でバージョン間に差異があるため、jqやgrepで特定フィールドを拾う使い方が安全)
+- `projects/<project>/<session-id>.jsonl` — セッショントランスクリプト本体。`<project>` は作業ディレクトリの絶対パス(シンボリックリンクは解決後)の非英数字を `-` に置換したもの。1行1JSONで、会話・ツール呼び出し・thinking・添付ファイル等が記録される(実体は内部形式でバージョン間に差異があるため、jqやgrepで特定フィールドを拾う使い方が安全)
   - 巨大なツール出力は同名の `<session-id>/tool-results/` ディレクトリに退避され、jsonl側には参照のみが残ることがある
 - `sessions/<pid>.json` — 実行中セッションのプロセスレジストリ(`pid`, `sessionId`, `cwd`, `startedAt`, `version`, `entrypoint`, `name` など)。今どんなセッションが動いているかを機械的に知りたいときに見る
 - `shell-snapshots/snapshot-bash-<timestamp>-<rand>.sh` — Bashツール起動時のシェル環境(関数・エイリアス・PATH等)のスナップショット
