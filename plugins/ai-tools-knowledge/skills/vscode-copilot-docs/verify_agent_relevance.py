@@ -39,7 +39,7 @@ extract_uncurated_entries.py) as subprocesses using the *same* interpreter that 
 this script (sys.executable) -- so this script also depends on PyYAML being available
 in that interpreter. Run it via `uv run verify_agent_relevance.py`, not bare `python`.
 
-Usage: uv run verify_agent_relevance.py [--model {mini-m3,gpt-120b,glm-5.2,gpt-luna}] [--verify-dir PATH]
+Usage: uv run verify_agent_relevance.py [--model {ds-flash,kimi}] [--verify-dir PATH]
 """
 
 from __future__ import annotations
@@ -85,8 +85,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--model",
-        default="mini-m3",
-        choices=["mini-m3", "gpt-120b", "glm-5.2", "gpt-luna"],
+        default="ds-flash",
+        choices=["ds-flash", "kimi"],
     )
     parser.add_argument("--excerpt", type=Path, default=DEFAULT_EXCERPT)
     parser.add_argument("--verify-dir", type=Path, default=DEFAULT_VERIFY_DIR)

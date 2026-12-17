@@ -943,7 +943,7 @@ meta:
   requires_skills: vscode-docs,github-copilot-docs,aim-cli
   status: stable
   description: no description
-  version: 1.0.8
+  version: 1.0.9
 ---
 
 - writing-copilot-instructions
