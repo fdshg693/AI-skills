@@ -37,7 +37,7 @@ Usage:
     python extract_doc_section.py https://example.com/docs/some-page
     python extract_doc_section.py some-page other/nested-page
     python extract_doc_section.py --input output/llms-full.txt --base-url https://example.com/docs/ some-page
-    python extract_doc_section.py some-page --summarize-threshold 4000 --model glm-5.2
+    python extract_doc_section.py some-page --summarize-threshold 4000 --model ds-flash
     python extract_doc_section.py some-page --no-summarize
 """
 

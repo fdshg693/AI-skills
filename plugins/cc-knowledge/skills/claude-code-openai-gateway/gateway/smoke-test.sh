@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ゲートウェイ単体の確認（Claude Code を繋ぐ前に実行する）。
-# 使い方: ./smoke-test.sh [alias]   ※ alias 既定は config.yaml の gpt-5-mini
+# 使い方: ./smoke-test.sh [alias]   ※ alias 既定は config.yaml の gpt-6.1-terra
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 # shellcheck disable=SC1091
 set -a; . ./.env; set +a
 
-MODEL="${1:-gpt-5-mini}"
+MODEL="${1:-gpt-6.1-terra}"
 PORT="${LITELLM_PORT:-4000}"
 BASE="http://127.0.0.1:${PORT}"
 

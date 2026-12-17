@@ -23,7 +23,7 @@ meta:
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.6
+  version: 1.2.7
 ---
 
 # WEB情報を扱うスキルの作り方

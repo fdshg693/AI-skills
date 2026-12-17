@@ -60,7 +60,7 @@ meta:
   requires_skills: none
   status: stable
   description: Official site (llms.txt) plus bundled `ccusage --help` YAML. Former ccusage-cli-docs lives under cli-help.md / output/cli/.
-  version: 1.1.1
+  version: 1.1.2
 ---
 
 - codegraph-docs

@@ -1,6 +1,6 @@
 # ゲートウェイ単体の確認（Claude Code を繋ぐ前に実行する）。
-# 使い方: pwsh -File .\smoke-test.ps1 [-Model gpt-5-mini]
-param([string]$Model = "gpt-5-mini")
+# 使い方: pwsh -File .\smoke-test.ps1 [-Model gpt-6.1-terra]
+param([string]$Model = "gpt-6.1-terra")
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
