@@ -24,7 +24,7 @@ cp .env.example .env    # PowerShell: Copy-Item .env.example .env
 
 ### 2. 使うモデルを決める
 
-`config.yaml` の `model_name`（Claude Code に渡す文字列）と `model`（実体）を、使いたい OpenAI モデルに書き換える。既定は `gpt-5-mini`。Claude CLIの現行版が送る `reasoning.effort` に対応するモデルを使う。alias は Claude Code が送る名前そのものにする。
+`config.yaml` の `model_name`（Claude Code に渡す文字列）と `model`（実体）を、使いたい OpenAI モデルに書き換える。既定は `gpt-6.1-terra`。Claude CLIの現行版が送る `reasoning.effort` に対応するモデルを使う。alias は Claude Code が送る名前そのものにする。
 
 ### 3. 起動
 
@@ -39,11 +39,11 @@ docker compose logs --no-color --tail 50 litellm  # 起動ログを確認（終�
 ### 4. 単体確認（Claude Code を繋ぐ前に必ず）
 
 ```bash
-./smoke-test.sh gpt-5-mini
+./smoke-test.sh gpt-6.1-terra
 ```
 
 ```powershell
-pwsh -File .\smoke-test.ps1 -Model gpt-5-mini
+pwsh -File .\smoke-test.ps1 -Model gpt-6.1-terra
 ```
 
 `/v1/models` に `config.yaml` の alias **だけ**が出て、`/v1/messages` が Anthropic 形式（`type: message` と `content[].text`）を返せば通っている。ここが落ちる限り Claude Code 側を触っても意味がない。
@@ -64,7 +64,7 @@ PowerShell:
 $env:ANTHROPIC_BASE_URL   = "http://127.0.0.1:4000"
 $env:ANTHROPIC_AUTH_TOKEN = "sk-REPLACE_ME"
 Remove-Item Env:ANTHROPIC_API_KEY -ErrorAction SilentlyContinue
-claude --model gpt-5-mini
+claude --model gpt-6.1-terra
 ```
 
 Git Bash:
@@ -73,7 +73,7 @@ Git Bash:
 export ANTHROPIC_BASE_URL="http://127.0.0.1:4000"
 export ANTHROPIC_AUTH_TOKEN="sk-REPLACE_ME"
 unset ANTHROPIC_API_KEY
-claude --model gpt-5-mini
+claude --model gpt-6.1-terra
 ```
 
 `--model` は毎回渡す。省略すると既定の Claude モデル ID が送られ、`model_list` に無くて失敗する。グローバル適用にしたい場合は [../setup.md](../setup.md) の 3-B。
@@ -81,7 +81,7 @@ claude --model gpt-5-mini
 ### 効いているかの確認
 
 ```bash
-claude -p "reply with exactly: OK" --model gpt-5-mini --output-format json
+claude -p "reply with exactly: OK" --model gpt-6.1-terra --output-format json
 ```
 
 JSON の `modelUsage` に指定した alias が出ていること、かつ `docker compose logs litellm` の同時刻に `/v1/messages` 200 が出ていること。応答が返っただけでは Claude モデルへフォールバックしていない保証にならない。

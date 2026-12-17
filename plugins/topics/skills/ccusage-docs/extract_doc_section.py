@@ -30,7 +30,7 @@ always get the full text only.
 Usage:
     python extract_doc_section.py https://ccusage.com/guide/daily-reports
     python extract_doc_section.py guide/daily-reports guide/cost-modes
-    python extract_doc_section.py guide/daily-reports --summarize-threshold 4000 --model glm-5.2
+    python extract_doc_section.py guide/daily-reports --summarize-threshold 4000 --model ds-flash
     python extract_doc_section.py guide/daily-reports --no-summarize
 """
 

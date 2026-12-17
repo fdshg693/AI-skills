@@ -11,7 +11,7 @@ meta:
   requires_skills: vscode-docs,github-copilot-docs,aim-cli
   status: stable
   description: no description
-  version: 1.0.8
+  version: 1.0.9
 ---
 
 # VS Code 内の GitHub Copilot 最新ドキュメント参照（抜粋版）

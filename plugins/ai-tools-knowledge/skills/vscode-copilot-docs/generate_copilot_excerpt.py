@@ -33,7 +33,7 @@ The result is an UNREVIEWED DRAFT. A human must read it end-to-end and fix any
 miscuration before it replaces the real output/copilot-excerpt.md -- this script
 refuses to overwrite an existing file unless --force is given.
 
-Usage: uv run generate_copilot_excerpt.py [--model {mini-m3,gpt-120b,glm-5.2,gpt-luna}]
+Usage: uv run generate_copilot_excerpt.py [--model {ds-flash,kimi}]
                                            [--source PATH] [--out PATH] [--prompt PATH] [--force]
 """
 
@@ -151,10 +151,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--model",
-        default="mini-m3",
-        choices=["mini-m3", "gpt-120b", "glm-5.2", "gpt-luna"],
+        default="ds-flash",
+        choices=["ds-flash", "kimi"],
         help=(
-            "default mini-m3 (cheapest). In manual testing this model was flaky on this "
+            "default ds-flash (the aim default). In manual testing the previous default model was flaky on this "
             "task -- across repeated identical calls it sometimes returned an empty "
             "response, and at least once dumped the entire input chunk back as "
             "'included' despite explicit instructions not to. The suspicious-chunk "

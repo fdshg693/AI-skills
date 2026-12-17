@@ -84,7 +84,7 @@ meta:
   requires_skills: claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - claude-code-docs
@@ -144,7 +144,7 @@ meta:
   requires_skills: claude-settings, claude-cli-docs, claude-code-docs, litellm-docs, claude-code-debugging
   status: experimental
   description: LiteLLM等のMessages互換ゲートウェイ経由でClaude CodeをOpenAIモデルで動かすための構成判断と手順
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - claude-logs-investigate
@@ -199,7 +199,7 @@ meta:
   requires_skills: claude-code-docs, writing-hooks, writing-skill
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - writing-hooks
@@ -217,7 +217,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.8
+  version: 1.0.9
 ---
 
 - writing-output-styles
@@ -346,7 +346,7 @@ meta:
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.6
+  version: 1.2.7
 ---
 
 - writing-subagents
