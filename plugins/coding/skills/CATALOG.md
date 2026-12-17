@@ -62,6 +62,28 @@ meta:
   version: 1.1.1
 ---
 
+- learning-codebase
+---
+# 同梱ファイル: progress-format.md（進捗ファイルの書式の正本）、question-patterns.md（理解度 Lv ごとの確認質問・次の一歩の例）
+# 進捗はマークダウンのみ。スクリプト・DB は使わない。既定の保存先は対象リポジトリ直下の .learning/（初回に保存方法を聞く）
+# 任意で使うもの: AskUserQuestion（無ければ平文で質問）、codegraph CLI/MCP（.codegraph/ があるときだけ。索引の作成はユーザーの判断）
+# 役割分担: 一般技術を外部チャットで学ぶ → crafting-learning-prompts。ブラウザのクイズ・読み物 → interactive-learning
+name: learning-codebase
+description: ユーザーが特定のリポジトリ・コードベースの仕組みを理解するのを、対話で手伝う学習コーチ。ユーザーの質問に答えて探索を広げるだけでなく、コードに根拠を持つ確認質問で理解度を確かめ、理解の進捗（範囲の地図・理解度と証拠・セッションログ・次の一歩）をマークダウンに記録してセッションをまたいで再開する。「このリポジトリのコードを理解したい」「コードベースを一緒に読み進めたい」「前回の続きからこのリポジトリを学びたい」「このプロジェクトの仕組みを教えて、理解度も確かめて」「オンボーディングで○○の流れを追いたい」のような依頼に使う。
+argument-hint: "[学ぶ範囲のパス（省略時はリポジトリ全体）] [--progress <進捗の保存先パス>]"
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: none
+  requires_hooks: none
+  requires_skills: none
+  status: draft
+  description: リポジトリのコード理解を対話で深め、理解度と次の一歩をマークダウンに記録して再開できる学習コーチ
+  version: 0.1.0
+---
+
 - merge-proposal
 ---
 name: merge-proposal
