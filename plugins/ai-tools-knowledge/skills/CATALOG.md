@@ -198,7 +198,7 @@ meta:
   requires_skills: cline-cli-docs, cline-docs
   status: stable
   description: no description
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - cline-docs
@@ -362,13 +362,13 @@ meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: codex-cli, gpt-5.6-luna, gpt-5.6-sol
+  dependencies: codex-cli, gpt-6.1-terra, gpt-6.2-sol
   requires_install: codex
   requires_hooks: none
   requires_skills: codex-cli-docs, codex-docs
   status: stable
   description: no description
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 - codex-docs
@@ -459,7 +459,7 @@ meta:
   requires_skills: codex-cli-use, codex-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - codex-settings
@@ -628,7 +628,7 @@ meta:
   requires_skills: cursor-cli-docs, cursor-docs
   status: stable
   description: no description
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - cursor-docs
@@ -855,7 +855,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - kilo-logs
