@@ -51,7 +51,7 @@ def fetch(url: str) -> str:
             return response.read().decode("utf-8")
     except (urllib.error.URLError, TimeoutError) as exc:
         print(f"ERROR: failed to fetch {url}: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
 
 
 def write_output(path: Path, url: str, body: str) -> None:

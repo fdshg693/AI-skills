@@ -571,8 +571,9 @@ def split_markdown(text: str, max_lines: int = MAX_LINES_PER_FILE) -> list[str]:
             if current:
                 parts.append(current)
                 current = []
-            for offset in range(0, len(section), max_lines):
-                parts.append(section[offset : offset + max_lines])
+            parts.extend(
+                section[offset : offset + max_lines] for offset in range(0, len(section), max_lines)
+            )
             continue
         if current and len(current) + len(section) > max_lines:
             parts.append(current)
@@ -591,10 +592,11 @@ def split_markdown(text: str, max_lines: int = MAX_LINES_PER_FILE) -> list[str]:
 
 
 def steps_in_text(text: str) -> list[str]:
-    found = []
-    for line in text.splitlines():
-        if line.startswith("## step:"):
-            found.append(line.removeprefix("## step:").strip())
+    found = [
+        line.removeprefix("## step:").strip()
+        for line in text.splitlines()
+        if line.startswith("## step:")
+    ]
     return found
 
 
@@ -769,10 +771,11 @@ def emit_summary(index_path: Path, written: list[WrittenJob]) -> None:
 
 
 def failed_step_names(job: dict) -> list[str]:
-    names = []
-    for step in job.get("steps") or []:
-        if normalize_conclusion(step.get("conclusion")) in LOG_CONCLUSIONS | {CANCELLED}:
-            names.append(str(step.get("name") or "(無名step)"))
+    names = [
+        str(step.get("name") or "(無名step)")
+        for step in job.get("steps") or []
+        if normalize_conclusion(step.get("conclusion")) in LOG_CONCLUSIONS | {CANCELLED}
+    ]
     return names
 
 
@@ -1099,10 +1102,7 @@ def collect_pr_target(
     for (check_repo, run_id, attempt), job_ids in grouped.items():
         run = client.view_run(check_repo, run_id, attempt)
         only_job_ids = [job_id for job_id in job_ids if job_id]
-        if len(only_job_ids) != len(job_ids):
-            only_job_ids_arg = None
-        else:
-            only_job_ids_arg = only_job_ids
+        only_job_ids_arg = None if len(only_job_ids) != len(job_ids) else only_job_ids
         run_docs = documents_for_run(
             client,
             check_repo,

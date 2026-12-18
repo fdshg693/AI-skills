@@ -260,8 +260,7 @@ def build_conflicts_md(ctx, conflicts):
     for n, c in enumerate(conflicts, start=1):
         lines = [f"## [{n}/{len(conflicts)}] {c['path']}", ""]
         lines.append(f"- 種別: {', '.join(c['types'])}")
-        for message in c["messages"]:
-            lines.append(f"- git: {message}")
+        lines.extend(f"- git: {message}" for message in c["messages"])
         lines.append(f"- 存在するステージ: {c['stage_desc']}")
         lines += ["", "### 現在のブランチ側の変更 (merge-base → 現在)", ""]
         lines += fenced("diff", c["ours_diff"])

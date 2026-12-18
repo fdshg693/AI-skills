@@ -108,7 +108,7 @@ def fetch(url: str) -> str:
         response.raise_for_status()
     except requests.RequestException as exc:
         print(f"ERROR: failed to fetch {url}: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
     response.encoding = "utf-8"
     return response.text
 
@@ -119,7 +119,7 @@ def strip_agent_notice(body: str) -> str:
     i = 0
     while i < len(lines) and (not lines[i].strip() or lines[i].startswith(AGENT_NOTICE_PREFIX)):
         i += 1
-    if i == 0 or not any(l.startswith(AGENT_NOTICE_PREFIX) for l in lines[:i]):
+    if i == 0 or not any(line.startswith(AGENT_NOTICE_PREFIX) for line in lines[:i]):
         return body
     return "\n".join(lines[i:]) + "\n"
 
@@ -145,7 +145,7 @@ def summarize_via_aim(model: str, title: str, source: str, body: str) -> str:
             encoding="utf-8",
         )
     except FileNotFoundError:
-        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)")
+        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)") from None
     if result.returncode != 0:
         raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
     return result.stdout.strip()

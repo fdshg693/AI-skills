@@ -197,7 +197,7 @@ def build_index_md(
         "|---|---|---|---|---|\n",
     ]
 
-    for i, (chunk, chunk_path) in enumerate(zip(chunks, chunk_paths), start=1):
+    for i, (chunk, chunk_path) in enumerate(zip(chunks, chunk_paths, strict=False), start=1):
         first_path = chunk[0]["display_path"]
         last_path = chunk[-1]["display_path"]
         path_range = first_path if first_path == last_path else f"{first_path} ～ {last_path}"
@@ -209,7 +209,7 @@ def build_index_md(
 
     lines.append("\n## ファイル別詳細\n\n")
 
-    for i, (chunk, chunk_path) in enumerate(zip(chunks, chunk_paths), start=1):
+    for chunk, chunk_path in zip(chunks, chunk_paths, strict=False):
         first_path = chunk[0]["display_path"]
         last_path = chunk[-1]["display_path"]
         path_range = first_path if first_path == last_path else f"{first_path} ～ {last_path}"
@@ -273,10 +273,7 @@ def describe_submodule_change(repo_root, path, old_sha, new_sha, max_commits=50)
         lines.append("(新しい commit が手元のサブモジュールに無い。fetch していない可能性がある)\n")
         return "".join(lines), f"`{path}`: {new_sha[:7]}（手元に無く確認不可）"
 
-    if set(old_sha) == zero:
-        log_range = [new_sha]
-    else:
-        log_range = [f"{old_sha}..{new_sha}"]
+    log_range = [new_sha] if set(old_sha) == zero else [f"{old_sha}..{new_sha}"]
     log = sub_git("log", "--oneline", f"--max-count={max_commits}", *log_range).stdout
     commits = [c for c in log.splitlines() if c.strip()]
     lines.append(f"\n## サブモジュール内のコミット（最大{max_commits}件）\n")

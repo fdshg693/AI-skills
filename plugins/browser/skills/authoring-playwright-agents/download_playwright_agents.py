@@ -252,8 +252,7 @@ def download_all() -> None:
         rel_paths = sorted(set(list_dir_files(repo_dir, suffixes)))
         if not rel_paths:
             raise RuntimeError(f"no matching files found under {repo_dir}")
-        for rel in rel_paths:
-            pages.append(fetch(f"{repo_dir}/{rel}", f"{out_dir}/{rel}"))
+        pages.extend(fetch(f"{repo_dir}/{rel}", f"{out_dir}/{rel}") for rel in rel_paths)
 
     for repo_path, out_rel in FILE_SOURCES:
         pages.append(fetch(repo_path, out_rel))
