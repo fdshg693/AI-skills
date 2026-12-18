@@ -89,7 +89,7 @@ def call_aim(model: str, prompt: str, source_text: str) -> str:
             encoding="utf-8",
         )
     except FileNotFoundError:
-        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)")
+        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)") from None
     if result.returncode != 0:
         raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
     return result.stdout

@@ -137,7 +137,7 @@ def main() -> int:
     except re.error as exc:
         raise SystemExit(
             f"Invalid --pattern regex: {exc} (use --fixed-strings for a literal search)"
-        )
+        ) from exc
 
     h1_re = re.compile(args.h1_pattern)
     source_re = re.compile(args.source_pattern)
