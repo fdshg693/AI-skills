@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import check_urls as cu
-import pytest
 
 
 def test_extract_urls_dedupes_and_strips_trailing_punctuation():
