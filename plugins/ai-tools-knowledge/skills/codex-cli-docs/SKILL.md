@@ -6,14 +6,14 @@ allowed-tools: Bash(python skills/plugins/ai-tools-knowledge/skills/codex-cli-do
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: CLAUDE_SKILL_DIR
+  requires_env: none
   dependencies: python, codex
   requires_install: none
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 !`python "${CLAUDE_SKILL_DIR}/generate_codex_help_yaml.py"`
