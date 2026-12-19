@@ -10,14 +10,14 @@ allowed-tools: Bash(cline *)
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: Cline Pass subscription or provider API key configured via `cline auth`
+  requires_env: none
   dependencies: none
   requires_install: cline CLI
   requires_hooks: none
   requires_skills: cline-cli-docs, cline-docs
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # CLINE CLI 非対話実行

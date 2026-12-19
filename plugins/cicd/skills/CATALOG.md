@@ -31,14 +31,14 @@ disable-model-invocation: true
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: CLAUDE_SKILL_DIR
+  requires_env: none
   dependencies: none
   requires_install: gh-aw CLI
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 # 依存関係:
 #   - GitHub Agentic Workflows (gh-aw) CLI for compilation and execution checks
 #   - Official GAW reference snapshots downloaded by download_gaw_reference.py
