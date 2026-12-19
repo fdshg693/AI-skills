@@ -191,14 +191,14 @@ allowed-tools: Bash(cline *)
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: Cline Pass subscription or provider API key configured via `cline auth`
+  requires_env: none
   dependencies: none
   requires_install: cline CLI
   requires_hooks: none
   requires_skills: cline-cli-docs, cline-docs
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - cline-docs
@@ -344,14 +344,14 @@ allowed-tools: Bash(python skills/plugins/ai-tools-knowledge/skills/codex-cli-do
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: CLAUDE_SKILL_DIR
+  requires_env: none
   dependencies: python, codex
   requires_install: none
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - codex-cli-use
