@@ -96,12 +96,15 @@ async (page) => {
 待機に入る**直前に 1 回だけ**、次の 2 つを撃つ。ポーリングのたびに繰り返さない。
 
 ```bash
-powershell.exe -NoProfile -File <このスキルのディレクトリ>/scripts/notify-user.ps1 \
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File <このスキルのディレクトリ>/scripts/notify-user.ps1 \
   -Title "ログインをお願いします" -Body "<site> の窓で認証を完了してください"
 ```
 
 - **`pwsh`（7 系）では動かない。`powershell.exe`（Windows PowerShell 5.1）を明示する**こと。
   WinRT の型が .NET Core には無い
+- **`-ExecutionPolicy Bypass` を外さない。** WSL から呼ぶとスクリプトのパスが `\\wsl.localhost\…` の
+  UNC パスに変換され、既定の実行ポリシー（RemoteSigned）で「デジタル署名されていない」と弾かれる。
+  Windows でもプロセス単位の指定なので挙動は変わらない
 - このスクリプトは**失敗しても exit 0** で返る（トーストが出せなければビープ、それも駄目なら黙る）。
   通知の失敗で自動化本体を止めない
 - 集中モード中はトーストが通知センターに入るだけでポップアップしない。だから

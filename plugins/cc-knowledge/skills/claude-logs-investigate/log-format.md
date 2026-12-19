@@ -87,7 +87,12 @@
 
 ### `cost-state`
 
-`totalCostUSD`・`totalDuration`・`startTime`（epoch ms）・`totalLinesAdded`・`totalLinesRemoved`・`modelUsage{<model>: {inputTokens, outputTokens, thinkingTokens, cacheReadInputTokens, cacheCreationInputTokens, webSearchRequests, costUSD}}`。値は累積なので、**最後の `cost-state` がそのセッションの合計**になる（推定）。レコード単位のコストは無い。
+`totalCostUSD`・`totalDuration`・`startTime`（epoch ms）・`totalLinesAdded`・`totalLinesRemoved`・`modelUsage{<model>: {inputTokens, outputTokens, thinkingTokens, cacheReadInputTokens, cacheCreationInputTokens, webSearchRequests, costUSD}}`。値は累積なので、**最後の `cost-state` がそのセッションの合計**になる（推定。例外は下記）。レコード単位のコストは無い。
+
+- **`claude -p -r <sessionId>` で再開しても累積は続く。** 同じ `<sessionId>.jsonl` に追記され、再開後の `cost-state` は再開前の分を含み、`startTime` も変わらない。複数の `cost-state` を足すと二重に数える（2.1.322、Linux/WSL2 で確認）。
+- `--output-format json` の結果の `total_cost_usd` も同じ累積値。一方、`usage` はその回の分だけなので、再開した回だけの費用は前回の `total_cost_usd` との差で求める（同上）。
+- **最後の `cost-state` より後に記録された API 応答の費用は含まれない。** そのような応答が残ったセッションがまれにある（原因は未確認）。
+- **fork したセッションの `cost-state` は fork 後の分だけ。** ファイルには fork 元の会話が `forkedFrom` 付きでコピーされ、その応答の `timestamp` は `startTime` より前になる。fork 先の `usage` を全部足すと fork 元と重複し、`cost-state` とも合わない。fork 後の分だけを数えるなら `forkedFrom` の付いたレコードを除く（2.1.337 の 2 セッションで確認）。
 
 ### 最小例（値はすべて架空）
 
@@ -115,6 +120,7 @@
 ## セッション⇔プロジェクト対応
 
 - `<enc-cwd>` は起動時の cwd の英数字以外をすべて `-` に置き換えたもの。例: `C:\Users\alice\proj` → `C--Users-alice-proj`。
+- **シンボリックリンクは解決後の実パスが使われる。** リンク `link-dir` → `real-dir` の中で起動すると、ディレクトリ名もレコードの `cwd` も `real-dir` 側になる。リンク側のパスで探しても見つからないので、`pwd -P` などで実パスにしてから絞る（2.1.322、Linux/WSL2 で確認。Windows の Junction は未確認）。
 - **変換は元に戻せない。** `proj/temp` と `proj-temp` はどちらも `proj-temp` になる。プロジェクトの判定は**各レコードの `cwd` を正**にし、ディレクトリ名は絞り込みの手掛かりにとどめる。
 - **Windows ではドライブレターの大文字・小文字が起動元の書き方のまま残る。** VS Code から起動すると小文字になりやすく、同じフォルダが `c--Users-alice-proj` と `C--Users-alice-proj` の 2 ディレクトリに分かれる。パスで絞るときはディレクトリ名を大文字小文字を区別せずに比べ、レコードの `cwd` もドライブレターを正規化してから比べる。
 - `cwd` はセッションの途中で変わりうる（サブディレクトリへの移動など）。プロジェクトは最初の `user` か `attachment` の `cwd` で決めるとよい。
@@ -163,7 +169,8 @@
 
 - レコードの `type` 一覧と各フィールド
 - assistant の 1 ブロック 1 行の分割と `usage` の重複
-- `cost-state` の値が累積であること
+- `cost-state` の値が累積であること。`claude -p -r` の再開をまたいで続くこと、fork 先では fork 後の分だけになること
+- シンボリックリンク解決後の実パスが `<enc-cwd>` と `cwd` に使われること
 - ドライブレターの大文字小文字によるディレクトリの分裂、`cwd` の途中変更
 - `subagents/workflows/`・`.meta.json`・`journal.jsonl` の構造
 - `.last-cleanup`
@@ -172,7 +179,7 @@
 
 - compact の記録のされ方。SDK のストリームでは `system` / `compact_boundary` と `compact_metadata{trigger, pre_tokens}` だが、トランスクリプト側が同じ形か（`compactMetadata`・`logicalParentUuid`・`isCompactSummary` の有無）は未確認。
 - 旧形式の `summary`・`progress` レコードが今の版で出るか。古いファイルに残っている可能性はあるので、未知の種別として読み飛ばせるようにしておく。
-- サブエージェントのトークン・コストが親の `cost-state` に含まれるか。`/resume` や fork のあとで `cost-state` が累積し直されるか。
+- サブエージェントのトークン・コストが親の `cost-state` に含まれるか。対話の `/resume` で再開したときも、`claude -p -r` と同じく `cost-state` の累積が続くか。
 - 同じ `message.id` で `usage` の値が違うレコードがまれにある理由（ストリーミング途中の値か）。
 - 長いパス（200 文字超など）でディレクトリ名が切り詰め・ハッシュ化されるか。
 - CLI 単体で起動したときのドライブレターの大文字小文字。

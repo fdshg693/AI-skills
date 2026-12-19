@@ -10,14 +10,14 @@ allowed-tools: Bash(cline *)
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: Cline Pass subscription or provider API key configured via `cline auth`
+  requires_env: none
   dependencies: none
   requires_install: cline CLI
   requires_hooks: none
   requires_skills: cline-cli-docs, cline-docs
   status: stable
   description: no description
-  version: 1.0.0
+  version: 1.0.2
 ---
 
 # CLINE CLI 非対話実行
@@ -37,11 +37,11 @@ Cline CLI（`cline` コマンド）を**単発の非対話ワーカー**とし�
 ## 実行の基本形
 
 ```bash
-cline --model cline-pass/glm-5.2 --thinking high "<prompt>"
+cline --model cline-pass/deepseek-v4.1-flash --thinking high "<prompt>"
 ```
 
 - Cline CLI は `cline [options] [prompt]` 形式。prompt を渡すと単発実行になり、既定で act mode / auto-approve enabled として開始される。
-- モデルはタスクの重さに応じて、軽量タスクは `cline-pass/minimax-m3`、通常作業は `cline-pass/glm-5.2`、きわめて高度な作業は `cline-pass/kimi-k3` を使う。
+- モデルはタスクの重さに応じて、軽量タスクは `cline-pass/deepseek-v4.1-flash`、通常作業と高度な作業は `cline-pass/kimi-k3.1-pro` を使う。
 - 思考レベルは常に `--thinking high` 固定。`xhigh` などには上げない。
 - provider は既定の設定（Cline Pass）を使う。別プロバイダを利用する場合は、そのプロバイダで有効なモデルIDへ `--model` 値を適宜変更し、明示が必要な環境だけ `--provider <id>` を追加する。
 - 作業ディレクトリを固定したい場合は `--cwd <path>` を付ける。
@@ -49,19 +49,17 @@ cline --model cline-pass/glm-5.2 --thinking high "<prompt>"
 
 ## モデルの使い分け
 
-| タスクの性質                                                                                                         | モデル                               | `--thinking` |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------ |
-| 軽量タスク（短い調査、要約、小規模な確認、単純な修正案作成など）                                                     | Minimax M3 (`cline-pass/minimax-m3`) | `high`       |
-| 通常作業（実装・調査・リファクタ・レビューなど）                                                                     | GLM 5.2 (`cline-pass/glm-5.2`)       | `high`       |
-| きわめて高度な作業（難しい設計判断、複雑なバグ解析、セキュリティ・データ損失・大規模変更など失敗コストが高いタスク） | Kimi K3 (`cline-pass/kimi-k3`)       | `high`       |
+| タスクの性質                                                                                                                                                     | モデル                                                 | `--thinking` |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------ |
+| 軽量タスク（短い調査、要約、小規模な確認、単純な修正案作成など）                                                                                                 | DeepSeek V4.1 Flash (`cline-pass/deepseek-v4.1-flash`) | `high`       |
+| 通常作業（実装・調査・リファクタ・レビューなど）と、高度な作業（難しい設計判断、複雑なバグ解析、セキュリティ・データ損失・大規模変更など失敗コストが高いタスク） | Kimi K3.1 Pro (`cline-pass/kimi-k3.1-pro`)             | `high`       |
 
 ```bash
-cline --model cline-pass/minimax-m3 --thinking high "<light prompt>"
-cline --model cline-pass/glm-5.2 --thinking high "<prompt>"
-cline --model cline-pass/kimi-k3 --thinking high "<hard prompt>"
+cline --model cline-pass/deepseek-v4.1-flash --thinking high "<light prompt>"
+cline --model cline-pass/kimi-k3.1-pro --thinking high "<prompt>"
 ```
 
-- モデルは「軽量 / 通常 / きわめて高度」の3段階だけで選ぶ。迷ったら通常作業として `cline-pass/glm-5.2` を使う。
+- モデルは「軽量 / 通常・高度」の2段階だけで選ぶ。迷ったら `cline-pass/kimi-k3.1-pro` を使う。モデルの選び方の元は、このリポジトリでは `registry/models.yaml` の `cline` surface。
 - Cline Pass 以外の provider を使う場合は、この表のモデルIDをその provider の同等モデルへ読み替える。
 - `model not found` や `invalid thinking level` が出た場合だけ、`cline-cli-docs` でインストール済みCLIのヘルプを確認し、必要ならこの `SKILL.md` のモデルIDまたはフラグを更新する。毎回の事前確認は不要。
 
@@ -79,19 +77,19 @@ Cline CLI の prompt 実行は、ヘルプ上 `--auto-approve <boolean>` の既�
 ### 通常の実装タスク
 
 ```bash
-cline --cwd . --model cline-pass/glm-5.2 --thinking high "READMEの手順に従い、lintが通るように該当ファイルを修正して。変更点と検証結果を最後に要約して。"
+cline --cwd . --model cline-pass/kimi-k3.1-pro --thinking high "READMEの手順に従い、lintが通るように該当ファイルを修正して。変更点と検証結果を最後に要約して。"
 ```
 
 ### 読み取り専用の調査
 
 ```bash
-cline --cwd . --auto-approve false --model cline-pass/minimax-m3 --thinking high "読み取り専用で、認証処理の入口と関連ファイルを調査して要約して。ファイル作成・編集・削除は禁止。"
+cline --cwd . --auto-approve false --model cline-pass/deepseek-v4.1-flash --thinking high "読み取り専用で、認証処理の入口と関連ファイルを調査して要約して。ファイル作成・編集・削除は禁止。"
 ```
 
 ### 難しいバグ解析
 
 ```bash
-cline --cwd . --model cline-pass/kimi-k3 --thinking high "再現条件が曖昧な競合バグを調査して、原因候補、根拠ファイル、最小修正案、検証方法を提示して。必要な修正だけ実施して。"
+cline --cwd . --model cline-pass/kimi-k3.1-pro --thinking high "再現条件が曖昧な競合バグを調査して、原因候補、根拠ファイル、最小修正案、検証方法を提示して。必要な修正だけ実施して。"
 ```
 
 ## 実行後の確認

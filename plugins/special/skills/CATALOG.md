@@ -28,12 +28,12 @@ user-invocable: true
 meta:
   tag: []
   requires_repo_tools: none
-  requires_env: python
-  dependencies: none
+  requires_env: none
+  dependencies: python
   requires_install: none
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.0
+  version: 1.0.1
 ---

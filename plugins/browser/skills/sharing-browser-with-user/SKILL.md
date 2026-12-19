@@ -1,7 +1,7 @@
 ---
 name: sharing-browser-with-user
 description: Opens a real, visible (headed) browser that the agent drives while the USER performs the login themselves in that same window — for sites behind a sign-in, MFA, SSO, CAPTCHA or a consent screen. The session is kept in a persistent profile so the login survives across runs and across sessions. Use when a task needs a logged-in site, when the user says "I'll log in myself" / "use my account" / "don't touch my password", when a previously working automation starts hitting a login wall, or when asked to watch what the browser is doing. For browser work that needs no sign-in, use using-playwright-cli instead.
-allowed-tools: Bash(playwright-cli:*) Bash(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Bash(powershell.exe -NoProfile -File ${CLAUDE_SKILL_DIR}/scripts/notify-user.ps1 *) Read
+allowed-tools: Bash(playwright-cli:*) Bash(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Bash(powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CLAUDE_SKILL_DIR}/scripts/notify-user.ps1 *) Read
 # 同梱ファイル:
 #   - scripts/profiles.mjs: 既存プロファイルの一覧・説明の登録（毎回発明しないための同梱スクリプト）
 #   - .env.example: プロファイル置き場のパス設定。`.env` にコピーすればリポジトリごとに変更可
@@ -13,7 +13,7 @@ allowed-tools: Bash(playwright-cli:*) Bash(node ${CLAUDE_SKILL_DIR}/scripts/prof
 #   - README.md: メンテナ向け。設計意図、using-playwright-cli との責務分担
 # 暗黙の前提:
 #   - `playwright-cli`（@playwright/cli）がグローバル導入済み。未導入時は using-playwright-cli の Installation 節
-#   - Windows + 実 Chrome チャネルが既定（実測環境）。notify-user.ps1 は Windows 専用で、他 OS では通知なし（失敗しても exit 0）
+#   - Windows + 実 Chrome チャネルが既定（実測環境）。notify-user.ps1 は Windows と WSL（Windows 側の powershell.exe を呼ぶ）で動き、他 OS では通知なし（失敗しても exit 0）
 #   - `node` が PATH にあること（scripts/profiles.mjs。標準モジュールのみ）
 #   - ユーザーが対話可能なセッションであること（認証の手動実行を依頼するため）
 # 設計メモ:
@@ -31,7 +31,7 @@ meta:
   requires_skills: using-playwright-cli
   status: experimental
   description: 可視ブラウザでユーザーに認証させ、永続プロファイルでログインを持ち越す手順と禁止事項
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # 実ブラウザをユーザーと共有する（認証はユーザーが行う）

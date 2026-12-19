@@ -1,6 +1,6 @@
 ---
 source: https://code.claude.com/docs/en/agent-sdk/user-input.md
-fetched_at: 2026-09-15T04:28:22.565388+00:00
+fetched_at: 2026-12-05T08:43:59.271868+00:00
 ---
 
 > ## Documentation Index
@@ -18,7 +18,7 @@ Claude requests user input in two situations: when it needs **permission to use 
 
 For clarifying questions, Claude generates the questions and options. Your role is to present them to users and return their selections. You can't add your own questions to this flow; if you need to ask users something yourself, do that separately in your application logic.
 
-The callback can stay pending indefinitely. Execution remains paused until your callback returns. If a user might take longer to respond than your process can reasonably stay running, register a [`PreToolUse` hook](/docs/en/agent-sdk/hooks) that returns the [`defer` decision](/docs/en/hooks#defer-a-tool-call-for-later) instead of waiting in the callback, so the process can exit and resume later from the persisted session.
+The callback can stay pending indefinitely. Execution remains paused until your callback returns. If a user might take longer to respond than your process can reasonably stay running, register a [`PreToolUse` hook](https://code.claude.com/docs/en/agent-sdk/hooks) that returns the [`defer` decision](https://code.claude.com/docs/en/hooks#defer-a-tool-call-for-later) instead of waiting in the callback, so the process can exit and resume later from the persisted session.
 
 This guide shows you how to detect each type of request and respond appropriately.
 
@@ -26,52 +26,54 @@ This guide shows you how to detect each type of request and respond appropriatel
 
 Pass a `canUseTool` callback in your query options. The callback fires whenever Claude needs user input, receiving the tool name and input as arguments:
 
-<CodeGroup>
-  ```python Python theme={null}
-  from claude_agent_sdk import ClaudeAgentOptions
+```python Python theme={null}
+from claude_agent_sdk import ClaudeAgentOptions
 
-async def handle_tool_request(tool_name, input_data, context): # Prompt user and return allow or deny
-...
+
+async def handle_tool_request(tool_name, input_data, context):
+    # Prompt user and return allow or deny
+    ...
+
 
 options = ClaudeAgentOptions(can_use_tool=handle_tool_request)
-
-````
+```
 
 ```typescript TypeScript theme={null}
-async function handleToolRequest(toolName, input, options) {
+import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
+
+const handleToolRequest: CanUseTool = async (toolName, input, options) => {
   // options includes { signal: AbortSignal, suggestions?: PermissionUpdate[] }
-  // Prompt user and return allow or deny
-}
+  // Prompt the user here, then return allow or deny
+  return { behavior: "deny", message: "User declined" };
+};
 
 const options = { canUseTool: handleToolRequest };
-````
-
-</CodeGroup>
+```
 
 The callback fires in two cases:
 
-1. **Tool needs approval**: Claude wants to use a tool that isn't auto-approved by a [permission rule](/docs/en/agent-sdk/permissions) or permission mode. Check `tool_name` for the tool (e.g., `"Bash"`, `"Write"`).
-2. **Claude asks a question**: Claude calls the `AskUserQuestion` tool. Check if `tool_name == "AskUserQuestion"` to handle it differently. If you specify a `tools` array, include `AskUserQuestion` for this to work. See [Handle clarifying questions](#handle-clarifying-questions) for details.
+1. **Tool needs approval**: Claude makes a call that the [permission flow](https://code.claude.com/docs/en/agent-sdk/permissions.md#how-permissions-are-evaluated) hasn't already approved or denied. Check `tool_name` for the tool (for example, `"Bash"`, `"Write"`).
+2. **Claude asks a question**: Claude calls the `AskUserQuestion` tool. Check if `tool_name == "AskUserQuestion"` to handle it differently. If you specify a `tools` array, include `AskUserQuestion` for this to work. For more information, see [Handle clarifying questions](#handle-clarifying-questions).
 
-<Warning>
-  **The callback never fires for auto-approved tools.** Any approval earlier in the [permission evaluation flow](/docs/en/agent-sdk/permissions#how-permissions-are-evaluated), an allow rule or a mode like `acceptEdits` or `bypassPermissions`, resolves the call before `canUseTool` is consulted. If you list a tool bare in `allowed_tools`, a `canUseTool` check for that tool runs only when the [evaluation flow](/docs/en/agent-sdk/permissions#how-permissions-are-evaluated) routes the call back to a prompt, such as an ask rule or `plan` mode. For logic that must apply to every tool call, use a [`PreToolUse` hook](/docs/en/agent-sdk/hooks), which executes before the rest of the flow and can allow, deny, or modify requests.
+> [!WARNING]
+>
+> **An earlier step can allow or deny a call before `canUseTool` runs.** The [permission evaluation flow](https://code.claude.com/docs/en/agent-sdk/permissions.md#how-permissions-are-evaluated) checks deny rules, the permission mode, and allow rules before your callback.
+>
+> To check calls that run without your callback, such as file reads inside your [working directories](https://code.claude.com/docs/en/permissions.md#working-directories), use a [`PreToolUse` hook](https://code.claude.com/docs/en/agent-sdk/hooks), which can allow, deny, or modify them.
 
-An allow rule doesn't pre-approve the [actions no mode auto-approves](/docs/en/permission-modes#actions-no-mode-auto-approves); see [How permissions are evaluated](/docs/en/agent-sdk/permissions#how-permissions-are-evaluated) for which of them reach the callback and what happens in `dontAsk` and `auto` mode.
-</Warning>
-
-You can also use the [`PermissionRequest` hook](/docs/en/agent-sdk/hooks#available-hooks) to send external notifications (Slack, email, push) when Claude is waiting for approval.
+You can also use the [`PermissionRequest` hook](https://code.claude.com/docs/en/agent-sdk/hooks#available-hooks) to send external notifications (Slack, email, push) when Claude is waiting for approval.
 
 ## Handle tool approval requests
 
-Once you've passed a `canUseTool` callback in your query options, it fires when Claude wants to use a tool that nothing earlier in the permission flow has approved. In some configurations, such as `dontAsk` mode, Claude Code doesn't call it; the last step of [How permissions are evaluated](/docs/en/agent-sdk/permissions#how-permissions-are-evaluated) lists them and says what happens to the call instead.
+Once you've passed a `canUseTool` callback in your query options, it fires when Claude wants to use a tool that nothing earlier in the permission flow has approved. In some configurations, such as `dontAsk` mode, Claude Code doesn't call it; the last step of [How permissions are evaluated](https://code.claude.com/docs/en/agent-sdk/permissions.md#how-permissions-are-evaluated) lists them and says what happens to the call instead.
 
 Your callback receives three arguments:
 
-| Argument                            | Description                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `toolName`                          | The name of the tool Claude wants to use (e.g., `"Bash"`, `"Write"`, `"Edit"`)                                                                                                                                                                                                                                                             |
-| `input`                             | The parameters Claude is passing to the tool. Contents vary by tool.                                                                                                                                                                                                                                                                       |
-| `options` (TS) / `context` (Python) | Additional context including optional `suggestions` (proposed `PermissionUpdate` entries to avoid re-prompting) and a cancellation signal. In TypeScript, `signal` is an `AbortSignal`; in Python, the signal field is reserved for future use. See [`ToolPermissionContext`](/docs/en/agent-sdk/python#toolpermissioncontext) for Python. |
+| Argument                            | Description                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toolName`                          | The name of the tool Claude wants to use (for example, `"Bash"`, `"Write"`, `"Edit"`)                                                                                                                                                                                                                                                                             |
+| `input`                             | The parameters Claude is passing to the tool. Contents vary by tool.                                                                                                                                                                                                                                                                                              |
+| `options` (TS) / `context` (Python) | Additional context including optional `suggestions` (proposed `PermissionUpdate` entries to avoid re-prompting) and a cancellation signal. In TypeScript, `signal` is an `AbortSignal`; in Python, the signal field is reserved for future use. See [`ToolPermissionContext`](https://code.claude.com/docs/en/agent-sdk/python#toolpermissioncontext) for Python. |
 
 The `input` object contains tool-specific parameters. Common examples:
 
@@ -82,74 +84,77 @@ The `input` object contains tool-specific parameters. Common examples:
 | `Edit`  | `file_path`, `old_string`, `new_string` |
 | `Read`  | `file_path`, `offset`, `limit`          |
 
-See the SDK reference for complete input schemas: [Python](/docs/en/agent-sdk/python#tool-input%2Foutput-types) | [TypeScript](/docs/en/agent-sdk/typescript#tool-input-types).
+See the SDK reference for complete input schemas: [Python](https://code.claude.com/docs/en/agent-sdk/python.md#tool-input%2Foutput-types) | [TypeScript](https://code.claude.com/docs/en/agent-sdk/typescript.md#tool-input-types).
 
 You can display this information to the user so they can decide whether to allow or reject the action, then return the appropriate response.
 
 The following example asks Claude to create and delete a test file. When Claude attempts each operation, the callback prints the tool request to the terminal and prompts for y/n approval.
 
-<CodeGroup>
-  ```python Python theme={null}
-  import asyncio
+```python Python theme={null}
+import asyncio
 
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 from claude_agent_sdk.types import (
-HookMatcher,
-PermissionResultAllow,
-PermissionResultDeny,
-ToolPermissionContext,
+    HookMatcher,
+    PermissionResultAllow,
+    PermissionResultDeny,
+    ToolPermissionContext,
 )
 
+
 async def can_use_tool(
-tool_name: str, input_data: dict, context: ToolPermissionContext
-) -> PermissionResultAllow | PermissionResultDeny: # Display the tool request
-print(f"\nTool: {tool_name}")
-if tool_name == "Bash":
-print(f"Command: {input_data.get('command')}")
-if input_data.get("description"):
-print(f"Description: {input_data.get('description')}")
-else:
-print(f"Input: {input_data}")
+    tool_name: str, input_data: dict, context: ToolPermissionContext
+) -> PermissionResultAllow | PermissionResultDeny:
+    # Display the tool request
+    print(f"\nTool: {tool_name}")
+    if tool_name == "Bash":
+        print(f"Command: {input_data.get('command')}")
+        if input_data.get("description"):
+            print(f"Description: {input_data.get('description')}")
+    else:
+        print(f"Input: {input_data}")
 
-      # Get user approval
-      response = input("Allow this action? (y/n): ")
+    # Get user approval
+    response = input("Allow this action? (y/n): ")
 
-      # Return allow or deny based on user's response
-      if response.lower() == "y":
-          # Allow: tool executes with the original (or modified) input
-          return PermissionResultAllow(updated_input=input_data)
-      else:
-          # Deny: tool doesn't execute, Claude sees the message
-          return PermissionResultDeny(message="User denied this action")
+    # Return allow or deny based on user's response
+    if response.lower() == "y":
+        # Allow: tool executes with the original (or modified) input
+        return PermissionResultAllow(updated_input=input_data)
+    else:
+        # Deny: tool doesn't execute, Claude sees the message
+        return PermissionResultDeny(message="User denied this action")
+
 
 # Required workaround: dummy hook keeps the stream open for can_use_tool
-
 async def dummy_hook(input_data, tool_use_id, context):
-return {"continue_": True}
+    return {"continue_": True}
+
 
 async def prompt_stream():
-yield {
-"type": "user",
-"message": {
-"role": "user",
-"content": "Create a test file in /tmp and then delete it",
-},
-}
+    yield {
+        "type": "user",
+        "message": {
+            "role": "user",
+            "content": "Create a test file in /tmp and then delete it",
+        },
+    }
+
 
 async def main():
-async for message in query(
-prompt=prompt_stream(),
-options=ClaudeAgentOptions(
-can_use_tool=can_use_tool,
-hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[dummy_hook])]},
-),
-):
-if isinstance(message, ResultMessage) and message.subtype == "success":
-print(message.result)
+    async for message in query(
+        prompt=prompt_stream(),
+        options=ClaudeAgentOptions(
+            can_use_tool=can_use_tool,
+            hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[dummy_hook])]},
+        ),
+    ):
+        if isinstance(message, ResultMessage) and message.subtype == "success":
+            print(message.result)
+
 
 asyncio.run(main())
-
-````
+```
 
 ```typescript TypeScript theme={null}
 import { query } from "@anthropic-ai/claude-agent-sdk";
@@ -159,13 +164,13 @@ import * as readline from "readline";
 function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({
     input: process.stdin,
-    output: process.stdout
+    output: process.stdout,
   });
   return new Promise((resolve) =>
     rl.question(question, (answer) => {
       rl.close();
       resolve(answer);
-    })
+    }),
   );
 }
 
@@ -193,14 +198,12 @@ for await (const message of query({
         // Deny: tool doesn't execute, Claude sees the message
         return { behavior: "deny", message: "User denied this action" };
       }
-    }
-  }
+    },
+  },
 })) {
   if ("result" in message) console.log(message.result);
 }
-````
-
-</CodeGroup>
+```
 
 This example uses a `y/n` flow where any input other than `y` is treated as a denial. In practice, you might build a richer UI that lets users modify the request, provide feedback, or redirect Claude entirely. See [Respond to tool requests](#respond-to-tool-requests) for all the ways you can respond.
 
@@ -220,347 +223,337 @@ When denying, provide a message explaining why. Claude sees this message and may
 Beyond allowing or denying, you can modify the tool's input or provide context that helps Claude adjust its approach:
 
 - **Approve**: let the tool execute as Claude requested
-- **Approve with changes**: modify the input before execution (e.g., sanitize paths, add constraints)
+- **Approve with changes**: modify the input before execution (for example, sanitize paths, add constraints)
 - **Approve and remember**: echo a suggested permission rule back so matching calls skip the prompt next time
 - **Reject**: block the tool and tell Claude why
 - **Suggest alternative**: block but guide Claude toward what the user wants instead
-- **Redirect entirely**: use [streaming input](/docs/en/agent-sdk/streaming-vs-single-mode) to send Claude a completely new instruction
+- **Redirect entirely**: use [streaming input](https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode.md) to send Claude a completely new instruction
 
 The `ask_user` and `askUser` helpers in the following snippets stand in for your application's own prompt UI.
 
-<Tabs>
-  <Tab title="Approve">
-    The user approves the action as-is. Pass through the `input` from your callback unchanged and the tool executes exactly as Claude requested.
+> [tab] Approve
+>
+> The user approves the action as-is. Pass through the `input` from your callback unchanged and the tool executes exactly as Claude requested.
+>
+> ```python Python theme={null}
+> async def can_use_tool(tool_name, input_data, context):
+>     print(f"Claude wants to use {tool_name}")
+>     approved = await ask_user("Allow this action?")
+>
+>     if approved:
+>         return PermissionResultAllow(updated_input=input_data)
+>     return PermissionResultDeny(message="User declined")
+> ```
+>
+> ```typescript TypeScript theme={null}
+> canUseTool: async (toolName, input) => {
+>   console.log(`Claude wants to use ${toolName}`);
+>   const approved = await askUser("Allow this action?");
+>
+>   if (approved) {
+>     return { behavior: "allow", updatedInput: input };
+>   }
+>   return { behavior: "deny", message: "User declined" };
+> };
+> ```
 
-    <CodeGroup>
-      ```python Python theme={null}
-      async def can_use_tool(tool_name, input_data, context):
-          print(f"Claude wants to use {tool_name}")
-          approved = await ask_user("Allow this action?")
+> [tab] Approve with changes
+>
+> The user approves but wants to modify the request first. You can change the input before the tool executes. Useful for sanitizing parameters, adding constraints, or scoping access.
+>
+> ```python Python theme={null}
+> async def can_use_tool(tool_name, input_data, context):
+>     if not await ask_user(f"Allow {tool_name}?"):
+>         return PermissionResultDeny(message="User declined")
+>
+>     if tool_name == "Bash":
+>         # User approved, but scope all commands to sandbox
+>         sandboxed_input = {**input_data}
+>         sandboxed_input["command"] = input_data["command"].replace(
+>             "/tmp", "/tmp/sandbox"
+>         )
+>         return PermissionResultAllow(updated_input=sandboxed_input)
+>     return PermissionResultAllow(updated_input=input_data)
+> ```
+>
+> ```typescript TypeScript theme={null}
+> canUseTool: async (toolName, input) => {
+>   if (!(await askUser(`Allow ${toolName}?`))) {
+>     return { behavior: "deny", message: "User declined" };
+>   }
+>
+>   if (toolName === "Bash") {
+>     // User approved, but scope all commands to sandbox
+>     const sandboxedInput = {
+>       ...input,
+>       command: input.command.replace("/tmp", "/tmp/sandbox"),
+>     };
+>     return { behavior: "allow", updatedInput: sandboxedInput };
+>   }
+>   return { behavior: "allow", updatedInput: input };
+> };
+> ```
 
-          if approved:
-              return PermissionResultAllow(updated_input=input_data)
-          return PermissionResultDeny(message="User declined")
-      ```
+> [tab] Approve and remember
+>
+> The user approves and doesn't want to be asked again for this kind of call. The third callback argument carries `suggestions`, an array of ready-made [`PermissionUpdate`](https://code.claude.com/docs/en/agent-sdk/typescript#permissionupdate) entries. Echo one back in `updatedPermissions` to apply it. A suggestion with the `localSettings` destination writes the rule to `.claude/settings.local.json` so future sessions skip the prompt for matching calls.
+>
+> In TypeScript, skip the always-allow choice for a request whose options carry [`suppressAlwaysAllowRule: true`](https://code.claude.com/docs/en/agent-sdk/typescript#canusetool). The hint requires Agent SDK v0.3.268 or later, and the Python `context` doesn't carry it.
+>
+> The Python example requires `claude-agent-sdk` 0.1.80 or later.
+>
+> ```python Python theme={null}
+> async def can_use_tool(tool_name, input_data, context):
+>     choice = await ask_user(f"Allow {tool_name}?", ["once", "always", "no"])
+>
+>     if choice == "always":
+>         persist = [
+>             s for s in context.suggestions if s.destination == "localSettings"
+>         ]
+>         return PermissionResultAllow(
+>             updated_input=input_data, updated_permissions=persist
+>         )
+>     if choice == "once":
+>         return PermissionResultAllow(updated_input=input_data)
+>     return PermissionResultDeny(message="User declined")
+> ```
+>
+> ```typescript TypeScript theme={null}
+> canUseTool: async (toolName, input, { suggestions = [] }) => {
+>   const choice = await askUser(`Allow ${toolName}?`, [
+>     "once",
+>     "always",
+>     "no",
+>   ]);
+>
+>   if (choice === "always") {
+>     const persist = suggestions.filter(
+>       (s) => s.destination === "localSettings",
+>     );
+>     return {
+>       behavior: "allow",
+>       updatedInput: input,
+>       updatedPermissions: persist,
+>     };
+>   }
+>   if (choice === "once") {
+>     return { behavior: "allow", updatedInput: input };
+>   }
+>   return { behavior: "deny", message: "User declined" };
+> };
+> ```
 
-      ```typescript TypeScript theme={null}
-      canUseTool: async (toolName, input) => {
-        console.log(`Claude wants to use ${toolName}`);
-        const approved = await askUser("Allow this action?");
+> [tab] Reject
+>
+> The user doesn't want this action to happen. Block the tool and provide a message explaining why. Claude sees this message and may try a different approach.
+>
+> ```python Python theme={null}
+> async def can_use_tool(tool_name, input_data, context):
+>     approved = await ask_user(f"Allow {tool_name}?")
+>
+>     if not approved:
+>         return PermissionResultDeny(message="User rejected this action")
+>     return PermissionResultAllow(updated_input=input_data)
+> ```
+>
+> ```typescript TypeScript theme={null}
+> canUseTool: async (toolName, input) => {
+>   const approved = await askUser(`Allow ${toolName}?`);
+>
+>   if (!approved) {
+>     return {
+>       behavior: "deny",
+>       message: "User rejected this action",
+>     };
+>   }
+>   return { behavior: "allow", updatedInput: input };
+> };
+> ```
 
-        if (approved) {
-          return { behavior: "allow", updatedInput: input };
-        }
-        return { behavior: "deny", message: "User declined" };
-      };
-      ```
-    </CodeGroup>
+> [tab] Suggest alternative
+>
+> The user doesn't want this specific action, but has a different idea. Block the tool and include guidance in your message. Claude will read this and decide how to proceed based on your feedback.
+>
+> ```python Python theme={null}
+> async def can_use_tool(tool_name, input_data, context):
+>     if tool_name == "Bash" and input_data.get("command", "").startswith("rm "):
+>         # User doesn't want to delete, suggest archiving instead
+>         return PermissionResultDeny(
+>             message="User doesn't want to delete files. They asked if you could compress them into an archive instead."
+>         )
+>     if not await ask_user(f"Allow {tool_name}?"):
+>         return PermissionResultDeny(message="User declined")
+>     return PermissionResultAllow(updated_input=input_data)
+> ```
+>
+> ```typescript TypeScript theme={null}
+> canUseTool: async (toolName, input) => {
+>   if (toolName === "Bash" && (input.command as string).startsWith("rm ")) {
+>     // User doesn't want to delete, suggest archiving instead
+>     return {
+>       behavior: "deny",
+>       message:
+>         "User doesn't want to delete files. They asked if you could compress them into an archive instead.",
+>     };
+>   }
+>   if (!(await askUser(`Allow ${toolName}?`))) {
+>     return { behavior: "deny", message: "User declined" };
+>   }
+>   return { behavior: "allow", updatedInput: input };
+> };
+> ```
 
-  </Tab>
-
-  <Tab title="Approve with changes">
-    The user approves but wants to modify the request first. You can change the input before the tool executes. Claude sees the result but isn't told you changed anything. Useful for sanitizing parameters, adding constraints, or scoping access.
-
-    <CodeGroup>
-      ```python Python theme={null}
-      async def can_use_tool(tool_name, input_data, context):
-          if tool_name == "Bash":
-              # User approved, but scope all commands to sandbox
-              sandboxed_input = {**input_data}
-              sandboxed_input["command"] = input_data["command"].replace(
-                  "/tmp", "/tmp/sandbox"
-              )
-              return PermissionResultAllow(updated_input=sandboxed_input)
-          return PermissionResultAllow(updated_input=input_data)
-      ```
-
-      ```typescript TypeScript theme={null}
-      canUseTool: async (toolName, input) => {
-        if (toolName === "Bash") {
-          // User approved, but scope all commands to sandbox
-          const sandboxedInput = {
-            ...input,
-            command: input.command.replace("/tmp", "/tmp/sandbox")
-          };
-          return { behavior: "allow", updatedInput: sandboxedInput };
-        }
-        return { behavior: "allow", updatedInput: input };
-      };
-      ```
-    </CodeGroup>
-
-  </Tab>
-
-  <Tab title="Approve and remember">
-    The user approves and doesn't want to be asked again for this kind of call. The third callback argument carries `suggestions`, an array of ready-made [`PermissionUpdate`](/docs/en/agent-sdk/typescript#permissionupdate) entries. Echo one back in `updatedPermissions` to apply it. A suggestion with the `localSettings` destination writes the rule to `.claude/settings.local.json` so future sessions skip the prompt for matching calls.
-
-    The Python example requires `claude-agent-sdk` 0.1.80 or later.
-
-    <CodeGroup>
-      ```python Python theme={null}
-      async def can_use_tool(tool_name, input_data, context):
-          choice = await ask_user(f"Allow {tool_name}?", ["once", "always", "no"])
-
-          if choice == "always":
-              persist = [
-                  s for s in context.suggestions if s.destination == "localSettings"
-              ]
-              return PermissionResultAllow(
-                  updated_input=input_data, updated_permissions=persist
-              )
-          if choice == "once":
-              return PermissionResultAllow(updated_input=input_data)
-          return PermissionResultDeny(message="User declined")
-      ```
-
-      ```typescript TypeScript theme={null}
-      canUseTool: async (toolName, input, { suggestions = [] }) => {
-        const choice = await askUser(`Allow ${toolName}?`, ["once", "always", "no"]);
-
-        if (choice === "always") {
-          const persist = suggestions.filter(
-            (s) => s.destination === "localSettings"
-          );
-          return {
-            behavior: "allow",
-            updatedInput: input,
-            updatedPermissions: persist
-          };
-        }
-        if (choice === "once") {
-          return { behavior: "allow", updatedInput: input };
-        }
-        return { behavior: "deny", message: "User declined" };
-      };
-      ```
-    </CodeGroup>
-
-  </Tab>
-
-  <Tab title="Reject">
-    The user doesn't want this action to happen. Block the tool and provide a message explaining why. Claude sees this message and may try a different approach.
-
-    <CodeGroup>
-      ```python Python theme={null}
-      async def can_use_tool(tool_name, input_data, context):
-          approved = await ask_user(f"Allow {tool_name}?")
-
-          if not approved:
-              return PermissionResultDeny(message="User rejected this action")
-          return PermissionResultAllow(updated_input=input_data)
-      ```
-
-      ```typescript TypeScript theme={null}
-      canUseTool: async (toolName, input) => {
-        const approved = await askUser(`Allow ${toolName}?`);
-
-        if (!approved) {
-          return {
-            behavior: "deny",
-            message: "User rejected this action"
-          };
-        }
-        return { behavior: "allow", updatedInput: input };
-      };
-      ```
-    </CodeGroup>
-
-  </Tab>
-
-  <Tab title="Suggest alternative">
-    The user doesn't want this specific action, but has a different idea. Block the tool and include guidance in your message. Claude will read this and decide how to proceed based on your feedback.
-
-    <CodeGroup>
-      ```python Python theme={null}
-      async def can_use_tool(tool_name, input_data, context):
-          if tool_name == "Bash" and "rm" in input_data.get("command", ""):
-              # User doesn't want to delete, suggest archiving instead
-              return PermissionResultDeny(
-                  message="User doesn't want to delete files. They asked if you could compress them into an archive instead."
-              )
-          return PermissionResultAllow(updated_input=input_data)
-      ```
-
-      ```typescript TypeScript theme={null}
-      canUseTool: async (toolName, input) => {
-        if (toolName === "Bash" && input.command.includes("rm")) {
-          // User doesn't want to delete, suggest archiving instead
-          return {
-            behavior: "deny",
-            message:
-              "User doesn't want to delete files. They asked if you could compress them into an archive instead."
-          };
-        }
-        return { behavior: "allow", updatedInput: input };
-      };
-      ```
-    </CodeGroup>
-
-  </Tab>
-
-  <Tab title="Redirect entirely">
-    For a complete change of direction (not just a nudge), use [streaming input](/docs/en/agent-sdk/streaming-vs-single-mode) to send Claude a new instruction directly. This bypasses the current tool request and gives Claude entirely new instructions to follow.
-  </Tab>
-</Tabs>
+> [tab] Redirect entirely
+>
+> For a complete change of direction (not just a nudge), use [streaming input](https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode.md) to send Claude a new instruction directly. This bypasses the current tool request and gives Claude entirely new instructions to follow.
 
 ## Handle clarifying questions
 
 When Claude needs more direction on a task with multiple valid approaches, it calls the `AskUserQuestion` tool. This triggers your `canUseTool` callback with `toolName` set to `AskUserQuestion`. The input contains Claude's questions as multiple-choice options, which you display to the user and return their selections.
 
-<Tip>
-  Clarifying questions are especially common in [`plan` mode](/docs/en/agent-sdk/permissions#plan-mode-plan), where Claude explores the codebase and asks questions before proposing a plan. This makes plan mode ideal for interactive workflows where you want Claude to gather requirements before making changes.
-</Tip>
+> [!TIP]
+>
+> Clarifying questions are especially common in [`plan` mode](https://code.claude.com/docs/en/agent-sdk/permissions#plan-mode-plan), where Claude explores the codebase and asks questions before proposing a plan. This makes plan mode ideal for interactive workflows where you want Claude to gather requirements before making changes.
 
 The following steps show how to handle clarifying questions:
 
-<Steps>
-  <Step title="Pass a canUseTool callback">
-    Pass a `canUseTool` callback in your query options. By default, `AskUserQuestion` is available. If you specify a `tools` array to restrict Claude's capabilities (for example, a read-only agent with only `Read`, `Glob`, and `Grep`), include `AskUserQuestion` in that array. Otherwise, Claude won't be able to ask clarifying questions:
+**1. Pass a canUseTool callback**
 
-    <CodeGroup>
-      ```python Python theme={null}
-      async for message in query(
-          prompt="Analyze this codebase",
-          options=ClaudeAgentOptions(
-              # Include AskUserQuestion in your tools list
-              tools=["Read", "Glob", "Grep", "AskUserQuestion"],
-              can_use_tool=can_use_tool,
-          ),
-      ):
-          print(message)
-      ```
+Pass a `canUseTool` callback in your query options. By default, `AskUserQuestion` is available. If you specify a `tools` array to restrict Claude's capabilities (for example, a read-only agent with only `Read`, `Glob`, and `Grep`), include `AskUserQuestion` in that array. Otherwise, Claude won't be able to ask clarifying questions:
 
-      ```typescript TypeScript theme={null}
-      for await (const message of query({
-        prompt: "Analyze this codebase",
-        options: {
-          // Include AskUserQuestion in your tools list
-          tools: ["Read", "Glob", "Grep", "AskUserQuestion"],
-          canUseTool: async (toolName, input) => {
-            // Handle clarifying questions here
-          }
-        }
-      })) {
-        console.log(message);
-      }
-      ```
-    </CodeGroup>
+```python Python theme={null}
+async for message in query(
+    prompt="Analyze this codebase",
+    options=ClaudeAgentOptions(
+        # Include AskUserQuestion in your tools list
+        tools=["Read", "Glob", "Grep", "AskUserQuestion"],
+        can_use_tool=can_use_tool,
+    ),
+):
+    print(message)
+```
 
-  </Step>
+```typescript TypeScript theme={null}
+for await (const message of query({
+  prompt: "Analyze this codebase",
+  options: {
+    // Include AskUserQuestion in your tools list
+    tools: ["Read", "Glob", "Grep", "AskUserQuestion"],
+    canUseTool: async (toolName, input) => {
+      // Placeholder that approves every call. The Detect AskUserQuestion step replaces it.
+      return { behavior: "allow", updatedInput: input };
+    },
+  },
+})) {
+  console.log(message);
+}
+```
 
-  <Step title="Detect AskUserQuestion">
-    In your callback, check if `toolName` equals `AskUserQuestion` to handle it differently from other tools:
+**2. Detect AskUserQuestion**
 
-    <CodeGroup>
-      ```python Python theme={null}
-      async def can_use_tool(tool_name: str, input_data: dict, context):
-          if tool_name == "AskUserQuestion":
-              # Your implementation to collect answers from the user
-              return await handle_clarifying_questions(input_data)
-          # Handle other tools normally
-          return await prompt_for_approval(tool_name, input_data)
-      ```
+In your callback, check if `toolName` equals `AskUserQuestion` to handle it differently from other tools:
 
-      ```typescript TypeScript theme={null}
-      canUseTool: async (toolName, input) => {
-        if (toolName === "AskUserQuestion") {
-          // Your implementation to collect answers from the user
-          return handleClarifyingQuestions(input);
-        }
-        // Handle other tools normally
-        return promptForApproval(toolName, input);
-      };
-      ```
-    </CodeGroup>
+```python Python theme={null}
+async def can_use_tool(tool_name: str, input_data: dict, context):
+    if tool_name == "AskUserQuestion":
+        # Your implementation to collect answers from the user
+        return await handle_clarifying_questions(input_data)
+    # Handle other tools normally
+    return await prompt_for_approval(tool_name, input_data)
+```
 
-  </Step>
+```typescript TypeScript theme={null}
+canUseTool: async (toolName, input) => {
+  if (toolName === "AskUserQuestion") {
+    // Your implementation to collect answers from the user
+    return handleClarifyingQuestions(input);
+  }
+  // Handle other tools normally
+  return promptForApproval(toolName, input);
+};
+```
 
-  <Step title="Parse the question input">
-    The input contains Claude's questions in a `questions` array. Each question has a `question` (the text to display), `options` (the choices), and `multiSelect` (whether multiple selections are allowed):
+**3. Parse the question input**
 
-    ```json theme={null}
+The input contains Claude's questions in a `questions` array. Each question has a `question` (the text to display), `options` (the choices), and `multiSelect` (whether multiple selections are allowed):
+
+```json theme={null}
+{
+  "questions": [
     {
-      "questions": [
-        {
-          "question": "How should I format the output?",
-          "header": "Format",
-          "options": [
-            { "label": "Summary", "description": "Brief overview" },
-            { "label": "Detailed", "description": "Full explanation" }
-          ],
-          "multiSelect": false
-        },
-        {
-          "question": "Which sections should I include?",
-          "header": "Sections",
-          "options": [
-            { "label": "Introduction", "description": "Opening context" },
-            { "label": "Conclusion", "description": "Final summary" }
-          ],
-          "multiSelect": true
-        }
-      ]
+      "question": "How should I format the output?",
+      "header": "Format",
+      "options": [
+        { "label": "Summary", "description": "Brief overview" },
+        { "label": "Detailed", "description": "Full explanation" }
+      ],
+      "multiSelect": false
+    },
+    {
+      "question": "Which sections should I include?",
+      "header": "Sections",
+      "options": [
+        { "label": "Introduction", "description": "Opening context" },
+        { "label": "Conclusion", "description": "Final summary" }
+      ],
+      "multiSelect": true
     }
-    ```
+  ]
+}
+```
 
-    See [Question format](#question-format) for full field descriptions.
+See [Question format](#question-format) for full field descriptions.
 
-  </Step>
+**4. Collect answers from the user**
 
-  <Step title="Collect answers from the user">
-    Present the questions to the user and collect their selections. How you do this depends on your application: a terminal prompt, a web form, a mobile dialog, etc.
-  </Step>
+Present the questions to the user and collect their selections. How you do this depends on your application: a terminal prompt, a web form, a mobile dialog, etc.
 
-  <Step title="Return answers to Claude">
-    Build the `answers` object as a record where each key is the `question` text and each value is the selected option's `label`:
+**5. Return answers to Claude**
 
-    | From the question object                                     | Use as |
-    | ------------------------------------------------------------ | ------ |
-    | `question` field (e.g., `"How should I format the output?"`) | Key    |
-    | Selected option's `label` field (e.g., `"Summary"`)          | Value  |
+Build the `answers` object as a record where each key is the `question` text and each value is the selected option's `label`:
 
-    For multi-select questions, pass an array of labels or join them with `", "`. If you [support free-text input](#support-free-text-input), use the user's custom text as the value.
+| From the question object                                            | Use as |
+| ------------------------------------------------------------------- | ------ |
+| `question` field (for example, `"How should I format the output?"`) | Key    |
+| Selected option's `label` field (for example, `"Summary"`)          | Value  |
 
-    <CodeGroup>
-      ```python Python theme={null}
-      return PermissionResultAllow(
-          updated_input={
-              "questions": input_data.get("questions", []),
-              "answers": {
-                  "How should I format the output?": "Summary",
-                  "Which sections should I include?": ["Introduction", "Conclusion"],
-              },
-          }
-      )
-      ```
+For multi-select questions, pass an array of labels or join them with `", "`. If you [support free-text input](#support-free-text-input), use the user's custom text as the value.
 
-      ```typescript TypeScript theme={null}
-      return {
-        behavior: "allow",
-        updatedInput: {
-          questions: input.questions,
-          answers: {
+```python Python theme={null}
+return PermissionResultAllow(
+    updated_input={
+        "questions": input_data.get("questions", []),
+        "answers": {
             "How should I format the output?": "Summary",
-            "Which sections should I include?": "Introduction, Conclusion"
-          }
-        }
-      };
-      ```
-    </CodeGroup>
+            "Which sections should I include?": ["Introduction", "Conclusion"],
+        },
+    }
+)
+```
 
-  </Step>
-</Steps>
+```typescript TypeScript theme={null}
+return {
+  behavior: "allow",
+  updatedInput: {
+    questions: input.questions,
+    answers: {
+      "How should I format the output?": "Summary",
+      "Which sections should I include?": "Introduction, Conclusion",
+    },
+  },
+};
+```
 
 ### Question format
 
 The input contains Claude's generated questions in a `questions` array. Each question has these fields:
 
-| Field         | Description                                                                                                                            |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `question`    | The full question text to display                                                                                                      |
-| `header`      | Short label for the question (max 12 characters)                                                                                       |
-| `options`     | Array of 2-4 choices, each with `label` and `description`. TypeScript: optionally `preview` (see [below](#option-previews-typescript)) |
-| `multiSelect` | If `true`, users can select multiple options                                                                                           |
+| Field         | Description                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `question`    | The full question text to display                                                                                                                |
+| `header`      | Short label for the question (max 12 characters)                                                                                                 |
+| `options`     | Array of 2-4 choices, each with `label` and `description`. TypeScript: optionally `preview`. See [Option previews](#option-previews-typescript). |
+| `multiSelect` | If `true`, users can select multiple options                                                                                                     |
 
 The structure your callback receives:
 
@@ -647,10 +640,7 @@ For multi-select questions, pass an array of labels or join them with `", "`. Fo
 
 #### Support free-text input
 
-Claude's predefined options won't always cover what users want. To let users type their own answer:
-
-- Display an additional "Other" choice after Claude's options that accepts text input
-- Use the user's custom text as the answer value (not the word "Other")
+Claude's predefined options won't always cover what users want. To let users type their own answer, display an additional "Other" choice after Claude's options that accepts text input. Use the user's custom text as the answer value (not the word "Other").
 
 See the [complete example](#complete-example) below for a full implementation.
 
@@ -662,96 +652,106 @@ This example handles those questions in a terminal application. Here's what happ
 
 1. **Route the request**: The `canUseTool` callback checks if the tool name is `"AskUserQuestion"` and routes to a dedicated handler
 2. **Display questions**: The handler loops through the `questions` array and prints each question with numbered options
-3. **Collect input**: The user can enter a number to select an option, or type free text directly (e.g., "jquery", "i don't know")
+3. **Collect input**: The user can enter a number to select an option, or type free text directly (for example, "jquery", "i don't know")
 4. **Map answers**: The code checks if input is numeric (uses the option's label) or free text (uses the text directly)
 5. **Return to Claude**: The response includes both the original `questions` array and the `answers` mapping
 
 Save the TypeScript version as `ask.ts` and run it with `npx tsx ask.ts`, or save the Python version as `ask.py` and run it with `python ask.py`.
 
-<CodeGroup>
-  ```python Python theme={null}
-  import asyncio
+```python Python theme={null}
+import asyncio
 
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 from claude_agent_sdk.types import HookMatcher, PermissionResultAllow
 
+
 def parse_response(response: str, options: list) -> str:
-"""Parse user input as option number(s) or free text."""
-try:
-indices = [int(s.strip()) - 1 for s in response.split(",")]
-labels = [options[i]["label"] for i in indices if 0 <= i < len(options)]
-return ", ".join(labels) if labels else response
-except ValueError:
-return response
+    """Parse user input as option number(s) or free text."""
+    try:
+        indices = [int(s.strip()) - 1 for s in response.split(",")]
+        labels = [options[i]["label"] for i in indices if 0 <= i < len(options)]
+        return ", ".join(labels) if labels else response
+    except ValueError:
+        return response
+
 
 async def handle_ask_user_question(input_data: dict) -> PermissionResultAllow:
-"""Display Claude's questions and collect user answers."""
-answers = {}
+    """Display Claude's questions and collect user answers."""
+    answers = {}
 
-      for q in input_data.get("questions", []):
-          print(f"\n{q['header']}: {q['question']}")
+    for q in input_data.get("questions", []):
+        print(f"\n{q['header']}: {q['question']}")
 
-          options = q["options"]
-          for i, opt in enumerate(options):
-              print(f"  {i + 1}. {opt['label']} - {opt['description']}")
-          if q.get("multiSelect"):
-              print("  (Enter numbers separated by commas, or type your own answer)")
-          else:
-              print("  (Enter a number, or type your own answer)")
+        options = q["options"]
+        for i, opt in enumerate(options):
+            print(f"  {i + 1}. {opt['label']} - {opt['description']}")
+        if q.get("multiSelect"):
+            print("  (Enter numbers separated by commas, or type your own answer)")
+        else:
+            print("  (Enter a number, or type your own answer)")
 
-          response = input("Your choice: ").strip()
-          answers[q["question"]] = parse_response(response, options)
+        response = input("Your choice: ").strip()
+        answers[q["question"]] = parse_response(response, options)
 
-      return PermissionResultAllow(
-          updated_input={
-              "questions": input_data.get("questions", []),
-              "answers": answers,
-          }
-      )
+    return PermissionResultAllow(
+        updated_input={
+            "questions": input_data.get("questions", []),
+            "answers": answers,
+        }
+    )
+
 
 async def can_use_tool(
-tool_name: str, input_data: dict, context
-) -> PermissionResultAllow: # Route AskUserQuestion to our question handler
-if tool_name == "AskUserQuestion":
-return await handle_ask_user_question(input_data) # Auto-approve other tools for this example
-return PermissionResultAllow(updated_input=input_data)
+    tool_name: str, input_data: dict, context
+) -> PermissionResultAllow:
+    # Route AskUserQuestion to our question handler
+    if tool_name == "AskUserQuestion":
+        return await handle_ask_user_question(input_data)
+    # Auto-approve other tools for this example
+    return PermissionResultAllow(updated_input=input_data)
+
 
 async def prompt_stream():
-yield {
-"type": "user",
-"message": {
-"role": "user",
-"content": "Help me decide on the tech stack for a new mobile app",
-},
-}
+    yield {
+        "type": "user",
+        "message": {
+            "role": "user",
+            "content": "Help me decide on the tech stack for a new mobile app",
+        },
+    }
+
 
 # Required workaround: dummy hook keeps the stream open for can_use_tool
-
 async def dummy_hook(input_data, tool_use_id, context):
-return {"continue_": True}
+    return {"continue_": True}
+
 
 async def main():
-async for message in query(
-prompt=prompt_stream(),
-options=ClaudeAgentOptions(
-can_use_tool=can_use_tool,
-hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[dummy_hook])]},
-),
-):
-if isinstance(message, ResultMessage) and message.subtype == "success":
-print(message.result)
+    async for message in query(
+        prompt=prompt_stream(),
+        options=ClaudeAgentOptions(
+            can_use_tool=can_use_tool,
+            hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[dummy_hook])]},
+        ),
+    ):
+        if isinstance(message, ResultMessage) and message.subtype == "success":
+            print(message.result)
+
 
 asyncio.run(main())
-
-````
+```
 
 ```typescript TypeScript theme={null}
 import { query } from "@anthropic-ai/claude-agent-sdk";
+import type { PermissionResult } from "@anthropic-ai/claude-agent-sdk";
 import * as readline from "readline/promises";
 
 // Helper to prompt user for input in the terminal
 async function prompt(question: string): Promise<string> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
   const answer = await rl.question(question);
   rl.close();
   return answer;
@@ -767,7 +767,7 @@ function parseResponse(response: string, options: any[]): string {
 }
 
 // Display Claude's questions and collect user answers
-async function handleAskUserQuestion(input: any) {
+async function handleAskUserQuestion(input: any): Promise<PermissionResult> {
   const answers: Record<string, string> = {};
 
   for (const q of input.questions) {
@@ -778,7 +778,9 @@ async function handleAskUserQuestion(input: any) {
       console.log(`  ${i + 1}. ${opt.label} - ${opt.description}`);
     });
     if (q.multiSelect) {
-      console.log("  (Enter numbers separated by commas, or type your own answer)");
+      console.log(
+        "  (Enter numbers separated by commas, or type your own answer)",
+      );
     } else {
       console.log("  (Enter a number, or type your own answer)");
     }
@@ -790,7 +792,7 @@ async function handleAskUserQuestion(input: any) {
   // Return the answers to Claude (must include original questions)
   return {
     behavior: "allow",
-    updatedInput: { questions: input.questions, answers }
+    updatedInput: { questions: input.questions, answers },
   };
 }
 
@@ -805,17 +807,15 @@ async function main() {
         }
         // Auto-approve other tools for this example
         return { behavior: "allow", updatedInput: input };
-      }
-    }
+      },
+    },
   })) {
     if ("result" in message) console.log(message.result);
   }
 }
 
 main();
-````
-
-</CodeGroup>
+```
 
 ## Limitations
 
@@ -828,7 +828,7 @@ The `canUseTool` callback and `AskUserQuestion` tool cover most approval and cla
 
 ### Streaming input
 
-Use [streaming input](/docs/en/agent-sdk/streaming-vs-single-mode) when you need to:
+Use [streaming input](https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode.md) when you need to:
 
 - **Interrupt the agent mid-task**: send a cancel signal or change direction while Claude is working
 - **Provide additional context**: add information Claude needs without waiting for it to ask
@@ -838,7 +838,7 @@ Streaming input is ideal for conversational UIs where users interact with the ag
 
 ### Custom tools
 
-Use [custom tools](/docs/en/agent-sdk/custom-tools) when you need to:
+Use [custom tools](https://code.claude.com/docs/en/agent-sdk/custom-tools.md) when you need to:
 
 - **Collect structured input**: build forms, wizards, or multi-step workflows that go beyond `AskUserQuestion`'s multiple-choice format
 - **Integrate external approval systems**: connect to existing ticketing, workflow, or approval platforms
@@ -848,6 +848,6 @@ Custom tools give you full control over the interaction, but require more implem
 
 ## Related resources
 
-- [Configure permissions](/docs/en/agent-sdk/permissions): set up permission modes and rules
-- [Control execution with hooks](/docs/en/agent-sdk/hooks): run custom code at key points in the agent lifecycle
-- [TypeScript SDK reference](/docs/en/agent-sdk/typescript#canusetool): full canUseTool API documentation
+- [Configure permissions](https://code.claude.com/docs/en/agent-sdk/permissions.md): set up permission modes and rules
+- [Control execution with hooks](https://code.claude.com/docs/en/agent-sdk/hooks.md): run custom code at key points in the agent lifecycle
+- [TypeScript SDK reference](https://code.claude.com/docs/en/agent-sdk/typescript.md#canusetool): full canUseTool API documentation

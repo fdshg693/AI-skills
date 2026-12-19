@@ -29,7 +29,7 @@ Claude Codeの各セッションは空のコンテキストから始まる。過
   - CWDからルートまでさかのぼって`CLAUDE.md`・`CLAUDE.local.md`を探し、**全て連結して**コンテキストに載せる（上書きではない）
   - 順序はルートに近いものから先、CWDに近いものが後（＝後に読んだ方が優先されやすい）。同一階層では`CLAUDE.md`の後に`CLAUDE.local.md`
   - サブディレクトリの`CLAUDE.md`は起動時には読み込まれず、Claudeがそのディレクトリ配下のファイルを読んだタイミングで読み込まれる
-  - https://code.claude.com/docs/en/memory#how-claude-looks-up-memories
+  - https://code.claude.com/docs/en/memory#how-claude-md-files-load
 - 保存先スコープ（読み込み順＝広い→狭い）
 
   | スコープ       | 保存先                                                                      | 用途                                             | 共有範囲          |
@@ -55,7 +55,7 @@ Claude Codeの各セッションは空のコンテキストから始まる。過
 
 ## RULESファイル（`./.claude/rules/*.md`）
 
-https://code.claude.com/docs/en/memory#modular-rules-with-claude/rules/
+https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/
 
 - 以下のようにfrontmatterでRULEを適用するパスを指定できる。
   - `paths`を指定しない場合は、`CLAUDE.md`と同じ優先度で毎回読み込まれる。

@@ -1,17 +1,18 @@
-version: GitHub Copilot CLI 1.0.68.
-usage: copilot [options] [command]
+version: GitHub Copilot CLI 1.0.119.
+fetched_at: '2026-12-03T14:30:10.203061+00:00'
+usage: copilot [OPTIONS] [COMMAND]
 description: GitHub Copilot CLI - An AI-powered coding assistant. Start an interactive session to chat with Copilot, or use -p/--prompt for non-interactive scripting. Copilot can edit files, run shell commands, search your codebase, and more — all with configurable permissions. Run `copilot <command> --help` for details on any subcommand.
 options:
 - name: --acp
   description: Start as Agent Client Protocol server
 - name: --add-dir <directory>
-  description: Add a directory to the allowed list for file access (can be used multiple times)
+  description: Allow file access to a directory and load its .github/skills and .github/agents as trusted configuration (can be used multiple times). A relative path resolves against the session working directory (the --resume/--worktree/-C directory), whatever order the options appear in
 - name: --add-github-mcp-tool <tool>
   description: Add a tool to enable for the GitHub MCP server instead of the default CLI subset (can be used multiple times). Use "*" for all tools.
 - name: --add-github-mcp-toolset <toolset>
-  description: Add a toolset to enable for the GitHub MCP server instead of the default CLI subset (can be used multiple times). Use "all" for all toolsets.
+  description: Add a toolset to enable for the GitHub MCP server in addition to the default CLI subset (can be used multiple times). Use "default" for the server's default toolsets or "all" for all toolsets.
 - name: --additional-mcp-config <json>
-  description: Additional MCP servers configuration as JSON string or file path (prefix with @) (can be used multiple times; augments config from ~/.copilot/mcp-config.json for this session)
+  description: Additional MCP servers configuration as JSON string or file path (prefix with @) (can be used multiple times; augments config from ~/.copilot/mcp-config.json for this session). A relative @ path resolves against the session working directory (the --resume/--worktree/-C directory) and a leading ~/ expands to your home directory
 - name: --agent <agent>
   description: Specify a custom agent to use
 - name: --allow-all
@@ -21,147 +22,181 @@ options:
 - name: --allow-all-paths
   description: Disable file path verification and allow access to any path
 - name: --allow-all-tools
-  description: 'Allow all tools to run automatically without confirmation; required for non-interactive mode (env: COPILOT_ALLOW_ALL)'
+  description: 'Allow all tools to run automatically without confirmation. Non-interactive mode cannot ask, so it denies tool requests that no allow rule (or `--assisted-approval`) approves. Run `copilot help environment` for what COPILOT_ALLOW_ALL accepts and what exact "true" grants [env: COPILOT_ALLOW_ALL=]'
 - name: --allow-all-urls
   description: Allow access to all URLs without confirmation
-- name: --allow-tool[=tools...]
-  description: Tools the CLI has permission to use; will not prompt for permission
-- name: --allow-url[=urls...]
+- name: --allow-tool [<tools>...]
+  description: Tools the CLI has permission to use; will not prompt for permission. Takes rules like 'shell(npm:*)' for every npm command or 'write' for all file edits. Rules last for this run. Run `copilot help permissions` for the rule syntax
+- name: --allow-url [<urls>...]
   description: Allow access to specific URLs or domains
+- name: --assisted-approval
+  description: 'Review tool permission requests with the assisted-approval safety judge instead of approving them outright. The judge is probabilistic and not a security boundary. Equivalent to the `assisted` mode of /permissions. Takes precedence over --allow-all-tools when the judge engages. Ignored, with a warning, when managed policy blocks it. (env: COPILOT_ASSISTED_APPROVAL)'
 - name: --attachment <path>
   description: Attach a file (image or native document) to the initial prompt; only valid in non-interactive mode (can be used multiple times)
+- name: --auto-tier <preference>
+  description: Set the Auto routing profile by its exact advertised ID (validated against the available catalog)
 - name: --autopilot
   description: Start in autopilot mode
-- name: --available-tools[=tools...]
+- name: --available-tools [<tools>...]
   description: Only these tools will be available to the model
 - name: --banner
   description: Show the startup banner
-- name: --bash-env[=value]
+- name: --bash-env [<value>]
   description: Enable BASH_ENV support for bash shells (on|off)
 - name: -C <directory>
   description: Change working directory before doing anything else
-- name: --connect[=sessionId]
+- name: --choice <value>
+  description: Allowed answer for --decision choice (repeat at least twice)
+- name: --connect [<sessionId>]
   description: Connect directly to a remote session (optionally specify session ID or task ID)
 - name: --context <tier>
-  description: 'Set the context window tier (overrides persisted setting) (choices: "default", "long_context")'
+  description: 'Set the context window tier (overrides persisted setting) [possible values: default, long_context]'
 - name: --continue
   description: Resume the most recent session
-- name: --deny-tool[=tools...]
-  description: Tools the CLI does not have permission to use; will not prompt for permission
-- name: --deny-url[=urls...]
+- name: --decision <kind>
+  description: 'Use one-shot decision inference instead of the agent loop (requires -p/--prompt and DECISIONS_API opt-in via COPILOT_CLI_ENABLED_FEATURE_FLAGS; piped stdin is context). Refusals exit with a nonzero status. [possible values: boolean, choice]'
+- name: --deny-tool [<tools>...]
+  description: Tools the CLI does not have permission to use; will not prompt for permission. Takes rules like 'shell(git push)' or 'write(.env)'. Deny rules win over every allow, even --allow-all and --yolo. Run `copilot help permissions` for the rule syntax
+- name: --deny-url [<urls>...]
   description: Deny access to specific URLs or domains, takes precedence over --allow-url
 - name: --disable-builtin-mcps
-  description: 'Disable all built-in MCP servers (currently: github-mcp-server)'
+  description: 'Disable all built-in MCP servers (currently: github-mcp-server, githubiq)'
+- name: --disable-client-telemetry
+  description: Disable Copilot-owned GitHub and Entra telemetry (does not affect OpenTelemetry or server-side telemetry)
 - name: --disable-mcp-server <server-name>
-  description: Disable a specific MCP server (can be used multiple times)
+  description: Disable an MCP server by name (case-insensitive; exact matches take precedence; repeatable)
 - name: --disallow-temp-dir
-  description: Prevent automatic access to the system temporary directory
-- name: --effort, --reasoning-effort <level>
-  description: 'Set the reasoning effort level (choices: "none", "low", "medium", "high", "xhigh", "max")'
+  description: Prevent automatic access to the system temporary directory (and your /tmp files on macOS)
+- name: --dynamic-retrieval <category=on|off>
+  description: 'Enable or disable embeddings-based dynamic retrieval per category and persist the choice (category: skills). Repeatable, e.g. --dynamic-retrieval skills=off'
 - name: --enable-all-github-mcp-tools
   description: Enable all GitHub MCP server tools instead of the default CLI subset. Overrides --add-github-mcp-toolset and --add-github-mcp-tool options.
+- name: --enable-mcp-server <server-name>
+  description: Enable an MCP server disabled in settings for this run only; nothing is persisted (can be used multiple times)
 - name: --enable-memory
   description: Enable memory in prompt mode (disabled by default)
-- name: --enable-reasoning-summaries
-  description: Request reasoning summaries for OpenAI models
-- name: --excluded-tools[=tools...]
+- name: --excluded-tools [<tools>...]
   description: These tools will not be available to the model
 - name: --experimental
   description: Enable experimental features
 - name: --extension-sdk-path <directory>
-  description: Override the bundled @github/copilot-sdk injected into extension subprocesses with a local `copilot-sdk/` folder. Invalid paths fall back to the bundled SDK.
+  description: Override the bundled @microsoft/copilot-sdk injected into extension subprocesses with a local `copilot-sdk/` folder. Invalid paths fall back to the bundled SDK.
+- name: --fleet
+  description: Run the prompt in fleet mode (parallel subagent orchestration); combine with -i, -p, or piped stdin
 - name: -h, --help
-  description: display help for command
+  description: Print help
 - name: -i, --interactive <prompt>
   description: Start interactive mode and automatically execute this prompt
 - name: --log-dir <directory>
   description: 'Set log file directory (default: ~/.copilot/logs/)'
 - name: --log-level <level>
-  description: 'Set the log level (choices: "none", "error", "warning", "info", "debug", "all", "default")'
+  description: 'Set the log level [possible values: none, error, warning, info, debug, all, default]'
 - name: --max-ai-credits <credits>
   description: Set max AI credits for this session
 - name: --max-autopilot-continues <count>
-  description: 'Maximum number of continuation messages in autopilot mode (default: 5)'
+  description: 'Maximum number of continuation messages in autopilot mode [default: 5]'
+- name: --mcp-github-auth <server=origin>
+  description: Send the signed-in GitHub account credential only to this explicit --additional-mcp-config server and approved origin. HTTPS is required except for literal loopback HTTP. Never put a token in this argument. Can be used multiple times.
 - name: --mode <mode>
-  description: 'Set the initial agent mode (choices: "interactive", "plan", "autopilot")'
+  description: 'Set the initial agent mode [possible values: interactive, plan, autopilot]'
 - name: --model <model>
   description: Set the AI model to use (use 'auto' to let Copilot pick automatically)
-- name: --mouse[=value]
+- name: --mouse [<value>]
   description: Enable mouse support in alt screen mode (on|off)
 - name: -n, --name <name>
   description: Set a name for the new session
 - name: --no-ask-user
-  description: Disable the ask_user tool (agent works autonomously without asking questions)
+  description: Disable the ask_user tool (the agent can still ask in its replies, but not through the question form)
 - name: --no-auto-update
-  description: Disable downloading CLI update automatically (disabled by default in CI environments)
+  description: Disable downloading CLI updates automatically. Copilot then runs the version bundled in the executable you launched rather than a newer previously downloaded one
 - name: --no-bash-env
   description: Disable BASH_ENV support for bash shells
 - name: --no-color
   description: Disable all color output
 - name: --no-custom-instructions
   description: Disable loading of custom instructions from AGENTS.md and related files
+- name: --no-eager-powershell-resolution
+  description: Disable background PowerShell prompt resolution on Windows
 - name: --no-experimental
   description: Disable experimental features
 - name: --no-mouse
   description: Disable mouse support in alt screen mode
-- name: --no-remote
-  description: Disable remote control of your session from GitHub web and mobile
-- name: --no-remote-export
-  description: Disable exporting your session to GitHub web and mobile (also disables remote control)
 - name: --output-format <format>
-  description: 'Output format: ''text'' (default) or ''json'' (JSONL, one JSON object per line) (choices: "text", "json")'
+  description: 'Output format: ''text'' (default) or ''json'' (JSONL, one JSON object per line) [possible values: text, json]'
+- name: --plan
+  description: Start in plan mode (combine with --mode autopilot to auto-approve the plan and implement it autonomously)
+- name: --plugin-dir <directory>
+  description: Load a plugin from a local directory (can be used multiple times). A relative path resolves against the session working directory (the --resume/--worktree/-C directory), whatever order the options appear in
 - name: -p, --prompt <text>
   description: Execute a prompt in non-interactive mode (exits after completion)
-- name: --plain-diff
-  description: Disable rich diff rendering (syntax highlighting via diff tool specified by git config)
-- name: --plan
-  description: Start in plan mode
-- name: --plugin-dir <directory>
-  description: Load a plugin from a local directory (can be used multiple times)
-- name: -r, --resume[=value]
+- name: --reasoning-effort <level>
+  description: 'Set the reasoning effort level; supported levels depend on the model [possible values: none, minimal, low, medium, high, xhigh, max]'
+- name: -r, --resume [<value>]
   description: Resume from a previous session (optionally specify existing session ID, task ID, ID prefix, or name; name matching is exact, case-insensitive)
-- name: --remote
-  description: Enable remote control of your session from GitHub web and mobile
-- name: --remote-export
-  description: Export your session to GitHub web and mobile (read-only; does not enable remote control)
-- name: -s, --silent
-  description: Output only the agent response (no stats), useful for scripting with -p
+- name: --sandbox
+  description: Run this session's shell commands inside the OS-level sandbox for this run only (does not change your saved sandbox setting)
 - name: --screen-reader
   description: Enable screen reader optimizations
-- name: --secret-env-vars[=vars...]
-  description: Environment variable names whose values are stripped from shell and MCP server environments and redacted from output (e.g., --secret-env-vars=MY_KEY,OTHER_KEY)
+- name: --secret-env-vars [<vars>...]
+  description: Environment variable names to remove from shell and MCP server environments. Their values are also masked in some output, such as --output-format json, but a value that reaches a tool result another way still goes to the model and is saved in the session history (e.g., --secret-env-vars=MY_KEY,OTHER_KEY)
 - name: --session-id <id>
   description: Resume an existing session or task by ID, or set the UUID for a new session
-- name: --share[=path]
+- name: --share [<path>]
   description: 'Share session to markdown file after completion in non-interactive mode (default: ./copilot-session-<id>.md)'
 - name: --share-gist
   description: Share session to a secret GitHub gist after completion in non-interactive mode
+- name: -s, --silent
+  description: Output only the agent response (no stats), useful for scripting with -p
 - name: --stream <mode>
-  description: 'Enable or disable streaming mode (choices: "on", "off")'
+  description: 'Enable or disable streaming mode [possible values: on, off]'
+- name: --sync-session[=<on|off>]
+  description: 'Enable or disable read-only account history sync for this run only (omitted: use configured/default behavior). Without a value, enables sync; does not enable incoming control. [possible values: on, off]'
+- name: --trust-folder
+  description: Trust the resolved working directory's configuration for one new prompt-mode session only (no saved trust or tool, path, or URL approvals)
+- name: --usage-output-file <file>
+  description: 'Write final usage statistics as JSON to the specified file when the session ends, also for -p and --silent runs: AI credits, premium requests, and input, output, cache and reasoning tokens per model and per agent (main and each subagent)'
 - name: -v, --version
   description: show version information
 - name: --yolo
   description: Enable all permissions (equivalent to --allow-all-tools --allow-all-paths --allow-all-urls)
 commands:
-- name: completion <shell>
-  description: Generate a shell completion script
-- name: help [topic]
+- name: app
+  description: Open the GitHub Copilot app
+- name: login
+  description: Authenticate with Copilot
+- name: help
   description: Display help information
 - name: init
   description: Initialize Copilot instructions
-- name: login [options]
-  description: Authenticate with Copilot
-- name: mcp
-  description: Manage MCP servers
-- name: plugin
-  description: Manage plugins
-- name: skill
-  description: Manage skills
-- name: update [channel]
+- name: config
+  description: Manage configuration settings
+- name: update
   description: Download the latest version
 - name: version
   description: Display version information
+- name: workflow
+  description: Run dynamic workflows
+- name: sessions
+  description: Manage saved sessions
+- name: memories
+  description: Manage memories
+- name: plugin
+  description: Manage plugins
+- name: mcp
+  description: Manage MCP servers
+- name: skill
+  description: Manage skills
+- name: instruction
+  description: Inspect instruction sources
+- name: lsp
+  description: Inspect language server configuration
+- name: sandbox
+  description: Manage command sandboxing
+- name: completion
+  description: Generate a shell completion script
 help_topics:
+- name: acp
+  description: Agent Client Protocol and foreground activity
 - name: billing
   description: AI credit usage
 - name: commands
@@ -170,16 +205,42 @@ help_topics:
   description: Configuration Settings
 - name: environment
   description: Environment Variables
+- name: extensions
+  description: Extensions
+- name: hooks
+  description: Hooks
+- name: input
+  description: Input and Keys
 - name: limits
   description: Session Limits Controls
 - name: logging
   description: Logging
+- name: lsp
+  description: Language Servers
+- name: mcp
+  description: MCP Servers
 - name: monitoring
   description: Monitoring with OpenTelemetry
+- name: network
+  description: Corporate proxies and certificates
+- name: parallel-work
+  description: Working in Parallel
 - name: permissions
   description: Permissions
 - name: providers
-  description: Custom Model Providers (BYOK)
+  description: Models and providers (BYOK)
+- name: providers-env
+  description: Provider environment variables (legacy)
+- name: providers-local
+  description: Models you bring or run yourself
+- name: sandbox
+  description: Command Sandboxing
+- name: sessions
+  description: Sessions
+- name: skills
+  description: Skills and custom slash commands
+- name: timeline
+  description: Timeline and Tool Output
 examples:
 - description: Start interactive mode
   commands:
@@ -190,13 +251,22 @@ examples:
 - description: Execute a prompt in non-interactive mode (exits after completion)
   commands:
   - copilot -p "Fix the bug in main.js" --allow-all-tools
+- description: Ask a decision model a yes/no question (POSIX shell; API opt-in required)
+  commands:
+  - COPILOT_CLI_ENABLED_FEATURE_FLAGS=DECISIONS_API copilot -p "Is this a bug report?" --decision boolean --output-format json
+- description: Classify input from stdin using a decision model (POSIX shell; API opt-in required)
+  commands:
+  - COPILOT_CLI_ENABLED_FEATURE_FLAGS=DECISIONS_API copilot -p "Classify this issue" --decision choice --choice bug --choice feature < issue.txt
+- description: Trust this checkout's configuration for one prompt-mode session only
+  commands:
+  - copilot --trust-folder -p "Summarize this project"
 - description: Enable all permissions with a single flag
   commands:
   - copilot -p "Fix the bug in main.js" --allow-all
   - copilot -p "Fix the bug in main.js" --yolo
 - description: Start with a specific model
   commands:
-  - copilot --model gpt-5.4
+  - copilot --model gpt-5.6-sol
 - description: Resume the most recent session
   commands:
   - copilot --continue

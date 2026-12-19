@@ -12,7 +12,7 @@ meta:
   requires_skills: writing-hooks, claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.6
 ---
 
 # Claude Code ログ調査・仕込みスキル
@@ -35,7 +35,7 @@ Claude Code自体の挙動を、既存ログから調査する/新たに記録�
 
 ### `~/.claude/` 配下のログ関連パス
 
-- `projects/<project>/<session-id>.jsonl` — セッショントランスクリプト本体。`<project>` は作業ディレクトリの絶対パスの非英数字を `-` に置換したもの。1行1JSONで、会話・ツール呼び出し・thinking・添付ファイル等が記録される(実体は内部形式でバージョン間に差異があるため、jqやgrepで特定フィールドを拾う使い方が安全)
+- `projects/<project>/<session-id>.jsonl` — セッショントランスクリプト本体。`<project>` は作業ディレクトリの絶対パス(シンボリックリンクは解決後)の非英数字を `-` に置換したもの。1行1JSONで、会話・ツール呼び出し・thinking・添付ファイル等が記録される(実体は内部形式でバージョン間に差異があるため、jqやgrepで特定フィールドを拾う使い方が安全)
   - 巨大なツール出力は同名の `<session-id>/tool-results/` ディレクトリに退避され、jsonl側には参照のみが残ることがある
 - `sessions/<pid>.json` — 実行中セッションのプロセスレジストリ(`pid`, `sessionId`, `cwd`, `startedAt`, `version`, `entrypoint`, `name` など)。今どんなセッションが動いているかを機械的に知りたいときに見る
 - `shell-snapshots/snapshot-bash-<timestamp>-<rand>.sh` — Bashツール起動時のシェル環境(関数・エイリアス・PATH等)のスナップショット
@@ -56,7 +56,7 @@ Claude Code自体の挙動を、既存ログから調査する/新たに記録�
 - `-d, --debug[=<filter>]` — カテゴリフィルタ付きデバッグモード。フィルタは `=` 形式でのみ有効(スペース区切り `--debug api,hooks` はフィルタにならず、デバッグ有効化のみ)。例: `--debug=api,hooks`(該当カテゴリのみ)、`--debug='!mcp'`(除外指定)
 - `--debug-file <path>` — デバッグログを指定ファイルに書き出す(暗黙的にdebugモードを有効化)
 - `claude --debug=mcp` — MCPサーバーのstderr出力の確認(接続してもツールが0件、等の切り分けに有効)。`claude --debug=hooks` — hookのマッチャー判定・終了コード・出力のライブトレース
-- `--safe-mode` — 全カスタマイズ(hook/MCP/skills等)を無効化して起動し、問題の切り分けを行う
+- `--safe-mode` — 全カスタマイズ(hook/MCP/skills等)を無効化して起動し、問題の切り分けを行う(管理者管理(managed)の設定と、組織の managed プラグインの hook は残る)
 - `CLAUDE_CONFIG_DIR=/tmp/claude-clean claude` — クリーンな設定ディレクトリで起動して切り分ける
 - セッション内スラッシュコマンド:
   - `/context` — コンテキスト消費の内訳

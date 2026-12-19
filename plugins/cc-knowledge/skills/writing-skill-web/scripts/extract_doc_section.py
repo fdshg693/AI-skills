@@ -47,7 +47,7 @@ Usage:
     uv run extract_doc_section.py https://example.com/docs/some-page
     uv run extract_doc_section.py some-page other/nested-page
     uv run extract_doc_section.py --input output/llms-full.txt --base-url https://example.com/docs/ some-page
-    uv run extract_doc_section.py some-page --summarize --summarize-threshold 4000 --model glm-5.2
+    uv run extract_doc_section.py some-page --summarize --summarize-threshold 4000 --model ds-flash
     uv run extract_doc_section.py some-page --no-summarize
 """
 

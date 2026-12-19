@@ -1,6 +1,6 @@
 ---
 source: https://code.claude.com/docs/en/agent-sdk/cost-tracking.md
-fetched_at: 2026-11-25T12:58:10.347775+00:00
+fetched_at: 2026-12-05T08:43:21.554028+00:00
 ---
 
 > ## Documentation Index

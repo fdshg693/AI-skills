@@ -39,7 +39,7 @@ Run with `uv run extract_doc_section.py` (or via `uv run webref_cli.py`).
 Usage:
     uv run extract_doc_section.py https://ccusage.com/guide/daily-reports
     uv run extract_doc_section.py guide/daily-reports guide/cost-modes
-    uv run extract_doc_section.py guide/daily-reports --summarize --summarize-threshold 4000 --model glm-5.2
+    uv run extract_doc_section.py guide/daily-reports --summarize --summarize-threshold 4000 --model ds-flash
     uv run extract_doc_section.py guide/daily-reports --no-summarize
 """
 

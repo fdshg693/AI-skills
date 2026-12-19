@@ -37,7 +37,7 @@ Run with `uv run extract_doc_section.py` (or via `uv run webref_cli.py`).
 Usage:
     uv run extract_doc_section.py https://kilo.ai/docs/ai-providers/alibaba
     uv run extract_doc_section.py ai-providers/alibaba automate/agent-manager
-    uv run extract_doc_section.py ai-providers/alibaba --summarize --summarize-threshold 4000 --model glm-5.2
+    uv run extract_doc_section.py ai-providers/alibaba --summarize --summarize-threshold 4000 --model ds-flash
     uv run extract_doc_section.py ai-providers/alibaba --no-summarize
 """
 
