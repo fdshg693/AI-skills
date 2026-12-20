@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 
 import generate_llms_excerpt as gle
+import pytest
 
 
 def test_parse_entries_with_section(fixtures_dir):
