@@ -1,4 +1,15 @@
-"""Unified entry point for the DeepSeek Harness documentation downloader."""
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
+"""Unified entry point for the DeepSeek Harness documentation downloader.
+
+Dependencies are declared in the PEP 723 block above. Run `uv run webref_cli.py`.
+`uv run python webref_cli.py` does not read that block.
+"""
 
 from __future__ import annotations
 

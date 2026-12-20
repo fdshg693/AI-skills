@@ -12,7 +12,7 @@
   - [1.5 候補パスの存在確認は`check_urls.py`でまとめて](#15-候補パスの存在確認はcheck_urlspyでまとめて)
   - [1.6 索引が大きい/大部分が無関係な場合のAI生成抜粋](#16-索引が大きい大部分が無関係な場合のai生成抜粋excerpt--バリデーション--ドリフト検知)
   - [1.7 `Source:`/`# タイトル`型の全文ダンプからのセクション抽出](#17-sourceタイトル型の全文ダンプからのセクション抽出)
-  - [1.8 巨大なセクションのAI要約(閾値超え時のみ)](#18-巨大なセクションのai要約閾値超え時のみ)
+  - [1.8 巨大なセクションのAI要約](#18-巨大なセクションのai要約)
   - [1.9 Grepの該当行とURLの紐付け](#19-grepの該当行とurlの紐付け)
   - [1.10 統一CLI(`webref_cli.py`)とテンプレート自体のテスト](#110-統一cliwebref_clipyとテンプレート自体のテスト)
   - [1.11 sitemap/`llms.txt` URLインデックス](#111-sitemapllmstxt-urlインデックス)
@@ -28,7 +28,7 @@
 
 ```text
 <skill-name>/
-├── SKILL.md                   # !`python webref_cli.py download` で起動時に必ず実行
+├── SKILL.md                   # !`uv run webref_cli.py download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 ├── webref_cli.py               # 統一CLI(scripts/webref_cli.pyをコピーし、SUBCOMMANDSを対象スキルに合わせて調整)
 ├── download_xxx.py            # ダウンロード本体(scripts/download_web_reference.pyを叩き台にコピー)
 ├── download_github_docs.py    # GitHubリポジトリのdocsをミラーする場合(1.12節)
@@ -47,7 +47,7 @@
     └── temp/                  # extract_doc_section.pyの抽出結果(<slug>.txt)・要約(<slug>.summary.md)。.gitignoreに追加する
 ```
 
-すべてのスクリプトは[scripts/webref_cli.py](scripts/webref_cli.py)経由(`webref_cli.py <subcommand>`)で呼ぶ。個別スクリプトを`python download_xxx.py`のように直接呼ぶ本文は書かない(以降の節のコマンド例も`webref_cli.py`経由の形で示す)。
+すべてのスクリプトは[scripts/webref_cli.py](scripts/webref_cli.py)経由(`uv run webref_cli.py <subcommand>`)で呼ぶ。個別スクリプトを`uv run download_xxx.py`のように直接呼ぶ本文は書かない(以降の節のコマンド例も`webref_cli.py`経由の形で示す)。依存は各スクリプト先頭の PEP 723 で宣言し、`uv run <script>.py` で解決する。`uv run python <script>.py` は PEP 723 を読まない。このメタスキルの `pyproject.toml` はテスト用で、コピー先には置かない。
 
 - 複数スキルで同じダウンロードロジックを共有したい(プラグイン内など)場合は、共通モジュールを1つ上の階層に置き、各スキルの`download_xxx.py`はそれを呼ぶ薄いラッパーにする。ただしプラグインではない単発の`.claude/skills/`配下では、共有先の`scripts/`ディレクトリを作らずスキル単体にスクリプトを1本コピーする方がシンプル
 - 出力は必ず`output/`のようなサブディレクトリに置き、スクリプトの実行位置に依存しないよう`Path(__file__).resolve().parent`基準の絶対パスで解決する
@@ -75,13 +75,15 @@ fetched_at: <ISO8601形式のUTCタイムスタンプ>
 ---
 name: some-docs
 description: ...
-allowed-tools: Bash(python .claude/skills/some-docs/*.py *)
+allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/webref_cli.py *)
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # 本文...
 ```
+
+`|| echo` は download の非 0（依存の download 失敗、uv 不在、ネットワーク失敗）をシェルが吸収し、スキル本文の読み込みを止めない。スクリプト側で exit 0 にしても、uv が無くてプロセスが始まる前に落ちる場合は救えない。
 
 `allowed-tools`でダウンロードスクリプトの実行を許可リストに入れておくと、実行時の確認プロンプトが出ない(`copilot-cli-docs`/`github-copilot-docs`/`vscode-docs`が実例)。
 
@@ -102,7 +104,7 @@ allowed-tools: Bash(python .claude/skills/some-docs/*.py *)
 同梱の [scripts/check_urls.py](scripts/check_urls.py)(`--url`を複数指定できる)を使い、候補URLをまとめて1回のバッチで並列チェックする。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" check-urls \
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" check-urls \
   --url https://example.com/llms.txt \
   --url https://example.com/llms-full.txt \
   --url https://example.com/docs/llms.txt \
@@ -124,19 +126,19 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" check-urls \
 
 **生成手順(同梱テンプレートのコピー&適応):**
 
-同梱の3ファイルを新しいスキルのディレクトリにコピーして使う。AIモデルの単発呼び出しは`aim` CLI経由(使い方・モデル選定は`aim-cli`スキルを参照)。
+同梱の3ファイルを新しいスキルのディレクトリにコピーして使う。AIモデルの単発呼び出しは`aim` CLI経由(使い方は`aim-cli`スキルを参照)。このコマンドは索引本文を aim 経由で OpenRouter に送る。料金が発生し、`OPENROUTER_API_KEY` が要る。ページ取得には要らない。`--model` は利用者が略記を指定したときだけ渡す。省略時は aim にフラグを付けず、その PC の `models.json` の `default` に任せる。略記は直書きしない。
 
-| 同梱テンプレート                                                                           | コピー先(例)                         | 適応する箇所                                                                                                  |
-| ------------------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| [scripts/generate_llms_excerpt.py](scripts/generate_llms_excerpt.py)                       | `generate_xxx_excerpt.py`            | `DEFAULT_SOURCE`/`DEFAULT_OUT`/`DEFAULT_PROMPT`/`DEFAULT_MODEL`(索引のエントリ形式が違う場合のみ`ENTRY_RE`も) |
-| [scripts/prompt_generate_excerpt.template.md](scripts/prompt_generate_excerpt.template.md) | `prompts/prompt_generate_excerpt.md` | `<<...>>`プレースホルダ(対象サイト、含める基準、紛らわしい除外例)。**「Output format」節は変更しない**        |
-| [scripts/check_llms_excerpt.py](scripts/check_llms_excerpt.py)                             | `check_xxx_excerpt.py`               | `DEFAULT_EXCERPT`/`DEFAULT_SOURCE`/`CANDIDATE_KEYWORDS`(と`ENTRY_RE`)                                         |
+| 同梱テンプレート                                                                           | コピー先(例)                         | 適応する箇所                                                                                                            |
+| ------------------------------------------------------------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| [scripts/generate_llms_excerpt.py](scripts/generate_llms_excerpt.py)                       | `generate_xxx_excerpt.py`            | `DEFAULT_SOURCE`/`DEFAULT_OUT`/`DEFAULT_PROMPT`(索引のエントリ形式が違う場合のみ`ENTRY_RE`も)。モデル略記は直書きしない |
+| [scripts/prompt_generate_excerpt.template.md](scripts/prompt_generate_excerpt.template.md) | `prompts/prompt_generate_excerpt.md` | `<<...>>`プレースホルダ(対象サイト、含める基準、紛らわしい除外例)。**「Output format」節は変更しない**                  |
+| [scripts/check_llms_excerpt.py](scripts/check_llms_excerpt.py)                             | `check_xxx_excerpt.py`               | `DEFAULT_EXCERPT`/`DEFAULT_SOURCE`/`CANDIDATE_KEYWORDS`(と`ENTRY_RE`)                                                   |
 
 テンプレートが実装済みの設計上のポイント(適応時に崩さないこと):
 
 1. **構造化出力の強制**: プロンプトは「含めるエントリのURLのみを、元索引から文字単位でコピーして1行1件、余計なコメント禁止」で出力させる。AIには「どのエントリを含めるか」の判断だけをさせ、抜粋ファイル(`- [Title](URL): desc`形式)の組み立てはスクリプトが元索引のエントリをverbatimで行う。AIがタイトルや説明を書き換える余地が構造的に無くなり、自由文要約では不可能な機械バリデーションが成立する
 2. AI出力に含まれるURLのうち元索引に存在しないもの(幻覚・typo)は、生成時点で警告を出して除外する
-3. 抜粋ファイルのfrontmatterに`source`(元索引への相対パス)・`extracted_from_fetched_at`(元索引の取得時刻)・`generated_at`・`generated_by`(スクリプト名とモデル名)を記録する
+3. 抜粋ファイルのfrontmatterに`source`(元索引への相対パス)・`extracted_from_fetched_at`(元索引の取得時刻)・`generated_at`・`generated_by`(スクリプト名と aim 呼び出し。`--model` は指定したときだけ)を記録する
 4. プロンプトに`<<...>>`プレースホルダが残っていたら生成を拒否する
 
 **生成後のバリデーション(チェックスクリプト):**
@@ -175,7 +177,7 @@ Source: <URL>
 1. **パターンの成立を確認する**: 同梱の [scripts/inspect_section_markers.py](scripts/inspect_section_markers.py) にダウンロード済みの`llms-full.txt`を渡し、`# `行と`Source:`行の先頭N件（既定10件、`--limit`で変更可）を行番号付きで表示させる。各`# `行の直後（既定3行以内）に`Source:`行が来ているかを見て、パターンが成立しているかを判定する。
 
    ```sh
-   python "${CLAUDE_SKILL_DIR}/webref_cli.py" inspect-markers output/llms-full.txt --limit 10
+   uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" inspect-markers output/llms-full.txt --limit 10
    ```
 
    - 見出しキーワードがサイトによって異なる場合(`Source:`ではなく`URL:`など、見出しが`## `など)は`--h1-pattern`/`--source-pattern`で正規表現を差し替えて再実行する
@@ -185,22 +187,25 @@ Source: <URL>
 2. **パターンが成立すると判断したら抽出スクリプトを同梱する**: 同梱の [scripts/extract_doc_section.py](scripts/extract_doc_section.py) を新しいスキルのディレクトリにコピーし、`DEFAULT_INPUT`(通常`output/llms-full.txt`)と`DEFAULT_BASE_URL`(対象サイトのドキュメントルート)を書き換える。動作確認は必ず、`llms.txt`索引から拾った実在のURL/パスを2〜3件渡して本文が正しく切り出せるかで行う。
 
    ```sh
-   python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page another/known/page
+   uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page another/known/page
    ```
 
    - URLパスの末尾セグメントがサイト内で衝突する場合(実例: `openrouter.ai`は`client-sdks/go/sdks/chat/README`と`client-sdks/python/sdks/chat/README`のように`README`が81件重複する)、`slug_from_url`はURLパス全体を`/`→`__`に置換したものをキー・出力ファイル名に使う。末尾セグメントだけをキーにすると別ページを取得してしまうので、コピー後もこのロジックは変更しない
    - 実例: `skills/plugins/cc-knowledge/skills/claude-code-docs/extract_doc_section.py`(`code.claude.com`、パターンが素直に成立するケース)、`skills/plugins/topics/skills/openrouter-docs/extract_doc_section.py`(`openrouter.ai`、上記の末尾衝突への対処込み)
 
-### 1.8 巨大なセクションのAI要約(閾値超え時のみ)
+### 1.8 巨大なセクションのAI要約
 
-`extract_doc_section.py`で抽出した1ページ分の本文が非常に大きい場合、全文をそのままコンテキストに流すとそれだけで消費量が膨らむ。同梱の [scripts/extract_doc_section.py](scripts/extract_doc_section.py) には閾値ベースの自動要約が組み込み済みで、コピーしてそのまま使える。
+`extract_doc_section.py`で抽出した1ページ分の本文が非常に大きい場合、全文をそのままコンテキストに流すとそれだけで消費量が膨らむ。要約は既定では行わない。`--summarize` を付けたときだけ、閾値を超えた本文を `aim` に送る。その呼び出しは本文を OpenRouter に送り、料金が発生する。`OPENROUTER_API_KEY` が要る。ページ取得自体には aim もキーも要らない。
 
 - 抽出した本文は**常に**`output/temp/<slug>.txt`に全文を書き出し、そのパスを毎回印字する(要約する場合もしない場合も)。全文は要約の裏付け確認のため常に1パス先に置いておく
-- 本文の文字数が`--summarize-threshold`(既定`DEFAULT_SUMMARIZE_THRESHOLD_CHARS` = 6000文字)を超える場合のみ、`aim` CLI(使い方・モデル選定は`aim-cli`スキル参照)で要約し、`output/temp/<slug>.summary.md`に書き出す。要約ファイルのfrontmatterには`source`・`title`・`original_length_chars`・`full_text`(全文ファイル名)・`summarized_at`・`summarized_by`を記録する
-- 標準出力には「全文を書いた」「閾値を超えたので要約した」「要約ファイルのパス」「(確認用に)全文ファイルのパス」を毎回まとめて印字するので、Claude側は追加の判断なしに両方のパスを受け取れる
-- 閾値以下なら要約は行わず、従来通り全文ファイルのパスだけを返す(小さいページで無駄なaim呼び出しをしない)
-- `aim` CLIが失敗した場合(未インストール・APIエラー等)は警告を出して**全文ファイルへのフォールバック**にとどめ、処理全体は継続する(1ページの要約失敗で他のURLの抽出を止めない)
-- コピー後に調整するのは`--summarize-threshold`(対象サイトの1ページあたりの分量次第で)と`--model`(既定`minimax-m3`)。閾値・要約自体が不要なら`--no-summarize`で無効化できる
+- `--summarize` かつ本文の文字数が`--summarize-threshold`(既定`DEFAULT_SUMMARIZE_THRESHOLD_CHARS` = 6000文字)を超える場合のみ、`aim` CLIで要約し、`output/temp/<slug>.summary.md`に書き出す。要約ファイルのfrontmatterには`source`・`title`・`original_length_chars`・`full_text`(全文ファイル名)・`summarized_at`・`summarized_by`を記録する
+- `--model` は利用者が略記を指定したときだけ aim に渡す。省略時はフラグを付けない。略記の既定値はテンプレートに書かない。受け取れる略記はその PC の `models.json` だけが知っている(`aim --list-models`)
+- `--no-summarize` は残す。意味は既定と同じ(全文のみ)。両方付けたときは `--no-summarize` が勝つ
+- 標準出力には、要約するとき「全文を書いた」「これから aim を呼ぶ」を、警告より前に出るよう flush して印字する。続けて要約ファイルのパスと確認用の全文パスを印字する
+- 閾値以下、または `--summarize` が無いなら要約は行わず、全文ファイルのパスだけを返す
+- aim が失敗した場合は警告を出して**全文ファイルへのフォールバック**にとどめ、処理全体は継続する(1ページの要約失敗で他のURLの抽出を止めない)。警告は aim の usage 全文を埋め込まない。aim 不在(導入は aim の README)、`--model` の invalid choice(`aim --list-models`)、`OPENROUTER_API_KEY` 未設定を1行で区別する
+- コピー後に調整するのは`--summarize-threshold`(対象サイトの1ページあたりの分量)だけ。モデル名は調整項目にしない
+- 全文を `fetched_at` で新鮮とみなして要約の前に return するコピー(`fetch_doc_page.py` 型)は、`--summarize` で要約ファイルが無いとき、その全文を fresh のまま終了しない。期限内の全文は再取得せず、要約だけやり直す。雛形の `extract_doc_section.py` にはこのキャッシュは無いので、ここへは足さない
 
 ### 1.9 Grepの該当行とURLの紐付け
 
@@ -209,9 +214,9 @@ Source: <URL>
 同梱の [scripts/grep_doc_sections.py](scripts/grep_doc_sections.py) は、ファイルを先頭から走査しながら直近の`(# タイトル / Source: URL)`ペアを追跡し、検索パターンにマッチした行それぞれに、その時点で有効なタイトル・URLを紐付けて出力する。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "検索パターン" --input output/llms-full.txt
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "ERROR_CODE_\d+" --ignore-case --max-matches 50
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "exact literal string" --fixed-strings
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "検索パターン" --input output/llms-full.txt
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "ERROR_CODE_\d+" --ignore-case --max-matches 50
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "exact literal string" --fixed-strings
 ```
 
 - 見出し判定は`extract_doc_section.py`/`inspect_section_markers.py`と同じヒューリスティック(見出し行の直後`MAX_PAIR_GAP_LINES`行以内に`Source:`行が来て初めて「新しいセクションに入った」とみなす)を使うため、本文中にたまたま`# `で始まる行が混ざっていても誤ってセクション境界と誤認しない
@@ -221,11 +226,12 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "exact literal string" 
 
 ### 1.10 統一CLI(`webref_cli.py`)とテンプレート自体のテスト
 
-本節までのコマンド例はすべて[scripts/webref_cli.py](scripts/webref_cli.py)経由(`python webref_cli.py <subcommand>`)で示してきた。これはTyperベースの薄いディスパッチャで、コピーした各スクリプトを1つの入口にまとめる。個別スクリプトの引数仕様(argparse)は変更しない -- `webref_cli.py`は「どのスクリプトを呼ぶか」を統一するだけで、引数はサブコマンド名の後にそのまま転送される。
+本節までのコマンド例はすべて[scripts/webref_cli.py](scripts/webref_cli.py)経由(`uv run webref_cli.py <subcommand>`)で示してきた。これはTyperベースの薄いディスパッチャで、コピーした各スクリプトを1つの入口にまとめる。個別スクリプトの引数仕様(argparse)は変更しない -- `webref_cli.py`は「どのスクリプトを呼ぶか」を統一するだけで、引数はサブコマンド名の後にそのまま転送される。
 
-- 新しいスキルにコピーする際は、ファイル先頭の`SUBCOMMANDS`テーブルを対象スキルに合わせて調整する: コピーしなかったスクリプトの行を削除し、ファイル名を変えた場合はモジュール名を修正する
-- `python webref_cli.py --help`で、そのスキルに実際に配線されているサブコマンド一覧と各サブコマンドの短い説明を確認できる。`python webref_cli.py <subcommand> --help`は転送先スクリプト自身のargparseヘルプ(`--url`/`--force`等の詳細な引数)を表示する
-- SKILL.md本文の`` !`command` ``による起動時ダウンロードも`webref_cli.py download`経由にする(1.3節参照)
+- 新しいスキルにコピーする際は、ファイル先頭の`SUBCOMMANDS`テーブルを対象スキルに合わせて調整する: コピーしなかったスクリプトの行を削除し、ファイル名を変えた場合はモジュール名を修正する。直接実行される各スクリプトの PEP 723 も残す(`requests` を import するファイルは `requests`、`webref_cli.py` は `requests` と `typer`、標準ライブラリだけのファイルは依存リストを空にする)
+- `uv run webref_cli.py --help`で、そのスキルに実際に配線されているサブコマンド一覧と各サブコマンドの短い説明を確認できる。`uv run webref_cli.py <subcommand> --help`は転送先スクリプト自身のargparseヘルプ(`--url`/`--force`等の詳細な引数)を表示する
+- SKILL.md本文の`` !`command` ``による起動時ダウンロードも`uv run webref_cli.py download`経由にし、`|| echo` で失敗しても本文を残す(1.3節参照)
+- 要約・抜粋を使うコピーは `meta.requires_env: OPENROUTER_API_KEY`、`requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `uv tool install --editable tools/llm/aim`)を宣言する。任意かどうか(キーと aim は要約・抜粋のときだけ)は本文に書く。配布先に `tools/llm/aim` は無い
 
 **このテンプレート自体(`writing-skill-web`が同梱する`scripts/*.py`)には、[tests/](tests/README.md)配下にpytestテストが同梱されている。** これは`writing-skill-web`というメタスキル自身の同梱テンプレートを検証するものであり、これらのテンプレートをコピーして作る個別スキル側(`vscode-docs`等)にテストを複製する運用ではない(コピー-適応前提のテンプレートである、という1.1節の設計方針と同じ理由。詳細は[tests/README.md](tests/README.md)参照)。
 
@@ -247,7 +253,7 @@ generated_at: 2026-01-01T00:00:00+00:00
 `urlset`は名前空間の有無にかかわらず`loc`/`lastmod`を読む。`sitemapindex`は子URLを同一のHTTPS許可ホスト内だけで再帰取得し、フラグメントを除去してURLを重複排除する。`llms.txt`はMarkdownリンクとプレーンなHTTPS URLを読む。XML入力はDTD/entity、サイズ、子文書数、深さ、正規化エントリ数を制限する。リダイレクトは自動追従せず、次のURLを許可ホストで検証してから取得する。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index \
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index \
   --url https://example.com/sitemap.xml \
   --allowed-host example.com \
   --include-prefix https://example.com/docs/
@@ -256,7 +262,7 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index \
 `select_url_index.py`は完全リストを読み、prefixとキーワードのinclude/exclude、件数上限を適用してJSON manifestを作る。条件はmanifestの`filters`に保存し、選択結果は入力順(ダウンローダー出力はURL順)を維持する。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" select-urls \
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" select-urls \
   --include-prefix https://example.com/docs/ \
   --keyword routing --limit 5 \
   --output output/selection.json
@@ -265,7 +271,7 @@ python "${CLAUDE_SKILL_DIR}/webref_cli.py" select-urls \
 `fetch_selected_pages.py`は`--url`の明示URLまたは`select-urls`のmanifestのどちらか一方だけを受け付ける。既定の最大ページ数は20、本文上限は4 MiBで、出力は`output/temp/`へ置く。各リダイレクト先にもHTTPS・ホスト・prefix検証を適用し、失敗したURLは本文を出力せずエラーとして報告する。manifestなしにURLリスト全体を取得することはできない。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-pages \
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-pages \
   --manifest output/selection.json \
   --allowed-host example.com \
   --include-prefix https://example.com/docs/
@@ -278,9 +284,9 @@ raw sitemap、manifest、取得本文はrefresh可能な作業データとして
 ドキュメントサイトの多く(Astro Starlight、Docusaurus、MkDocs、VitePress等)はソースMarkdownを公開リポジトリに置いている。[scripts/download_github_docs.py](scripts/download_github_docs.py)をコピーすると、`gh api`でそのディレクトリをまるごと(または目次のリンク先だけ)ミラーできる。
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github                     # DEFAULT_*で取得(fresh ならスキップ)
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github --force
-python "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github --repo owner/name --docs-root docs --toc summary.md
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github                     # DEFAULT_*で取得(fresh ならスキップ)
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github --force
+uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github --repo owner/name --docs-root docs --toc summary.md
 ```
 
 - **列挙方法**: 既定はGit Trees API(`git/trees/<ref>?recursive=1`)で1リクエスト。巨大リポジトリで`truncated`が返った場合だけContents APIの再帰walkに落ちる。docsルートに下書き・include用の部品が混ざる、または公式目次の順序を保ちたい場合は`--toc`で目次ファイル(`summary.md`/`SUMMARY.md`/`index.md`等)のリンク先だけを取る(`pr-agent-docs`が目次方式、`codegraph-docs`が全列挙方式の実例)

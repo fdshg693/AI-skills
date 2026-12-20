@@ -54,7 +54,7 @@ uv run generate_copilot_excerpt.py --out output/copilot-excerpt.draft.md
 - `verify_agent_relevance.py` と同じ設計方針で、**AI にエントリのリライトはさせない**。AI には「含めるエントリの URL 一覧」だけを出力させ、タイトル・説明文は必ず `llms.txt` から一字一句そのまま転記する（AI が言い換えて `check_copilot_excerpt.py` の TITLE MISMATCH を誘発するのを防ぐため）
 - 出力は必ず**未レビューの下書き**である旨を frontmatter とスクリプトの標準出力に明記する。`--out` で `output/copilot-excerpt.md` 以外のパスを指定し、人がレビュー・修正してから正式な `output/copilot-excerpt.md` に置き換えること。既存の `output/copilot-excerpt.md` を誤って上書きしないよう、既に存在するファイルパスを `--out`（省略時のデフォルト）に指定した場合は `--force` を付けない限りエラーで終了する
 - レビュー後は `check_copilot_excerpt.py` を実行してタイトル・URL のずれがないことを確認してから正式ファイルとして採用する
-- `--model` で判定に使うモデルを変更できる（`aim-cli` スキル参照。デフォルトは `ds-flash`、上位は `kimi`）。プロンプトは同階層の `prompts/prompt_generate_excerpt.md` に切り出してある
+- 実行すると索引を aim 経由で OpenRouter に送る。料金が発生し、`OPENROUTER_API_KEY` が要る。`--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる。プロンプトは同階層の `prompts/prompt_generate_excerpt.md` に切り出してある
 
 ## 抽出範囲の妥当性を確認する（任意・AIモデルによる二次チェック）
 
@@ -78,4 +78,4 @@ uv run verify_agent_relevance.py
 
 このスクリプトは判定結果をファイル出力するところまでがスコープで、`output/copilot-excerpt.md` の更新は行わない。結果ファイルを読んで実際に追記・修正するかどうかは人が判断すること。`output/verification/` は再生成される作業用フォルダなので `.gitignore` されている。
 
-`--model` で `aim` に渡すモデルを変更できる（`aim-cli` スキル参照。デフォルトは `ds-flash`、上位は `kimi`）。
+実行すると抜粋と候補リストを aim 経由で OpenRouter に送る。料金が発生し、`OPENROUTER_API_KEY` が要る。`--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる。

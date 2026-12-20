@@ -1,26 +1,28 @@
 ---
 name: langchain-docs
 description: Use when answering questions about LangChain, LangGraph, LangSmith, or langchain-ai's Python/JavaScript SDKs and integration packages (chat models, agents, tools, retrieval/RAG, checkpointers, MCP adapters, etc.) — API signatures, parameters, return types, which package/class to use, or deprecated-vs-current patterns (e.g. LLMChain/AgentExecutor vs create_agent). Grounds answers in the latest official API reference (reference.langchain.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: none
+  dependencies: requests, typer
   requires_install: none
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # LangChain API リファレンス参照
 
 LangChain / LangGraph / LangSmith およびその周辺パッケージ（`langchain-openai`、`@langchain/core` 等の統合パッケージ)に関する質問に、学習データの記憶ではなく `reference.langchain.com` の最新 API リファレンスを根拠に回答するためのスキル。
+
+入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する。起動時の download が失敗しても、この本文はそのまま使える。
 
 ## 注意: 索引はあるが全文ダンプではない
 
@@ -57,6 +59,6 @@ LangChain / LangGraph / LangSmith およびその周辺パッケージ（`langch
 
 ## 補足
 
-- スクリプトは `${CLAUDE_SKILL_DIR}/output/` を読み書きする。ダウンロードは24時間以内に取得済みならスキップされる(`--force`で強制再取得、`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force`)
+- スクリプトは `${CLAUDE_SKILL_DIR}/output/` を読み書きする。ダウンロードは24時間以内に取得済みならスキップされる(`--force`で強制再取得、`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force`)
 - **非推奨パターンに注意**: `LLMChain` → `create_agent`/`create_deep_agent`、`ConversationChain` → `create_agent`(履歴付き)、直接の `AgentExecutor` → `create_agent`/`create_deep_agent`、LCEL チェーンの新規利用 → `create_agent` を優先、が公式の推奨(`reference.langchain.com/skill.md` より)。学習データにある古いパターンで回答しないよう、ユーザーの質問がこれらの非推奨パターンに触れている場合は現行APIへの置き換えを併記する
 - **概念的なガイド/チュートリアルはこのスキルの対象外**。`reference.langchain.com` は API リファレンスのみで、LangChain/LangGraph/Deep Agents/LangSmith の使い方ガイドは `docs.langchain.com`(製品ごとに別の skill file が `docs.langchain.com/.well-known/agent-skills/index.json` に公開されている)にある。ガイド寄りの質問が来たら、その旨を伝えた上で WebFetch で `docs.langchain.com` を直接参照してよい

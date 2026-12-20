@@ -1,4 +1,14 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
 """Unified Typer entry point for the LiteLLM URL index scripts.
+
+Dependencies are declared in the PEP 723 block above. Run `uv run webref_cli.py`.
+`uv run python webref_cli.py` does not read that block.
 
 Each subcommand forwards arguments verbatim to the selected script's
 argparse-based ``main`` function. Run ``--help`` to list available commands.

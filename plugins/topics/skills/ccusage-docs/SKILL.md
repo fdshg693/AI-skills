@@ -12,22 +12,30 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, PyYAML
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Official site (llms.txt) plus bundled `ccusage --help` YAML. Former ccusage-cli-docs lives under cli-help.md / output/cli/.
   version: 1.1.2
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
-!`uv run "${CLAUDE_SKILL_DIR}/generate_ccusage_help_yaml.py"`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
+!`uv run "${CLAUDE_SKILL_DIR}/generate_ccusage_help_yaml.py" || echo "起動時の help YAML 生成に失敗しました。スキル本文はこのまま使えます。"`
 
 # ccusage 最新ドキュメント参照
 
 ccusage（ccusage.com）に関する質問に、学習データの記憶ではなく公式サイトと実際の `ccusage --help` を根拠に回答する。学習データは対応ソースが増える前の「Claude Code専用」という印象や、削除済みの live monitoring を残していることがあるため、現行のソース一覧・コマンド形・廃止機能は取得した内容で上書きする。
+
+## 依存・起動・外部送信
+
+ページ取得は aim も `OPENROUTER_API_KEY` も無しで全文まで成功する。`extract-section --summarize` のときだけ、閾値を超えた本文を aim 経由で OpenRouter に送る。料金が発生する。既定は全文のみ。`--no-summarize` は既定と同じ。`generate_ccusage_help_yaml.py` は aim を呼ばない。
+
+- 入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する
+- `--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる
+- `requires_install` の `uv tool install --editable tools/llm/aim` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
 
 ## 手順
 

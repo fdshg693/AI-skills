@@ -1,4 +1,15 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
 """Unified Typer entry point for this skill's bundled web-reference script(s).
+
+Dependencies are declared in the PEP 723 block above. Run `uv run webref_cli.py`.
+`uv run python webref_cli.py` does not read that block. extract-section summarizes
+only with --summarize, and passes --model only when the caller names one.
 
 Adapted from writing-skill-web's scripts/webref_cli.py template. This skill
 bundles a download script plus VitePress-aware section extract/grep (see
@@ -7,10 +18,10 @@ SKILL.md: ccusage.com/llms-full.txt concatenates pages with
 Excerpt generation is not wired up -- the llms.txt index is small and
 every entry is in scope.
 
-    python webref_cli.py download
-    python webref_cli.py download --force
-    python webref_cli.py extract-section guide/daily-reports
-    python webref_cli.py grep-sections "cost.?mode" --ignore-case
+    uv run webref_cli.py download
+    uv run webref_cli.py download --force
+    uv run webref_cli.py extract-section guide/daily-reports
+    uv run webref_cli.py grep-sections "cost.?mode" --ignore-case
 """
 
 from __future__ import annotations
@@ -59,7 +70,7 @@ def _root() -> None:
     subcommand name entirely, e.g. `download --force` would parse `download`
     itself as a stray positional arg) whenever exactly one @app.command() is
     registered and no callback exists. Registering this callback forces Typer
-    to always build a Group, so `python webref_cli.py download ...` keeps
+    to always build a Group, so `uv run webref_cli.py download ...` keeps
     working regardless of how many subcommands are wired up.
     """
 

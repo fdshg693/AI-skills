@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Copy-and-adapt template: generate an AI-curated excerpt of an llms.txt index.
 
 Copy this file -- together with check_llms_excerpt.py and
@@ -24,12 +28,23 @@ How it works ("driver logic decides formatting, AI only judges"):
   4. URLs in the AI output that do not exist in the source (hallucinated or
      mistyped) are dropped with a warning.
 
+This command's job is the model call, so it is not behind an opt-in flag.
+Running it sends the index text to OpenRouter via `aim` and can incur a charge.
+It needs OPENROUTER_API_KEY. Page download does not.
+
+Pass --model only when the caller names a nickname. Omit it to leave the
+choice to aim's own default (this machine's models.json). Do not hardcode a
+nickname in a copy of this file.
+
+Run with `uv run generate_apify_excerpt.py` (or via `uv run webref_cli.py`).
+`uv run python generate_apify_excerpt.py` does not read this file's PEP 723 block.
+
 The result is an UNREVIEWED DRAFT. Review it, then run check_llms_excerpt.py.
 Fix any problem it reports by editing the excerpt file directly -- do NOT
 re-run the AI model: regeneration is nondeterministic and can break other
 entries, while the checker output already pinpoints exactly what to fix.
 
-Usage: python generate_llms_excerpt.py [--model NAME] [--source PATH]
+Usage: uv run generate_apify_excerpt.py [--model NAME] [--source PATH]
                                        [--out PATH] [--prompt PATH] [--force]
 """
 
@@ -48,7 +63,6 @@ SKILL_DIR = Path(__file__).resolve().parent
 DEFAULT_SOURCE = SKILL_DIR / "output" / "llms.txt"
 DEFAULT_OUT = SKILL_DIR / "output" / "excerpt.md"
 DEFAULT_PROMPT = SKILL_DIR / "prompts" / "prompt_generate_excerpt.md"
-DEFAULT_MODEL = "gemini-3.8-flash"  # cheap default; pick per the aim-cli skill
 # ------------------------------------------------------------------------------
 
 # `- [Title](URL): description` with the description optional. Adjust only if
@@ -78,20 +92,49 @@ def parse_entries_with_section(text: str) -> list[dict]:
     return entries
 
 
-def call_aim(model: str, prompt: str, source_text: str) -> str:
+def aim_argv(model: str | None) -> list[str]:
+    """Build the aim command. ``--model`` is included only when the caller set one."""
+    argv = ["aim"]
+    if model:
+        argv.extend(["--model", model])
+    return argv
+
+
+def aim_invocation_label(model: str | None) -> str:
+    if model:
+        return f"aim --model {model}"
+    return "aim"
+
+
+def aim_failure_line(stderr: str) -> str:
+    """One next step. Do not paste aim's usage text into the error."""
+    text = stderr or ""
+    if "OPENROUTER_API_KEY" in text:
+        return "OPENROUTER_API_KEY is missing or empty. Set it, then retry."
+    if "invalid choice" in text and "--model" in text:
+        return (
+            "aim rejected --model as an invalid choice. "
+            "Run `aim --list-models` and pass one of those nicknames."
+        )
+    return "aim failed. See the aim README, then retry."
+
+
+def call_aim(model: str | None, prompt: str, source_text: str) -> str:
     full_prompt = f"{prompt}\n---\n\n{source_text}"
     try:
         result = subprocess.run(
-            ["aim", "--model", model],
+            aim_argv(model),
             input=full_prompt,
             capture_output=True,
             text=True,
             encoding="utf-8",
         )
     except FileNotFoundError:
-        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)") from None
+        raise RuntimeError(
+            "aim is not on PATH. Install it from the aim README, then retry."
+        ) from None
     if result.returncode != 0:
-        raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
+        raise RuntimeError(aim_failure_line(result.stderr))
     return result.stdout
 
 
@@ -109,7 +152,11 @@ def format_entry(entry: dict) -> str:
 
 
 def build_excerpt(
-    entries: list[dict], included_urls: set[str], source_rel: str, fetched_at: str, model: str
+    entries: list[dict],
+    included_urls: set[str],
+    source_rel: str,
+    fetched_at: str,
+    model: str | None,
 ) -> tuple[str, int]:
     generated_at = datetime.now(timezone.utc).isoformat()
     lines = [
@@ -117,7 +164,7 @@ def build_excerpt(
         f"source: {source_rel}",
         f"extracted_from_fetched_at: {fetched_at}",
         f"generated_at: {generated_at}",
-        f"generated_by: {Path(__file__).name} (aim --model {model})",
+        f"generated_by: {Path(__file__).name} ({aim_invocation_label(model)})",
         "note: >",
         "  DRAFT generated automatically by asking an AI model which entries in the",
         "  source llms.txt are relevant to this skill. This has NOT been reviewed",
@@ -146,7 +193,11 @@ def build_excerpt(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Nickname passed to aim as --model. Omit to use aim's own default.",
+    )
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--prompt", type=Path, default=DEFAULT_PROMPT)
@@ -190,7 +241,10 @@ def main() -> int:
         )
         return 2
 
-    print(f"Calling aim --model {args.model} to judge {len(entries)} source entries ...")
+    print(
+        f"Calling {aim_invocation_label(args.model)} to judge {len(entries)} source entries ...",
+        flush=True,
+    )
     try:
         ai_output = call_aim(args.model, prompt, source_text)
     except RuntimeError as exc:

@@ -1,7 +1,7 @@
 ---
 name: claude-agent-sdk
 description: Use when building, reviewing, or troubleshooting Python or Node.js/TypeScript applications that use Anthropic's Claude Agent SDK, including agent loops, sessions, tools, MCP, permissions, hooks, streaming, structured output, and deployment. Use the official Claude Code documentation cache for API details that may have changed.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 # Claude Agent SDK
@@ -22,9 +22,9 @@ Claude Agent SDKを使う案件では、まず対象言語を判定し、対応�
 - Python: `${CLAUDE_SKILL_DIR}/python.md`
 - Node.js / TypeScript: `${CLAUDE_SKILL_DIR}/node.md`
 
-起動時に次のコマンドが自動実行され、`llms.txt` 索引だけが24時間キャッシュ付きで更新される。
+起動時に次のコマンドが自動実行され、`llms.txt` 索引だけが24時間キャッシュ付きで更新される。`scripts/webref_cli.py` は標準ライブラリだけなので PEP 723 は付けない。取得に失敗しても、この本文はそのまま使える。
 
-!`python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py index`
+!`uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py index || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 ## 公式ドキュメントの調べ方
 
@@ -32,13 +32,13 @@ Claude Agent SDKを使う案件では、まず対象言語を判定し、対応�
 2. 必要なページだけを取得する。ページ本文は `output/pages/agent-sdk/<slug>.md` に24時間キャッシュされる。
 
    ```text
-   python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py download --slug agent-sdk/python --slug agent-sdk/quickstart
+   uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py download --slug agent-sdk/python --slug agent-sdk/quickstart
    ```
 
 3. 取得済みページから必要な項目だけを検索する。正規表現が不要なら `--fixed-strings` を使う。
 
    ```text
-   python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py grep "permission_mode|allowed_tools" --ignore-case
+   uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py grep "permission_mode|allowed_tools" --ignore-case
    ```
 
    検索結果には該当ページの Source URL と前後の行が表示される。詳細が必要な場合だけ、そのページファイルを Read する。

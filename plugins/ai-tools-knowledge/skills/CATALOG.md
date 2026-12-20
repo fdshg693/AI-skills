@@ -843,16 +843,16 @@ meta:
 ---
 name: kilo-code-docs
 description: Use when answering questions about Kilo Code (kilo.ai) — the open-source AI coding agent available as a VS Code/JetBrains extension and a CLI/TUI, including its modes (Orchestrator/Code/Architect/Debug/Ask), AI providers (BYOK), MCP integration, settings, KiloClaw (cloud agent gateway), pricing/credits, and troubleshooting. Grounds answers in the latest official docs (kilo.ai/docs) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
-  requires_repo_tools: none
-  requires_env: none
+  requires_repo_tools: aim
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: no description
   version: 1.0.1
@@ -936,9 +936,9 @@ description: Use when answering questions about GitHub Copilot's presence inside
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
-  dependencies: none
-  requires_install: none
+  requires_env: OPENROUTER_API_KEY
+  dependencies: pyyaml
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
   requires_skills: vscode-docs,github-copilot-docs,aim-cli
   status: stable

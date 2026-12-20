@@ -8,7 +8,7 @@
 2. 必要な slug だけを取得する。複数指定時は `--slug` を繰り返す。
 
 ```text
-python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py download \
+uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py download \
   --slug agent-sdk/python \
   --slug agent-sdk/quickstart \
   --slug agent-sdk/permissions
@@ -17,7 +17,7 @@ python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py download \
 3. 取得済みページだけをキーワード検索する。ヒットにはページの Source URL が付く。
 
 ```text
-python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py grep "permission|allowed_tools|canUseTool" --ignore-case
+uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py grep "permission|allowed_tools|canUseTool" --ignore-case
 ```
 
 `grep` が「No matches」を返した場合は、対象ページを先に `download` する。`--all` は通常使わず、必要な slug を選ぶ。

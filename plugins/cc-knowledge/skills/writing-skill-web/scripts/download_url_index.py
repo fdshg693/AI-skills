@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+# ]
+# ///
 """Download and normalize an XML sitemap or ``llms.txt`` URL index.
 
 This is a copy-and-adapt template.  It keeps the complete normalized URL list

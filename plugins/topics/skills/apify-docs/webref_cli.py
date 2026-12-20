@@ -1,18 +1,30 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
 """Unified Typer entry point for this skill's bundled web-reference script(s).
+
+Dependencies are declared in the PEP 723 block above. Run `uv run webref_cli.py`.
+`uv run python webref_cli.py` does not read that block. fetch-page summarizes
+only with --summarize. generate-excerpt always calls aim. Both pass --model
+only when the caller names one.
 
 Adapted from writing-skill-web's scripts/webref_cli.py template.
 extract-section / grep-sections / inspect-markers are not wired:
 docs.apify.com/llms-full.txt (~45MB) has no `# Title` / `Source: URL` page
 markers and is not downloaded. Body retrieval is fetch-page (URL + .md).
 
-    python webref_cli.py download
-    python webref_cli.py download --force
-    python webref_cli.py fetch-page platform/actors
-    python webref_cli.py fetch-page https://apify.com/agents.md
-    python webref_cli.py search-store "google maps"
-    python webref_cli.py check-urls --url https://docs.apify.com/llms.txt --only-broken
-    python webref_cli.py generate-excerpt --force
-    python webref_cli.py check-excerpt
+    uv run webref_cli.py download
+    uv run webref_cli.py download --force
+    uv run webref_cli.py fetch-page platform/actors
+    uv run webref_cli.py fetch-page https://apify.com/agents.md
+    uv run webref_cli.py search-store "google maps"
+    uv run webref_cli.py check-urls --url https://docs.apify.com/llms.txt --only-broken
+    uv run webref_cli.py generate-excerpt --force
+    uv run webref_cli.py check-excerpt
 """
 
 from __future__ import annotations
@@ -65,7 +77,7 @@ def _root() -> None:
     subcommand name entirely, e.g. `download --force` would parse `download`
     itself as a stray positional arg) whenever exactly one @app.command() is
     registered and no callback exists. Registering this callback forces Typer
-    to always build a Group, so `python webref_cli.py download ...` keeps
+    to always build a Group, so `uv run webref_cli.py download ...` keeps
     working regardless of how many subcommands are wired up.
     """
 
