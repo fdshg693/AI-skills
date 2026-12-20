@@ -37,7 +37,7 @@ def search(query: str, limit: int) -> dict:
         response.raise_for_status()
     except requests.RequestException as exc:
         print(f"ERROR: Store search failed: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
     return response.json().get("data", {})
 
 

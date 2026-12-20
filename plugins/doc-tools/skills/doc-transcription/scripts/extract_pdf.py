@@ -30,9 +30,7 @@ def extract_pdf(path: Path) -> list[str]:
             decrypted = reader.decrypt("")
             if decrypted == PasswordType.NOT_DECRYPTED:
                 raise PasswordProtectedPdfError
-        pages: list[str] = []
-        for page in reader.pages:
-            pages.append((page.extract_text() or "").strip())
+        pages: list[str] = [(page.extract_text() or "").strip() for page in reader.pages]
         return pages
     except PdfExtractError:
         raise

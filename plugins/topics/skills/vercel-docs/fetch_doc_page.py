@@ -104,7 +104,7 @@ def fetch(url: str) -> str:
         response.raise_for_status()
     except requests.RequestException as exc:
         print(f"ERROR: failed to fetch {url}: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
     return response.text
 
 
@@ -129,7 +129,7 @@ def summarize_via_aim(model: str, title: str, source: str, body: str) -> str:
             encoding="utf-8",
         )
     except FileNotFoundError:
-        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)")
+        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)") from None
     if result.returncode != 0:
         raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
     return result.stdout.strip()

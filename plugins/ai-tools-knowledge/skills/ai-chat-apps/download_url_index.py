@@ -67,12 +67,7 @@ def canonicalize_url(raw_url: str, base_url: str | None = None) -> str:
         raise IndexError_(f"invalid port in URL: {raw_url}") from exc
     hostname = parsed.hostname.lower().rstrip(".")
     host_for_netloc = f"[{hostname}]" if ":" in hostname else hostname
-    if port == 443:
-        netloc = host_for_netloc
-    elif port is None:
-        netloc = host_for_netloc
-    else:
-        netloc = f"{host_for_netloc}:{port}"
+    netloc = host_for_netloc if port == 443 or port is None else f"{host_for_netloc}:{port}"
     path = parsed.path or "/"
     return urlunsplit(("https", netloc, path, parsed.query, ""))
 
@@ -268,8 +263,7 @@ def download_entries(
         seen_documents.add(document_url)
         final_url, body = _fetch_document(document_url, hosts)
         parsed_entries, children = parse_index(body, final_url)
-        for child in children:
-            pending.append((validate_url(child, hosts), depth + 1))
+        pending.extend((validate_url(child, hosts), depth + 1) for child in children)
         for entry in parsed_entries:
             url = validate_url(entry.url, hosts, include_prefixes)
             if url in seen_urls:
