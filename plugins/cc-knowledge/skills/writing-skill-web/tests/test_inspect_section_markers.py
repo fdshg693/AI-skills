@@ -58,6 +58,6 @@ def test_main_raises_for_missing_file(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", ["inspect_section_markers.py", str(tmp_path / "missing.txt")])
     try:
         ism.main()
-        assert False, "expected SystemExit"
+        raise AssertionError("expected SystemExit")
     except SystemExit as exc:
         assert "File not found" in str(exc)

@@ -124,9 +124,11 @@ class LibraryStorageTests(unittest.TestCase):
 
     def test_migration_rolls_back_then_serializes_concurrent_initializers(self):
         create_legacy_database(self.store.path)
-        with patch("storage.LIBRARY_MIGRATION", (*LIBRARY_MIGRATION, "INVALID SQL")):
-            with self.assertRaises(sqlite3.OperationalError):
-                self.store.initialize()
+        with (
+            patch("storage.LIBRARY_MIGRATION", (*LIBRARY_MIGRATION, "INVALID SQL")),
+            self.assertRaises(sqlite3.OperationalError),
+        ):
+            self.store.initialize()
         with self.store.transaction() as db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 0)
             columns = db.execute("PRAGMA table_info(answers)")
@@ -224,11 +226,10 @@ class LibraryStorageTests(unittest.TestCase):
             self.store.search_materials(last_answered_since=datetime.fromisoformat(t2)), [result]
         )
 
-        with patch("storage.now_utc", return_value=t4):
-            with ThreadPoolExecutor(max_workers=3) as pool:
-                sessions = list(
-                    pool.map(lambda _: self.store.start_attempt(material_id, resume=True), range(3))
-                )
+        with patch("storage.now_utc", return_value=t4), ThreadPoolExecutor(max_workers=3) as pool:
+            sessions = list(
+                pool.map(lambda _: self.store.start_attempt(material_id, resume=True), range(3))
+            )
         newer = sessions[0]
         self.assertEqual(sessions, [newer] * 3)
         self.assertNotEqual(newer, original)

@@ -100,7 +100,9 @@ def main() -> None:
 
     print()
     pair_gaps = [
-        b - a for (a, _), (b, _) in zip(h1_hits, source_hits) if 0 < b - a <= MAX_PAIR_GAP_LINES
+        b - a
+        for (a, _), (b, _) in zip(h1_hits, source_hits, strict=False)
+        if 0 < b - a <= MAX_PAIR_GAP_LINES
     ]
     consistent = bool(h1_hits) and len(pair_gaps) == len(h1_hits) == len(source_hits)
 

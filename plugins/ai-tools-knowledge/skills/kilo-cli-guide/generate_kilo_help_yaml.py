@@ -107,9 +107,9 @@ def yaml_scalar(value: Any) -> str:
 
 
 def write_yaml(path: Path, data: dict[str, Any]) -> None:
-    lines: list[str] = []
-    for key in ("version", "fetched_at", "source"):
-        lines.append(f"{key}: {yaml_scalar(data[key])}")
+    lines: list[str] = [
+        f"{key}: {yaml_scalar(data[key])}" for key in ("version", "fetched_at", "source")
+    ]
     for section in ("commands", "positionals", "options"):
         lines.append(f"{section}:")
         for entry in data[section]:

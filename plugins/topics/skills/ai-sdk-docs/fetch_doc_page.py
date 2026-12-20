@@ -114,7 +114,7 @@ def fetch(url: str) -> str:
         response.raise_for_status()
     except requests.RequestException as exc:
         print(f"ERROR: failed to fetch {url}: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
     return response.text
 
 

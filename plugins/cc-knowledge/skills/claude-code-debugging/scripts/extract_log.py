@@ -121,66 +121,95 @@ def apply_last(entries, last):
     return entries[-last:] if last else entries
 
 
+def keyword_regex(args):
+    return (
+        re.compile(args.keyword, re.IGNORECASE if args.ignore_case else 0) if args.keyword else None
+    )
+
+
+def time_bounds(args):
+    since = parse_iso(args.since) if args.since else None
+    until = parse_iso(args.until) if args.until else None
+    return since, until
+
+
+def in_time_range(ts, since, until):
+    if since or until:
+        if not ts:
+            return False
+        dt = parse_iso(ts)
+        if since and dt < since:
+            return False
+        if until and dt > until:
+            return False
+    return True
+
+
+def read_lines(files):
+    for path in files:
+        for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if raw.strip():
+                yield path, lineno, raw
+
+
+def parse_json_line(path, lineno, raw):
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        print(f"warning: skipping unparseable line {path}:{lineno}", file=sys.stderr)
+        return None
+
+
+def finish(kind, args, files, entries, scanned):
+    entries = apply_last(entries, args.last)
+    out_path = Path(args.out) if args.out else default_out_path(kind, files)
+    write_entries(entries, kind, out_path, None if args.full else args.max_chars)
+    print(
+        f"Wrote {out_path} ({len(entries)} matching entries, {scanned} lines scanned across {len(files)} file(s))"
+    )
+
+
 def cmd_transcript(args):
     files = expand_files(args.files)
     types = name_list(args.type)
     tools = name_list(args.tool)
-    since = parse_iso(args.since) if args.since else None
-    until = parse_iso(args.until) if args.until else None
-    keyword_re = (
-        re.compile(args.keyword, re.IGNORECASE if args.ignore_case else 0) if args.keyword else None
-    )
+    since, until = time_bounds(args)
+    keyword_re = keyword_regex(args)
 
     entries = []
     scanned = 0
-    for path in files:
-        for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            if not raw.strip():
-                continue
-            scanned += 1
-            try:
-                obj = json.loads(raw)
-            except json.JSONDecodeError:
-                print(f"warning: skipping unparseable line {path}:{lineno}", file=sys.stderr)
-                continue
+    for path, lineno, raw in read_lines(files):
+        scanned += 1
+        obj = parse_json_line(path, lineno, raw)
+        if obj is None:
+            continue
 
-            if types and obj.get("type") not in types:
-                continue
+        if types and obj.get("type") not in types:
+            continue
 
-            tool_names = [
-                c.get("name")
-                for c in (obj.get("message", {}).get("content") or [])
-                if isinstance(c, dict) and c.get("type") == "tool_use"
-            ]
-            if tools and not (set(tool_names) & set(tools)):
-                continue
+        tool_names = [
+            c.get("name")
+            for c in (obj.get("message", {}).get("content") or [])
+            if isinstance(c, dict) and c.get("type") == "tool_use"
+        ]
+        if tools and not (set(tool_names) & set(tools)):
+            continue
 
-            ts = obj.get("timestamp")
-            if since or until:
-                if not ts:
-                    continue
-                dt = parse_iso(ts)
-                if since and dt < since:
-                    continue
-                if until and dt > until:
-                    continue
+        ts = obj.get("timestamp")
+        if not in_time_range(ts, since, until):
+            continue
 
-            if keyword_re and not keyword_re.search(raw):
-                continue
+        if keyword_re and not keyword_re.search(raw):
+            continue
 
-            extra = f" type={obj.get('type')}"
-            if tool_names:
-                extra += f" tools={','.join(tool_names)}"
-            if ts:
-                extra += f" timestamp={ts}"
-            entries.append((path, lineno, extra, obj))
+        extra = f" type={obj.get('type')}"
+        if tool_names:
+            extra += f" tools={','.join(tool_names)}"
+        if ts:
+            extra += f" timestamp={ts}"
+        entries.append((path, lineno, extra, obj))
 
-    entries = apply_last(entries, args.last)
-    out_path = Path(args.out) if args.out else default_out_path("transcript", files)
-    write_entries(entries, "transcript", out_path, None if args.full else args.max_chars)
-    print(
-        f"Wrote {out_path} ({len(entries)} matching entries, {scanned} lines scanned across {len(files)} file(s))"
-    )
+    finish("transcript", args, files, entries, scanned)
 
 
 def cmd_hook(args):
@@ -192,82 +221,53 @@ def cmd_hook(args):
     files = expand_files(args.files)
     tools = name_list(args.tool)
     events = name_list(args.event)
-    keyword_re = (
-        re.compile(args.keyword, re.IGNORECASE if args.ignore_case else 0) if args.keyword else None
-    )
+    keyword_re = keyword_regex(args)
 
     entries = []
     scanned = 0
-    for path in files:
-        for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            if not raw.strip():
-                continue
-            scanned += 1
-            try:
-                obj = json.loads(raw)
-            except json.JSONDecodeError:
-                print(f"warning: skipping unparseable line {path}:{lineno}", file=sys.stderr)
-                continue
+    for path, lineno, raw in read_lines(files):
+        scanned += 1
+        obj = parse_json_line(path, lineno, raw)
+        if obj is None:
+            continue
 
-            if tools and obj.get("tool_name") not in tools:
-                continue
-            if events and obj.get("hook_event_name") not in events:
-                continue
-            if keyword_re and not keyword_re.search(raw):
-                continue
+        if tools and obj.get("tool_name") not in tools:
+            continue
+        if events and obj.get("hook_event_name") not in events:
+            continue
+        if keyword_re and not keyword_re.search(raw):
+            continue
 
-            extra = f" event={obj.get('hook_event_name')} tool={obj.get('tool_name')}"
-            entries.append((path, lineno, extra, obj))
+        extra = f" event={obj.get('hook_event_name')} tool={obj.get('tool_name')}"
+        entries.append((path, lineno, extra, obj))
 
-    entries = apply_last(entries, args.last)
-    out_path = Path(args.out) if args.out else default_out_path("hook", files)
-    write_entries(entries, "hook", out_path, None if args.full else args.max_chars)
-    print(
-        f"Wrote {out_path} ({len(entries)} matching entries, {scanned} lines scanned across {len(files)} file(s))"
-    )
+    finish("hook", args, files, entries, scanned)
 
 
 def cmd_debug(args):
     files = expand_files(args.files)
-    since = parse_iso(args.since) if args.since else None
-    until = parse_iso(args.until) if args.until else None
-    keyword_re = (
-        re.compile(args.keyword, re.IGNORECASE if args.ignore_case else 0) if args.keyword else None
-    )
+    since, until = time_bounds(args)
+    keyword_re = keyword_regex(args)
 
     entries = []
     scanned = 0
-    for path in files:
-        for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            if not raw.strip():
-                continue
-            scanned += 1
-            m = DEBUG_LINE_RE.match(raw)
-            ts, level = (m.group("ts"), m.group("level")) if m else (None, None)
+    for path, lineno, raw in read_lines(files):
+        scanned += 1
+        m = DEBUG_LINE_RE.match(raw)
+        ts, level = (m.group("ts"), m.group("level")) if m else (None, None)
 
-            if since or until:
-                if not ts:
-                    continue
-                dt = parse_iso(ts)
-                if since and dt < since:
-                    continue
-                if until and dt > until:
-                    continue
+        if not in_time_range(ts, since, until):
+            continue
 
-            if keyword_re and not keyword_re.search(raw):
-                continue
+        if keyword_re and not keyword_re.search(raw):
+            continue
 
-            extra = f" timestamp={ts}" if ts else ""
-            if level:
-                extra += f" level={level}"
-            entries.append((path, lineno, extra, raw))
+        extra = f" timestamp={ts}" if ts else ""
+        if level:
+            extra += f" level={level}"
+        entries.append((path, lineno, extra, raw))
 
-    entries = apply_last(entries, args.last)
-    out_path = Path(args.out) if args.out else default_out_path("debug", files)
-    write_entries(entries, "debug", out_path, None if args.full else args.max_chars)
-    print(
-        f"Wrote {out_path} ({len(entries)} matching entries, {scanned} lines scanned across {len(files)} file(s))"
-    )
+    finish("debug", args, files, entries, scanned)
 
 
 def add_common_args(p):

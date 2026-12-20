@@ -13,24 +13,8 @@
     uv run uncommitted_report.py [--repo REPO] [--output-dir DIR]
 
 出力:
-    - ファイル: temp/review/<timestamp>_uncommitted/ 配下に、
-      ファイルパスのアルファベット順に並べた差分を、1ファイルあたり
-      MAX_LINES_PER_CHUNK行を目安に分割した diff_XXXX.diff を生成する
-      （1つの変更ファイルの差分が複数のdiff_XXXX.diffにまたがることはない）。
-    - 分割ファイルが複数生成された場合は、各ファイルにどのパス〜どのパスの
-      差分が含まれるかをまとめた INDEX.md を生成し、標準出力には
-      その INDEX.md のパスのみを出力する（エージェントはまずINDEXを読み、
-      必要な diff_XXXX.diff だけを個別に読む想定）。
-    - 分割が1ファイルのみで済んだ場合は、INDEX.md は生成せず、
-      従来どおり差分本文を標準出力にそのまま出力する。
-
-依存関係:
-    同梱の diff_common.py（チャンク分割・.diffignoreフィルタ等の共通処理）に依存する。
-    本スクリプトと同階層の .diffignore ファイル（.gitignore と同じ書式の
-    パターンを記載）に、パスがマッチした差分ファイルをレビュー対象から除外する。
-    このマッチングには `pathspec` パッケージ（PyPI）を使用する。`uv run` で実行すれば
-    PEP 723 のメタデータから自動で入る（uv を使わない場合は `pip install pathspec`）。
-    .diffignore が存在しない場合は何も除外せず、従来どおり全差分を対象とする。
+    - ファイル: temp/review/<timestamp>_uncommitted/ 配下。
+    - 分割と依存関係は --help の末尾（diff_common.py の REPORT_HELP）。
 """
 
 import argparse
@@ -39,6 +23,7 @@ import time
 from pathlib import Path
 
 from diff_common import (
+    REPORT_HELP,
     build_block_meta,
     build_chunks,
     build_index_md,
@@ -155,7 +140,8 @@ def build_entry_meta(repo_root, status, old_path, new_path, untracked):
 
 def main():
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description=f"{__doc__}\n{REPORT_HELP}",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--repo", default=".", help="対象リポジトリのパス。省略時はカレントディレクトリ"

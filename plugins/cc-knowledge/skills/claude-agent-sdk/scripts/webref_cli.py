@@ -218,7 +218,7 @@ def command_grep(args: argparse.Namespace) -> int:
     try:
         pattern = re.compile(pattern_text, flags)
     except re.error as exc:
-        raise SystemExit(f"invalid regex: {exc} (use --fixed-strings for literals)")
+        raise SystemExit(f"invalid regex: {exc} (use --fixed-strings for literals)") from exc
 
     files = iter_page_files(args.slug)
     matches = 0

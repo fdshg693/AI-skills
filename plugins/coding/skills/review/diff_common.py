@@ -19,6 +19,26 @@ MAX_LINES_PER_CHUNK = 300
 HUGE_BLOCK_LINES = 2000
 DIFFIGNORE_FILENAME = ".diffignore"
 
+REPORT_HELP = """出力ファイルの分割:
+    - ファイルパスのアルファベット順に並べた差分を、1ファイルあたり
+      MAX_LINES_PER_CHUNK行を目安に分割した diff_XXXX.diff を生成する
+      （1つの変更ファイルの差分が複数のdiff_XXXX.diffにまたがることはない）。
+    - 分割ファイルが複数生成された場合は、各ファイルにどのパス〜どのパスの
+      差分が含まれるかをまとめた INDEX.md を生成し、標準出力には
+      その INDEX.md のパスのみを出力する（エージェントはまずINDEXを読み、
+      必要な diff_XXXX.diff だけを個別に読む想定）。
+    - 分割が1ファイルのみで済んだ場合は、INDEX.md は生成せず、
+      従来どおり差分本文を標準出力にそのまま出力する。
+
+依存関係:
+    - 同梱の diff_common.py（チャンク分割・.diffignoreフィルタ等の共通処理）に依存する。
+    - 本スクリプトと同階層の .diffignore ファイル（.gitignore と同じ書式の
+      パターンを記載）に、パスがマッチした差分ファイルをレビュー対象から除外する。
+      このマッチングには `pathspec` パッケージ（PyPI）を使用する。`uv run` で実行すれば
+      PEP 723 のメタデータから自動で入る（uv を使わない場合は `pip install pathspec`）。
+      .diffignore が存在しない場合は何も除外せず、従来どおり全差分を対象とする。
+"""
+
 
 def run_git(repo_root, args, check=True):
     result = subprocess.run(
@@ -197,7 +217,7 @@ def build_index_md(
         "|---|---|---|---|---|\n",
     ]
 
-    for i, (chunk, chunk_path) in enumerate(zip(chunks, chunk_paths), start=1):
+    for i, (chunk, chunk_path) in enumerate(zip(chunks, chunk_paths, strict=False), start=1):
         first_path = chunk[0]["display_path"]
         last_path = chunk[-1]["display_path"]
         path_range = first_path if first_path == last_path else f"{first_path} ～ {last_path}"
@@ -209,7 +229,7 @@ def build_index_md(
 
     lines.append("\n## ファイル別詳細\n\n")
 
-    for i, (chunk, chunk_path) in enumerate(zip(chunks, chunk_paths), start=1):
+    for chunk, chunk_path in zip(chunks, chunk_paths, strict=False):
         first_path = chunk[0]["display_path"]
         last_path = chunk[-1]["display_path"]
         path_range = first_path if first_path == last_path else f"{first_path} ～ {last_path}"
@@ -273,10 +293,7 @@ def describe_submodule_change(repo_root, path, old_sha, new_sha, max_commits=50)
         lines.append("(新しい commit が手元のサブモジュールに無い。fetch していない可能性がある)\n")
         return "".join(lines), f"`{path}`: {new_sha[:7]}（手元に無く確認不可）"
 
-    if set(old_sha) == zero:
-        log_range = [new_sha]
-    else:
-        log_range = [f"{old_sha}..{new_sha}"]
+    log_range = [new_sha] if set(old_sha) == zero else [f"{old_sha}..{new_sha}"]
     log = sub_git("log", "--oneline", f"--max-count={max_commits}", *log_range).stdout
     commits = [c for c in log.splitlines() if c.strip()]
     lines.append(f"\n## サブモジュール内のコミット（最大{max_commits}件）\n")

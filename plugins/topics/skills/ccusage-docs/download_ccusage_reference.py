@@ -66,7 +66,7 @@ def fetch(url: str) -> str:
         response.raise_for_status()
     except requests.RequestException as exc:
         print(f"ERROR: failed to fetch {url}: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
     # llms.txt dumps are UTF-8. requests may guess ISO-8859-1 when the
     # server omits charset, which mojibakes quotes and emoji.
     response.encoding = "utf-8"
