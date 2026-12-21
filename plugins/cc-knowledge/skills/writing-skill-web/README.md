@@ -30,7 +30,7 @@
 writing-skill        … name/description/本文構造などスキル一般の作法（必須の前提）
   └─ writing-skill-web … WEB固有の判断（静的/動的パターンの選択、テンプレート提供）
        ├─ tav-cli / web-lookup … 動的検索/取得の実装（クライアントを重複実装しない）
-       └─ aim CLI          … 索引が大きい場合のAI生成抜粋(excerpt)でのAIモデル単発呼び出し
+       └─ aim CLI          … 抜粋生成のとき、および extract に --summarize を付けたときだけ。ページ取得は aim 不要
 ```
 
 ## ファイル名の経緯
@@ -66,7 +66,7 @@ writing-skill-web/
     └── fixtures/                 # llms.txt/llms-full.txt/sitemapサンプル等
 ```
 
-`webref_cli.py`を追加した設計意図: 従来は`scripts/`配下のテンプレートを新しいスキルにコピーしたあと、SKILL.md本文で各スクリプトを`python download_xxx.py`のように個別のファイル名で都度呼び分けていた。`webref_cli.py`はTyperで実装した薄いディスパッチャで、コピーした各スクリプトをサブコマンドにまとめ、引数はそのスクリプト自身のargparseへそのまま転送する。既存のサブコマンドに加え、URLインデックス用の`download-index`/`select-urls`/`fetch-pages`も登録できる。
+`webref_cli.py`を追加した設計意図: 従来は`scripts/`配下のテンプレートを新しいスキルにコピーしたあと、SKILL.md本文で各スクリプトを個別のファイル名で都度呼び分けていた。`webref_cli.py`はTyperで実装した薄いディスパッチャで、コピーした各スクリプトをサブコマンドにまとめ、引数はそのスクリプト自身のargparseへそのまま転送する。既存のサブコマンドに加え、URLインデックス用の`download-index`/`select-urls`/`fetch-pages`も登録できる。正規の起動は `uv run webref_cli.py`。各スクリプトの PEP 723 が依存を宣言する。この `pyproject.toml` はテスト用でコピーしない。aim を呼ぶのは抜粋生成と `--summarize` のときだけで、そのとき本文は OpenRouter に送られ料金が発生する。
 
 ## テスト
 

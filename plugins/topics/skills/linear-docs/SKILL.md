@@ -7,23 +7,32 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: experimental
   description: Linear documentation index snapshot (linear.app/llms.txt) plus per-page .md fetch, on-demand GraphQL schema and changelog fetch
-  version: 1.0.0
+  version: 1.0.1
 ---
 
-!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # Linear 最新ドキュメント参照
 
 Linear（linear.app のイシュートラッカー・プロダクト計画ツール）の使い方と、開発者向け API（GraphQL API・TypeScript SDK・Webhooks・OAuth・エージェント開発・MCP サーバー）に関する質問に、学習データの記憶ではなく `linear.app` の最新ドキュメントを根拠に回答する。
 
 このスキルはドキュメント参照用。Linear のイシューを実際に作成・更新するのは対象外（Linear 公式の MCP サーバー等の役割）。
+
+## 依存・起動・外部送信
+
+ページ取得は aim も `OPENROUTER_API_KEY` も無しで全文まで成功する。`fetch-page --summarize` のときだけ、閾値を超えた本文を aim 経由で OpenRouter に送る。料金が発生する。既定は全文のみ。`--no-summarize` は既定と同じ。
+
+- 入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する
+- `--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる
+- 全文が鮮度期限内でも、`--summarize` で要約ファイルが無ければ要約だけやり直す。期限内の全文は再取得しない
+- `requires_install` の `uv tool install --editable tools/llm/aim` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
 
 ## 索引と本文の取り方
 
@@ -47,7 +56,7 @@ Linear（linear.app のイシュートラッカー・プロダクト計画ツー
    ```
 
    - 引数は llms.txt のリンク URL（`.md` 付きのまま可）、または `docs/<slug>` / `developers/<slug>` のパス
-   - `output/temp/<slug>.txt` に全文が書き出され、6000文字を超えるページは `aim` で要約した `output/temp/<slug>.summary.md` も作られる（要約に失敗しても全文へフォールバックし、全文パスは必ず印字される）
+   - `output/temp/<slug>.txt` に全文が書き出される。`--summarize` を付け、本文が 6000 文字を超えるときだけ `aim` で要約した `output/temp/<slug>.summary.md` も作られる（要約に失敗しても全文へフォールバックし、全文パスは必ず印字される）
    - 要約がある場合は要約を先に読み、手順・設定項目・GraphQL のクエリ例が要る箇所だけ全文を Read/Grep する
    - 各ページ先頭の共通行「> For agents: connect to the Linear MCP server ...」は取得時に除去される。全ページ共通の案内であり、そのページの内容として扱わない
 

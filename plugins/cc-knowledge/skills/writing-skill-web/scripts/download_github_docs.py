@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Copy-and-adapt template: mirror Markdown docs from a GitHub repository via `gh api`.
 
 Use this when a product's docs live as Markdown in a GitHub repo (e.g.
@@ -29,10 +33,10 @@ Skips the whole snapshot when output/_meta.json is within FRESHNESS unless
 public reads work without auth).
 
 Usage (via webref_cli.py):
-    python webref_cli.py download-github
-    python webref_cli.py download-github --force
-    python webref_cli.py download-github --repo owner/name --docs-root docs --ref main
-    python webref_cli.py download-github --toc summary.md
+    uv run webref_cli.py download-github
+    uv run webref_cli.py download-github --force
+    uv run webref_cli.py download-github --repo owner/name --docs-root docs --ref main
+    uv run webref_cli.py download-github --toc summary.md
 """
 
 from __future__ import annotations

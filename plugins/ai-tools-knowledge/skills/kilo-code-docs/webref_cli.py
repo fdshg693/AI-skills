@@ -1,13 +1,24 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
 """Unified Typer entry point for this skill's bundled scripts.
 
-    python webref_cli.py download --force
-    python webref_cli.py extract-section ai-providers/alibaba
+Dependencies are declared in the PEP 723 block above. Run `uv run webref_cli.py`.
+`uv run python webref_cli.py` does not read that block. extract-section summarizes
+only with --summarize, and passes --model only when the caller names one.
+
+    uv run webref_cli.py download --force
+    uv run webref_cli.py extract-section ai-providers/alibaba
 
 Each subcommand forwards its arguments VERBATIM to that script's own
 argparse-based main() -- the per-script flags documented in each script's
 docstring/--help are unchanged. This file only replaces "which script do I
-run" with a single command palette. Run `python webref_cli.py --help` to
-list the subcommands wired up here, and `python webref_cli.py <subcommand>
+run" with a single command palette. Run `uv run webref_cli.py --help` to
+list the subcommands wired up here, and `uv run webref_cli.py <subcommand>
 --help` for that script's own arguments.
 """
 

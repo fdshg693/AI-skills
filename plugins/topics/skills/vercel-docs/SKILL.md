@@ -7,21 +7,30 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Vercel documentation snapshot (llms.txt / products.md / sitemap.md / taxonomy.json) plus per-page .md fetch from vercel.com
-  version: 1.0.1
+  version: 1.0.2
 ---
 
-!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # Vercel 最新ドキュメント参照
 
 Vercel（ホスティング、デプロイ、Functions、CDN、CLI、REST API、AI Gateway、Sandbox、Storage などの製品）に関する質問に、学習データの記憶ではなく `vercel.com/docs` の最新ドキュメントを根拠に回答する。
+
+## 依存・起動・外部送信
+
+ページ取得は aim も `OPENROUTER_API_KEY` も無しで全文まで成功する。`fetch-page --summarize` のときだけ、閾値を超えた本文を aim 経由で OpenRouter に送る。料金が発生する。既定は全文のみ。`--no-summarize` は既定と同じ。
+
+- 入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する
+- `--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる
+- 全文が鮮度期限内でも、`--summarize` で要約ファイルが無ければ要約だけやり直す。期限内の全文は再取得しない
+- `requires_install` の `uv tool install --editable tools/llm/aim` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
 
 ## 索引と本文の取り方
 
@@ -56,7 +65,7 @@ Vercel AI SDK（`ai` パッケージ、ai-sdk.dev）は別スキル `ai-sdk-docs
    ```
 
    - 引数は sitemap.md の `/docs/...` パス、full URL、または末尾 `.md` 付き URL（`.md` は省略可、`?from=` などのクエリは無視される）
-   - `output/temp/<slug>.txt` に全文が書き出され、6000文字を超えるページは `aim` で要約した `output/temp/<slug>.summary.md` も作られる（要約に失敗しても全文へフォールバックし、全文パスは必ず印字される）
+   - `output/temp/<slug>.txt` に全文が書き出される。`--summarize` を付け、本文が 6000 文字を超えるときだけ `aim` で要約した `output/temp/<slug>.summary.md` も作られる（要約に失敗しても全文へフォールバックし、全文パスは必ず印字される）
    - 要約がある場合は要約を先に読み、コード例・設定キー・既定値が要る箇所だけ全文を Read/Grep する
 
 4. **回答する**
@@ -77,4 +86,4 @@ Vercel AI SDK（`ai` パッケージ、ai-sdk.dev）は別スキル `ai-sdk-docs
 - ダウンロードは24時間以内ならスキップされる（`--force` で再取得: `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force`）
 - `output/temp/` は都度上書きされる作業置き場（gitignore 済み）。`output/llms-full.txt` も gitignore
 - 索引が古い/欠けている疑いがあるときだけ、`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --include-full` でダンプを取得し、`head_limit` 付きで Grep して見つけたパスを `fetch-page` で取り直す。ダンプの行を本文代わりにしない
-- 対象は `vercel.com/docs` と REST API リファレンス。Knowledge Base / Blog / Changelog / Academy は別索引（`/kb/sitemap.md` 等）。必要な場合だけ `fetch-page kb/sitemap --no-summarize` のように取得する（索引は要約すると一覧性が失われるため `--no-summarize` を付ける）
+- 対象は `vercel.com/docs` と REST API リファレンス。Knowledge Base / Blog / Changelog / Academy は別索引（`/kb/sitemap.md` 等）。必要な場合だけ `fetch-page kb/sitemap` で取得する（既定は全文のみ。索引に `--summarize` を付けると一覧性が落ちる）

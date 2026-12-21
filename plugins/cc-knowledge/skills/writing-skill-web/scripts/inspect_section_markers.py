@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Sample the first N heading/source marker lines in a llms-full.txt-style file.
 
 Many llms-full.txt-style docs dumps concatenate per-page sections as:
@@ -18,9 +22,9 @@ pattern also matching unrelated in-body headings, which would break a naive
 extraction regex).
 
 Usage:
-    python inspect_section_markers.py path/to/llms-full.txt
-    python inspect_section_markers.py path/to/llms-full.txt --limit 20
-    python inspect_section_markers.py path/to/llms-full.txt --h1-pattern "^## " --source-pattern "^URL:"
+    uv run inspect_section_markers.py path/to/llms-full.txt
+    uv run inspect_section_markers.py path/to/llms-full.txt --limit 20
+    uv run inspect_section_markers.py path/to/llms-full.txt --h1-pattern "^## " --source-pattern "^URL:"
 """
 
 from __future__ import annotations

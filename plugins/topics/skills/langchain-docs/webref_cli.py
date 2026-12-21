@@ -1,12 +1,22 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+#     "typer",
+# ]
+# ///
 """Unified Typer entry point for this skill's bundled web-reference script(s).
+
+Dependencies are declared in the PEP 723 block above. Run `uv run webref_cli.py`.
+`uv run python webref_cli.py` does not read that block.
 
 Adapted from writing-skill-web's scripts/webref_cli.py template. This skill
 only bundles a download script (see SKILL.md's "no llms-full.txt-style full
 text dump" note for why the excerpt/section-extraction templates were not
 copied here), so SUBCOMMANDS below has a single row.
 
-    python webref_cli.py download
-    python webref_cli.py download --force
+    uv run webref_cli.py download
+    uv run webref_cli.py download --force
 """
 
 from __future__ import annotations
@@ -39,7 +49,7 @@ def _root() -> None:
     subcommand name entirely, e.g. `download --force` would parse `download`
     itself as a stray positional arg) whenever exactly one @app.command() is
     registered and no callback exists. Registering this callback forces Typer
-    to always build a Group, so `python webref_cli.py download ...` keeps
+    to always build a Group, so `uv run webref_cli.py download ...` keeps
     working even while this skill only bundles one subcommand.
     """
 

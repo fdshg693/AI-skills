@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Copy-and-adapt template: extract one page's section from a llms-full.txt-
 style dump that follows the repeating pattern:
 
@@ -18,13 +22,19 @@ DEFAULT_BASE_URL (or pass --input/--base-url instead of editing defaults).
 
 The full extracted section is ALWAYS written to output/temp/<slug>.txt and
 its path is always printed, so the full text stays available even when a
-summary is produced. When the extracted body is larger than
---summarize-threshold characters (default DEFAULT_SUMMARIZE_THRESHOLD_CHARS),
-the body is additionally summarized via the `aim` CLI (see the aim-cli
-skill) and written to output/temp/<slug>.summary.md. This keeps a single
-huge page from blowing up the context window while still leaving the full
-text one path away for verification. Pass --no-summarize to always get the
-full text only.
+summary is produced. Summarization is off unless --summarize is passed.
+With --summarize, a body longer than --summarize-threshold characters
+(default DEFAULT_SUMMARIZE_THRESHOLD_CHARS) is also summarized via the
+`aim` CLI (see the aim-cli skill) and written to output/temp/<slug>.summary.md.
+That call sends the page text to OpenRouter and can incur a charge.
+--no-summarize forces full text only, which is the same as the default.
+
+Pass --model only when the caller names a nickname. Omit it to leave the
+choice to aim's own default (this machine's models.json). Do not hardcode a
+nickname in a copy of this file.
+
+Run with `uv run extract_doc_section.py` (or via `uv run webref_cli.py`).
+`uv run python extract_doc_section.py` does not read this file's PEP 723 block.
 
 Real examples that follow this exact pattern, for reference:
 - skills/plugins/cc-knowledge/skills/claude-code-docs/extract_doc_section.py (code.claude.com)
@@ -34,11 +44,11 @@ Real examples that follow this exact pattern, for reference:
   and name output files by the *full* path, not just the last segment.
 
 Usage:
-    python extract_doc_section.py https://example.com/docs/some-page
-    python extract_doc_section.py some-page other/nested-page
-    python extract_doc_section.py --input output/llms-full.txt --base-url https://example.com/docs/ some-page
-    python extract_doc_section.py some-page --summarize-threshold 4000 --model ds-flash
-    python extract_doc_section.py some-page --no-summarize
+    uv run extract_doc_section.py https://example.com/docs/some-page
+    uv run extract_doc_section.py some-page other/nested-page
+    uv run extract_doc_section.py --input output/llms-full.txt --base-url https://example.com/docs/ some-page
+    uv run extract_doc_section.py some-page --summarize --summarize-threshold 4000 --model ds-flash
+    uv run extract_doc_section.py some-page --no-summarize
 """
 
 from __future__ import annotations
@@ -56,12 +66,12 @@ DEFAULT_BASE_URL = "https://example.com/docs/"
 
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "output" / "temp"
 
-# Bodies longer than this (in characters) get summarized via `aim` instead of
-# only being written out in full. Chosen to comfortably fit a single-page
-# body in a model's context alongside the summarization prompt; adjust per
-# skill if the target site's pages run unusually large or small.
+# With --summarize, bodies longer than this (in characters) are summarized
+# via `aim` in addition to the full-text file. Chosen to comfortably fit a
+# single-page body in a model's context alongside the summarization prompt;
+# adjust per skill if the target site's pages run unusually large or small.
+# Summarization stays off unless --summarize is passed.
 DEFAULT_SUMMARIZE_THRESHOLD_CHARS = 6000
-DEFAULT_SUMMARIZE_MODEL = "minimax-m3"  # see aim-cli skill for model choices
 
 SECTION_RE = re.compile(
     r"^# (?P<title>[^\n]+)\nSource: (?P<source>\S+)\n\n(?P<body>.*?)(?=\n# [^\n]+\nSource: \S+\n|\Z)",
@@ -75,6 +85,33 @@ SUMMARIZE_PROMPT_TEMPLATE = (
     "language and repetition. Do not invent information that isn't in the "
     "source.\n\n# {title}\nSource: {source}\n\n{body}"
 )
+
+
+def aim_argv(model: str | None) -> list[str]:
+    """Build the aim command. ``--model`` is included only when the caller set one."""
+    argv = ["aim"]
+    if model:
+        argv.extend(["--model", model])
+    return argv
+
+
+def aim_invocation_label(model: str | None) -> str:
+    if model:
+        return f"aim --model {model}"
+    return "aim"
+
+
+def aim_failure_line(stderr: str) -> str:
+    """One next step. Do not paste aim's usage text into the warning."""
+    text = stderr or ""
+    if "OPENROUTER_API_KEY" in text:
+        return "OPENROUTER_API_KEY is missing or empty. Set it, then retry."
+    if "invalid choice" in text and "--model" in text:
+        return (
+            "aim rejected --model as an invalid choice. "
+            "Run `aim --list-models` and pass one of those nicknames."
+        )
+    return "aim failed. See the aim README, then retry."
 
 
 def parse_sections(text: str) -> dict[str, tuple[str, str, str]]:
@@ -106,20 +143,22 @@ def slug_from_url(url: str, base_url: str) -> str:
     return rel.strip("/").replace("/", "__")
 
 
-def summarize_via_aim(model: str, title: str, source: str, body: str) -> str:
+def summarize_via_aim(model: str | None, title: str, source: str, body: str) -> str:
     prompt = SUMMARIZE_PROMPT_TEMPLATE.format(title=title, source=source, body=body)
     try:
         result = subprocess.run(
-            ["aim", "--model", model],
+            aim_argv(model),
             input=prompt,
             capture_output=True,
             text=True,
             encoding="utf-8",
         )
     except FileNotFoundError:
-        raise RuntimeError("`aim` CLI not found on PATH (see the aim-cli skill)") from None
+        raise RuntimeError(
+            "aim is not on PATH. Install it from the aim README, then retry."
+        ) from None
     if result.returncode != 0:
-        raise RuntimeError(f"aim CLI failed (exit {result.returncode}): {result.stderr.strip()}")
+        raise RuntimeError(aim_failure_line(result.stderr))
     return result.stdout.strip()
 
 
@@ -153,15 +192,22 @@ def main() -> None:
         "--summarize-threshold",
         type=int,
         default=DEFAULT_SUMMARIZE_THRESHOLD_CHARS,
-        help="Summarize bodies longer than this many characters via aim CLI (default: %(default)s)",
+        help="With --summarize, summarize bodies longer than this many characters (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--summarize",
+        action="store_true",
+        help="Summarize bodies over --summarize-threshold via aim. Off by default.",
     )
     parser.add_argument(
         "--model",
-        default=DEFAULT_SUMMARIZE_MODEL,
-        help="aim CLI model to use for summarization (default: %(default)s)",
+        default=None,
+        help="Nickname passed to aim as --model. Omit to use aim's own default.",
     )
     parser.add_argument(
-        "--no-summarize", action="store_true", help="Always write full text only, never summarize"
+        "--no-summarize",
+        action="store_true",
+        help="Write full text only. Same as the default; kept for existing invocations.",
     )
     args = parser.parse_args()
 
@@ -170,6 +216,7 @@ def main() -> None:
 
     sections = parse_sections(args.input.read_text(encoding="utf-8"))
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    summarize = args.summarize and not args.no_summarize
 
     for raw in args.urls:
         url = resolve_url(raw, args.base_url)
@@ -187,20 +234,26 @@ def main() -> None:
         out_path = args.output_dir / f"{slug}.txt"
         out_path.write_text(f"# {title}\nSource: {source}\n\n{body}\n", encoding="utf-8")
 
-        if args.no_summarize or len(body) <= args.summarize_threshold:
+        if not summarize or len(body) <= args.summarize_threshold:
             print(f"Wrote {out_path}")
             continue
 
-        print(f"Wrote full text ({len(body)} chars) -> {out_path}")
+        # Flush before aim runs so this line is visible ahead of a stderr warning.
+        # stderr is unbuffered; stdout is not, when the two streams are merged.
+        print(f"Wrote full text ({len(body)} chars) -> {out_path}", flush=True)
         print(
-            f"Body exceeds --summarize-threshold ({args.summarize_threshold} chars); calling aim --model {args.model} to summarize ..."
+            "Body exceeds --summarize-threshold "
+            f"({args.summarize_threshold} chars); "
+            f"calling {aim_invocation_label(args.model)} to summarize ...",
+            flush=True,
         )
         try:
             summary = summarize_via_aim(args.model, title, source, body)
         except RuntimeError as exc:
             print(
-                f"WARNING: summarization failed ({exc}); use the full text above directly.",
+                f"WARNING: summarization failed ({exc}). Use the full text above.",
                 file=sys.stderr,
+                flush=True,
             )
             continue
 
@@ -214,7 +267,7 @@ def main() -> None:
                     f"original_length_chars: {len(body)}",
                     f"full_text: {out_path.name}",
                     f"summarized_at: {datetime.now(timezone.utc).isoformat()}",
-                    f"summarized_by: {Path(__file__).name} (aim --model {args.model})",
+                    f"summarized_by: {Path(__file__).name} ({aim_invocation_label(args.model)})",
                     "---",
                     "",
                     summary,

@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Select a bounded URL manifest from a normalized URL-index Markdown file."""
 
 from __future__ import annotations

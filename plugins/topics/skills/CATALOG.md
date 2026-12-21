@@ -9,14 +9,14 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Official AI SDK docs snapshot (llms.txt / sitemap.md) plus search-docs and per-page .md fetch from ai-sdk.dev
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - apify-docs
@@ -28,14 +28,14 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Apify docs snapshot (docs.apify.com / apify.com llms.txt + curated excerpt) with per-page .md fetch and public Store search
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - ccusage-docs
@@ -53,11 +53,11 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, PyYAML
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Official site (llms.txt) plus bundled `ccusage --help` YAML. Former ccusage-cli-docs lives under cli-help.md / output/cli/.
   version: 1.1.2
@@ -92,7 +92,7 @@ meta:
 ---
 name: deepseek-harness-docs
 description: Use when answering questions about DeepSeek Harness (`dsh`) - its Web UI, CLI profiles, Python SDK, model providers, permissions, sessions, plugins, Cordis APIs, tools, or architecture. Grounds answers in the current English-only official documentation at deepseek-harness.github.io instead of training-data memory, which may be stale.
-allowed-tools: Bash(uv run --with requests --with typer python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
 # The bundled downloader refreshes the English-only index at skill startup.
 meta:
   tag: []
@@ -104,26 +104,26 @@ meta:
   requires_skills: none
   status: stable
   description: Official English DeepSeek Harness documentation index
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - langchain-docs
 ---
 name: langchain-docs
 description: Use when answering questions about LangChain, LangGraph, LangSmith, or langchain-ai's Python/JavaScript SDKs and integration packages (chat models, agents, tools, retrieval/RAG, checkpointers, MCP adapters, etc.) — API signatures, parameters, return types, which package/class to use, or deprecated-vs-current patterns (e.g. LLMChain/AgentExecutor vs create_agent). Grounds answers in the latest official API reference (reference.langchain.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: none
+  dependencies: requests, typer
   requires_install: none
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - linear-docs
@@ -136,14 +136,14 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: experimental
   description: Linear documentation index snapshot (linear.app/llms.txt) plus per-page .md fetch, on-demand GraphQL schema and changelog fetch
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - litellm-docs
@@ -163,7 +163,7 @@ meta:
   requires_skills: none
   status: stable
   description: Current LiteLLM technical documentation indexed from the official sitemap
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - openrouter-docs
@@ -199,7 +199,7 @@ meta:
   requires_skills: none
   status: experimental
   description: Replit official documentation search and current page lookup
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - vercel-docs
@@ -212,12 +212,12 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Vercel documentation snapshot (llms.txt / products.md / sitemap.md / taxonomy.json) plus per-page .md fetch from vercel.com
-  version: 1.0.1
+  version: 1.0.2
 ---

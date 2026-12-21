@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Extract URLs from a file, or check explicitly given URLs, for reachability.
 
 Bundled here (rather than a shared module one level up) so
@@ -8,8 +12,8 @@ path outside the skill directory -- see web-patterns-reference.md section
 importable shared module.
 
 Usage:
-    python check_urls.py <path/to/file> [options]
-    python check_urls.py --url <url> [--url <url> ...] [options]
+    uv run check_urls.py <path/to/file> [options]
+    uv run check_urls.py --url <url> [--url <url> ...] [options]
 
 file と --url は併用でき、その場合は両方から集めたURL(重複除去)をまとめて
 1回のバッチでチェックする。候補パスが存在するかどうかを都度1件ずつ確認する

@@ -17,7 +17,7 @@
    - ページが分からずキーワードだけある場合は、全文ダンプを URL 付きで検索する:
 
      ```sh
-     python "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "検索パターン" --ignore-case
+     uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "検索パターン" --ignore-case
      ```
 
      ヒットは `== /guide/....md (Title) ==` の下に行番号つきで出る。そのパスを次の抽出に使う
@@ -25,12 +25,12 @@
 2. **該当ページの本文を抽出する**
 
    ```sh
-   python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section <URL または パス> [<URL または パス>...]
+   uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section <URL または パス> [<URL または パス>...]
    ```
 
-   - 例: `python "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section guide/daily-reports guide/cost-modes`
+   - 例: `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section guide/daily-reports guide/cost-modes`
    - パスは `llms.txt` のリンク（`/guide/daily-reports.md`）から先頭の `/` と末尾の `.md` を除いたもの。フルURL (`https://ccusage.com/guide/daily-reports`) でもよい
-   - `output/temp/<slug>.txt` に本文全文が書き出される（本文が `--summarize-threshold` 既定6000文字を超える場合は `aim` CLI で要約した `output/temp/<slug>.summary.md` も追加で生成される。要約時も全文ファイルへのパスは必ず案内される）
+   - `output/temp/<slug>.txt` に本文全文が書き出される。`--summarize` を付け、本文が `--summarize-threshold`（既定6000文字）を超えるときだけ `aim` CLI で要約した `output/temp/<slug>.summary.md` も追加で生成される。要約時も全文ファイルへのパスは必ず案内される。要約は本文を OpenRouter に送り、料金が発生する
    - 見つからない場合は `output/llms.txt` に載っていない可能性がある。その旨を伝えた上で WebFetch で `https://ccusage.com/` 配下を直接参照してもよい
 
 3. **回答する**
@@ -39,5 +39,5 @@
 
 ## 補足
 
-- スクリプトは `${CLAUDE_SKILL_DIR}/output/` を読み書きする。ダウンロードは24時間以内に取得済みならスキップされる（`--force` で強制再取得、`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force`）
+- スクリプトは `${CLAUDE_SKILL_DIR}/output/` を読み書きする。ダウンロードは24時間以内に取得済みならスキップされる（`--force` で強制再取得、`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force`）
 - `output/temp/` は `extract-section` の作業用一時ファイル置き場（都度上書きされる想定、gitignore済み）

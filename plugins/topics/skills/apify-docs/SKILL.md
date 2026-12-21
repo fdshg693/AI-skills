@@ -6,21 +6,30 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Apify docs snapshot (docs.apify.com / apify.com llms.txt + curated excerpt) with per-page .md fetch and public Store search
-  version: 1.0.1
+  version: 1.0.2
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # Apify 最新ドキュメント参照
 
 Apify（Actor・Apify Store・API・SDK・CLI・MCP サーバー）に関する質問に、学習データの記憶ではなく公式ドキュメントと Store の実データを根拠に回答する。
+
+## 依存・起動・外部送信
+
+ページ取得は aim も `OPENROUTER_API_KEY` も無しで全文まで成功する。`fetch-page --summarize` のときだけ、閾値を超えた本文を aim 経由で OpenRouter に送る。料金が発生する。既定は全文のみ。`generate-excerpt` は抜粋を作ることが仕事なので、実行すると索引を aim 経由で OpenRouter に送る。料金が発生する。
+
+- 入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する
+- `--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる
+- 全文が鮮度期限内でも、`--summarize` で要約ファイルが無ければ要約だけやり直す。期限内の全文は再取得しない
+- `requires_install` の `uv tool install --editable tools/llm/aim` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
 
 ## 索引ファイル
 
@@ -41,7 +50,7 @@ Apify（Actor・Apify Store・API・SDK・CLI・MCP サーバー）に関する�
    - 「〜をスクレイピングする Actor はあるか」なら Store を検索する（トークン不要）:
 
      ```sh
-     python "${CLAUDE_SKILL_DIR}/webref_cli.py" search-store "google maps" --limit 5
+     uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" search-store "google maps" --limit 5
      ```
 
      キーワードは目的（"leads"）ではなくサイト・製品名（"google maps", "instagram"）にする
@@ -49,8 +58,8 @@ Apify（Actor・Apify Store・API・SDK・CLI・MCP サーバー）に関する�
 2. **本文を取得する**
 
    ```sh
-   python "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-page actors/development/actor-definition/input-schema cli/docs/reference
-   python "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-page https://apify.com/agents.md https://apify.com/compass/crawler-google-places
+   uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-page actors/development/actor-definition/input-schema cli/docs/reference
+   uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-page https://apify.com/agents.md https://apify.com/compass/crawler-google-places
    ```
 
    - 引数は索引の URL（`.md` 付きのままでよい）、`docs.apify.com/` 以降のパス、または `apify.com` の URL。Store の Actor ページ（`apify.com/<user>/<actor>`）も README・入力・料金込みの Markdown で取れる。他ホストは拒否する
@@ -70,6 +79,6 @@ Apify（Actor・Apify Store・API・SDK・CLI・MCP サーバー）に関する�
 
 ## 補足
 
-- 索引は24時間以内ならスキップされる（`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force` で再取得）
+- 索引は24時間以内ならスキップされる（`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force` で再取得）
 - `output/temp/` は都度上書きされる作業置き場（gitignore 済み）
 - 抜粋の再生成・検証（`generate-excerpt` / `check-excerpt`）はメンテナ向け。手順は同階層の README.md

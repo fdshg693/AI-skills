@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+# ]
+# ///
 """Fetch only explicitly selected URL-index entries into ``output/temp``.
 
 The manifest produced by ``select_url_index.py`` is intentionally the only

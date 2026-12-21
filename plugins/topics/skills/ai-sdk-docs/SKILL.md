@@ -6,21 +6,30 @@ allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKIL
 meta:
   tag: []
   requires_repo_tools: aim
-  requires_env: none
+  requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: none
+  requires_install: uv, uv tool install --editable tools/llm/aim
   requires_hooks: none
-  requires_skills: none
+  requires_skills: aim-cli
   status: stable
   description: Official AI SDK docs snapshot (llms.txt / sitemap.md) plus search-docs and per-page .md fetch from ai-sdk.dev
-  version: 1.0.1
+  version: 1.0.2
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/webref_cli.py" download`
+!`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
 
 # Vercel AI SDK 最新ドキュメント参照
 
 Vercel AI SDK（`ai` / `@ai-sdk/*`、[ai-sdk.dev](https://ai-sdk.dev/llms.txt)）に関する質問に、学習データの記憶ではなく公式ドキュメントを根拠に回答する。
+
+## 依存・起動・外部送信
+
+ページ取得は aim も `OPENROUTER_API_KEY` も無しで全文まで成功する。`fetch-page --summarize` のときだけ、閾値を超えた本文を aim 経由で OpenRouter に送る。料金が発生する。既定は全文のみ。`--no-summarize` は既定と同じ。
+
+- 入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する
+- `--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる
+- 全文が鮮度期限内でも、`--summarize` で要約ファイルが無ければ要約だけやり直す。期限内の全文は再取得しない
+- `requires_install` の `uv tool install --editable tools/llm/aim` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
 
 ## 注意: 索引と本文の取り方
 
@@ -39,7 +48,7 @@ Vercel AI SDK（`ai` / `@ai-sdk/*`、[ai-sdk.dev](https://ai-sdk.dev/llms.txt)�
    - API名・機能名で探すなら検索する:
 
      ```sh
-     python "${CLAUDE_SKILL_DIR}/webref_cli.py" search "ToolLoopAgent"
+     uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" search "ToolLoopAgent"
      ```
 
    - パスのカテゴリが分かっているなら `${CLAUDE_SKILL_DIR}/output/sitemap.md` を Grep する（例: `generate-text`、`use-chat`、`ai-gateway`）
@@ -47,7 +56,7 @@ Vercel AI SDK（`ai` / `@ai-sdk/*`、[ai-sdk.dev](https://ai-sdk.dev/llms.txt)�
 2. **本文を取得する**
 
    ```sh
-   python "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-page docs/agents docs/reference/ai-sdk-core/tool-loop-agent
+   uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" fetch-page docs/agents docs/reference/ai-sdk-core/tool-loop-agent
    ```
 
    - 引数は検索結果の URL、sitemap の `/docs/...`、または末尾 `.md` 付き URL。`.md` は省略可
@@ -62,7 +71,7 @@ Vercel AI SDK（`ai` / `@ai-sdk/*`、[ai-sdk.dev](https://ai-sdk.dev/llms.txt)�
 
 ## 補足
 
-- ダウンロードは24時間以内ならスキップされる（`--force` で再取得: `python "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force`）
+- ダウンロードは24時間以内ならスキップされる（`--force` で再取得: `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download --force`）
 - `output/temp/` は都度上書きされる作業置き場（gitignore 済み）
 - `output/llms-full.txt` も gitignore。スキル起動時の download がキャッシュする
 - 公式検索: `https://ai-sdk.dev/api/search-docs?q=...`（`search` サブコマンドがこれを叩く）
