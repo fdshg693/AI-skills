@@ -48,7 +48,7 @@ meta:
 # 棲み分け: CLIのオプションやサブコマンドの確認はclaude-cli-docs、Claude Codeの機能仕様はclaude-code-docsを使う。
 # 副作用（コード変更・シェル実行）とAPI課金があるため、ユーザーが明示的に呼び出した場合だけ使う。
 name: claude-cli-use
-description: Use when delegating a coding, analysis, or research task to the Claude Code CLI (`claude`) as a one-shot non-interactive worker, including choosing Sonnet, Haiku, or Fable by task difficulty. Do not use for interactive Claude Code sessions or for answering detailed CLI option questions.
+description: Use when delegating a coding, analysis, or research task to the Claude Code CLI (`claude`) as a one-shot non-interactive worker, including choosing Sonnet, Haiku, or Opus by task difficulty. Do not use for interactive Claude Code sessions or for answering detailed CLI option questions.
 argument-hint: <claude CLIに委譲するタスクの説明>
 disable-model-invocation: true
 allowed-tools: Bash(claude *)
@@ -62,7 +62,7 @@ meta:
   requires_skills: claude-cli-docs, claude-code-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - claude-code-debugging
