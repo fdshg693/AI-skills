@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "preset-ja-technical-writing": {
+      "sentence-length": false,
+      "max-kanji-continuous-len": false,
+      "ja-no-mixed-period": {
+        "periodMark": "。",
+        "allowPeriodMarks": [":", "："]
+      }
+    }
+  }
+}

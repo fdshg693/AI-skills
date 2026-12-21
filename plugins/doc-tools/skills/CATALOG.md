@@ -23,6 +23,28 @@ meta:
   version: 1.0.0
 ---
 
+- ja-proofreading
+---
+name: ja-proofreading
+description: Proofreads Japanese Markdown or plain-text documents with textlint (preset-ja-technical-writing), auto-fixes what textlint can fix after showing the diff, and fixes the rest by reading each message. Use when the user asks to proofread or lint specific Japanese documents, including 日本語の校正・文章校正・表記揺れのチェック・textlint. Only the documents the user names; never the whole repository.
+# 前提: pnpm が必要。textlint は対象リポジトリの外の使い捨てフォルダに pnpm add して使う（pnpm dlx ではプリセットを読めない）
+# 対象リポジトリの中で pnpm add しない（pnpm workspace だとルートの lockfile が書き換わる）
+# 同梱ファイル: textlintrc.json（既定の規則セット）。規則の選定理由は同階層の README.md（人間のメンテナ向け）
+# コマンドは環境変数の前置・cd の連結を使わず、pnpm --dir と絶対パスで書く（許可ルールに一致させるため）
+allowed-tools: Bash(mkdir -p *), Bash(pnpm --dir *)
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: textlint, textlint-rule-preset-ja-technical-writing
+  requires_install: pnpm
+  requires_hooks: none
+  requires_skills: none
+  status: experimental
+  description: textlint で日本語の Markdown を校正する（第一版）
+  version: 1.0.0
+---
+
 - marp-deck
 ---
 name: marp-deck
