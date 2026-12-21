@@ -18,7 +18,7 @@ git clone --recurse-submodules https://github.com/fdshg693/AI.git
 - [cc-knowledge](plugins/cc-knowledge/): Skills about Claude Code itself: docs, settings, and how to write skills, hooks, plugins and subagents
 - [cicd](plugins/cicd/): Skills for GitHub Actions diagnosis, agentic workflows, issue triage and PR-Agent
 - [coding](plugins/coding/): Skills for brainstorming, debugging, code review, pull requests and development workflows
-- [doc-tools](plugins/doc-tools/): Document processing skills that bundle their own scripts \(no tools/ install needed\)
+- [doc-tools](plugins/doc-tools/): Document skills: text extraction from PDF/pptx, Mermaid diagrams, Marp slide decks, and Japanese proofreading
 - [no-code](plugins/no-code/): Skills for non-coding tasks, including French language learning
 - [others](plugins/others/): Skills for GitHub content retrieval and VS Code documentation
 - [special](plugins/special/): Skills for grouping and managing Claude Code skills and commands
