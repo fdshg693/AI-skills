@@ -276,7 +276,7 @@ meta:
   requires_skills: cline-skill-writer, cline-rule-writer, cline-docs
   status: experimental
   description: no description
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - cline-rule-writer
