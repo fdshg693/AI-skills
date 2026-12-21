@@ -23,6 +23,28 @@ meta:
   version: 1.0.0
 ---
 
+- marp-deck
+---
+name: marp-deck
+description: Use only when the user explicitly asks to make a slide deck or presentation (pptx, PDF or HTML slides) from Markdown with Marp, including パワーポイント・スライド・プレゼン資料の作成. Writes an outline (OUTLINE.md) first and waits for the user's OK, then writes slides.md and converts it. Do not propose or make a deck unasked.
+# 前提: pnpm が必要。pptx・PDF・確認用 PNG は Chromium 系ブラウザ（Chrome / Edge）も要る。HTML はブラウザ不要
+# marp-cli は pnpm dlx で都度実行し、グローバルインストールしない。Mermaid 図の SVG 化は writing-mermaid-diagrams の手順に任せる
+# 同梱ファイル: outline-template.md（構成案の雛形）。設計意図は同階層の README.md（人間のメンテナ向け）
+# コマンドは環境変数の前置・cd の連結を使わず、パスとフラグで書く（許可ルール Bash(pnpm dlx *) に一致させるため）
+allowed-tools: Bash(pnpm dlx *)
+meta:
+  tag: []
+  requires_repo_tools: none
+  requires_env: none
+  dependencies: none
+  requires_install: pnpm, Chromium系ブラウザ
+  requires_hooks: none
+  requires_skills: writing-mermaid-diagrams
+  status: experimental
+  description: Marp で構成案から pptx・PDF・HTML のスライドを作る（第一版）
+  version: 1.0.0
+---
+
 - writing-mermaid-diagrams
 ---
 # 同梱ファイル: renderer-differences.md（表示環境ごとの差異）/ readability-techniques.md（見やすさ・メンテしやすさのテクニック）
@@ -31,19 +53,24 @@ meta:
 # （https://mermaid.js.org/llms.txt・llms-full.txt とも2026-08-10時点で404）ため静的スナップショットの型は使わず、
 # 動的検索/取得パターンを採用（web-lookup/tav-cliへ委譲。WEB検索クライアントを自前実装しない）
 # requires_env(TAVILY_API_KEY)はweb-lookup/tav-cli経由の任意依存。未設定でも本文の静的な記述だけで大半は足りる
+# 前提（手順4の描画・構文検証だけ）: pnpm と Chromium 系ブラウザ。mermaid-cli は pnpm dlx で都度実行し、グローバルインストールしない
+# ブラウザは環境変数でなく -p の JSON（executablePath）で渡す。許可ルール Bash(pnpm dlx *) に一致させるため、前置代入・cd の連結はしない
+# WSL から Windows 側の Edge は mermaid-cli では起動できない（2026-12 確認）。WSL では Linux 側に Chrome/Chromium を入れる
+# marp-deck スキルはスライドに貼る図の SVG 化をこの手順4に任せている
 name: writing-mermaid-diagrams
-description: Use when writing or editing Mermaid diagrams (flowchart, sequence, class, state, ER, etc.) in Markdown files, SKILL.md docs, PR descriptions, or Claude Artifacts. Covers two failure modes that plain Mermaid knowledge misses — diagrams that render differently (or break) across VS Code preview / Mermaid Live Editor / GitHub / Claude Artifacts, and diagrams that are technically valid but hard to read (crossing edges, unlabeled arrows, oversized graphs) or hard to maintain (unstable node IDs, no comments).
+allowed-tools: Bash(pnpm dlx *)
+description: Use when writing or editing Mermaid diagrams (flowchart, sequence, class, state, ER, etc.) in Markdown files, SKILL.md docs, PR descriptions, or Claude Artifacts, or rendering them to SVG/PNG or checking their syntax with mermaid-cli. Covers two failure modes that plain Mermaid knowledge misses — diagrams that render differently (or break) across VS Code preview / Mermaid Live Editor / GitHub / Claude Artifacts, and diagrams that are technically valid but hard to read (crossing edges, unlabeled arrows, oversized graphs) or hard to maintain (unstable node IDs, no comments).
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: TAVILY_API_KEY
   dependencies: none
-  requires_install: none
+  requires_install: pnpm, Chromium系ブラウザ
   requires_hooks: none
   requires_skills: web-lookup, tav-cli
   status: experimental
   description: no description
-  version: 1.1.2
+  version: 1.2.0
 # このスキル自身はMermaid公式ドキュメントのミラーを持たない。理由と仕組みは次の通り。
 
 # - `mermaid.js.org`は`llms.txt`/`llms-full.txt`（AI向けの索引・全文ダンプ）を公開していない（2026-08-10時点で両方404）。そのため`langchain-docs`/`openrouter-docs`スキルが使う「ダウンロードスクリプト同梱＋freshnessチェック」の型（静的スナップショットパターン、詳細は`writing-skill-web`スキル参照）は使わない。
