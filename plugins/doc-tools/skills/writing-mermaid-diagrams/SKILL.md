@@ -1,6 +1,6 @@
 ---
 # 同梱ファイル: renderer-differences.md（表示環境ごとの差異）/ readability-techniques.md（見やすさ・メンテしやすさのテクニック）
-# skill-search（discovering-skills経由）で確認済み: このリポジトリにMermaid固有の既存スキルはなし（2026-08時点）
+# 2026-12 に topics プラグインから doc-tools プラグインへ移動（文書の「描く」担当）。Mermaid固有の他スキルはなし
 # writing-skill-webの判断（静的スナップショット vs 動的検索/取得）: mermaid.js.orgはllms.txt/llms-full.txtを公開していない
 # （https://mermaid.js.org/llms.txt・llms-full.txt とも2026-08-10時点で404）ため静的スナップショットの型は使わず、
 # 動的検索/取得パターンを採用（web-lookup/tav-cliへ委譲。WEB検索クライアントを自前実装しない）
@@ -17,7 +17,7 @@ meta:
   requires_skills: web-lookup, tav-cli
   status: experimental
   description: no description
-  version: 1.1.1
+  version: 1.1.2
 # このスキル自身はMermaid公式ドキュメントのミラーを持たない。理由と仕組みは次の通り。
 
 # - `mermaid.js.org`は`llms.txt`/`llms-full.txt`（AI向けの索引・全文ダンプ）を公開していない（2026-08-10時点で両方404）。そのため`langchain-docs`/`openrouter-docs`スキルが使う「ダウンロードスクリプト同梱＋freshnessチェック」の型（静的スナップショットパターン、詳細は`writing-skill-web`スキル参照）は使わない。
@@ -46,5 +46,5 @@ Mermaid記法自体は知っていても、「どこで見るか」で結果が�
 
 ## このスキルの対象外
 
-- **Claude ArtifactsのHTML内で、Mermaidではなく手描きのSVGで図を描きたい場合** — ダイアグラムそのものの設計原則（何を描くべきか、比較の見せ方、矢印にラベルを付ける等）は`artifact-diagramming`スキルと共通するが、そちらはinline SVGの技法（`viewBox`・`currentColor`でのテーマ対応・`<marker>`等）を扱う別スキル。ArtifactのHTML内でどちらの手法を使うか自体で迷ったら`artifact-diagramming`を先に読む。
+- **Claude ArtifactsのHTML内で、Mermaidではなく手描きのinline SVGで図を描く場合** — inline SVGの技法（`viewBox`・`currentColor`でのテーマ対応・`<marker>`等）は扱わない。何を描くべきか・矢印にラベルを付ける等の設計原則は[readability-techniques.md](readability-techniques.md)がそのまま参考になる。
 - **棒グラフ・折れ線グラフなど数値データの可視化** — Mermaidの`pie`/`xychart-beta`程度の単純なものはこのスキルの範囲内だが、本格的なデータビジュアライゼーションは`dataviz`スキルの領分。
