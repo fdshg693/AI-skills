@@ -961,5 +961,5 @@ meta:
   requires_skills: github-copilot-docs, vscode-copilot-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
