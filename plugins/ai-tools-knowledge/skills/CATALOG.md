@@ -87,18 +87,19 @@ meta:
 
 - antigravity-memory
 ---
-# Sources (fetched 2026-08-30 via the antigravity-docs skill, raw Markdown twins
+# Sources (fetched 2026-12-22 via the antigravity-docs skill, raw Markdown twins
 # at https://antigravity.google/docs/<path>.md — see that skill's docs_url_map.md
 # for the current fetch rule):
-#   https://antigravity.google/docs/rules-workflows
-#   https://antigravity.google/docs/ide/rules
+#   https://antigravity.google/docs/rules
+#   https://antigravity.google/docs/customization-discovery
+#   https://antigravity.google/docs/migration/workflows-to-skills
+#   https://antigravity.google/docs/commands/learn
 #   https://antigravity.google/docs/cli/gcli-migration
-#   https://antigravity.google/docs/agent-settings (checked, no memory-related content)
-#   https://antigravity.google/docs/faq (checked, no memory-related content)
+# (docs/rules-workflows and docs/ide/rules returned 404 on 2026-12-22.)
 # Depends on: antigravity-docs skill — re-fetch the sources above to refresh this
 # reference when the docs change.
 name: antigravity-memory
-description: Guides placement and authoring of persistent Agent context in Google Antigravity — GEMINI.md, AGENTS.md, workspace Rules (.agents/rules), global Rules (~/.gemini/GEMINI.md), and Workflows. Use when deciding what belongs in each mechanism, explaining how/when Antigravity reads these files (including what is and isn't officially documented about nested directories and reload timing), or troubleshooting why a rule isn't applied. Not for Agent Skills (use antigravity-skills) or general Antigravity features (use antigravity-docs).
+description: Guides placement and authoring of persistent Agent context in Google Antigravity — AGENTS.md / GEMINI.md, workspace Rules (.agents/rules), global rules (~/.gemini/), rules.json manifests, legacy Workflows, and the /learn command. Use when deciding what belongs in each mechanism, explaining how/when Antigravity reads these files (parent-folder discovery, subfolders, reload timing, size limits), or troubleshooting why a rule isn't applied. Not for Agent Skills (use antigravity-skills) or general Antigravity features (use antigravity-docs).
 meta:
   tag: []
   requires_repo_tools: none
@@ -109,7 +110,7 @@ meta:
   requires_skills: antigravity-docs, antigravity-skills
   status: stable
   description: no description
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 - antigravity-skills
