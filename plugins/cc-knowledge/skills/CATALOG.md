@@ -84,7 +84,7 @@ meta:
   requires_skills: claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - claude-code-docs
@@ -199,7 +199,7 @@ meta:
   requires_skills: claude-code-docs, writing-hooks, writing-skill
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - writing-hooks
@@ -217,7 +217,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.9
+  version: 1.0.10
 ---
 
 - writing-output-styles
@@ -364,7 +364,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - writing-workflows

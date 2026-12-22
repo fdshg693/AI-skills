@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.9
+  version: 1.0.10
 ---
 
 # フック作成のベストプラクティス
