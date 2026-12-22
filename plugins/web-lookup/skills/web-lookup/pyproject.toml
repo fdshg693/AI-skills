@@ -35,3 +35,7 @@ py-modules = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Keep this table even if empty: without it uv takes [tool.uv] of a parent folder's
+# pyproject.toml (exclude-newer of the umbrella) and rewrites uv.lock on every run.
+[tool.uv]
