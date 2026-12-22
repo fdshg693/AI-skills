@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pathspec"]
+# requires-python = ">=3.11"
+# dependencies = ["pathspec>=1,<2"]
 # ///
 """現在の作業ツリーにある、コミットされていない変更の差分を出力する。
 
