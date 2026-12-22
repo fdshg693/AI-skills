@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Query the local claude-code-debugging OTel stack's Loki instance directly.
 
-Unlike infra/ai-logs/scripts/fetch_logs.py (which SSHes into a remote VM
-and queries Loki via `docker exec ... wget`), this stack runs entirely on the
-local machine with Loki's HTTP API exposed on 127.0.0.1:3100, so this script
-talks to it directly over HTTP -- no SSH, no docker exec.
+The stack runs entirely on the local machine with Loki's HTTP API exposed on
+127.0.0.1:3100, so this script talks to it directly over HTTP.
 
 Reads otel-stack/.env (next to this script's parent directory) so callers
 (including AI agents) don't need to know or pass credentials directly. The
