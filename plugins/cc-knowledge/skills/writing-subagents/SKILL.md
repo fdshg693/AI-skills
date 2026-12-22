@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 # サブエージェント作成のベストプラクティス
