@@ -8,7 +8,7 @@
 > - <https://docs.cline.bot/sdk/plugin-install>
 > - <https://docs.cline.bot/sdk/plugin-examples>
 
-このファイルは、`cline-plugin-writer/SKILL.md` 本体を短く保つための詳細リファレンス。Cline 用プラグインの仕様確認、マニフェスト設計、hook stages の把握、配布形式の判断、examples 参照が必要な時だけ読む。
+このファイルは、`cline-plugin-writer/SKILL.md` 本体を短く保つための詳細リファレンス。Cline 用プラグインの仕様確認、マニフェスト設計、hook の戻り値と失敗時の扱いの把握、配布形式の判断、examples 参照が必要な時だけ読む。
 
 ## 目次
 
@@ -20,8 +20,8 @@
 - [配置場所とディレクトリ構造](#配置場所とディレクトリ構造)
 - [install コマンド](#install-コマンド)
 - [プログラムティックなロード](#プログラムティックなロード)
-- [Hook stages](#hook-stages)
-- [Hook policies](#hook-policies)
+- [Hooks（戻り値）](#hooks戻り値)
+- [実行環境と状態](#実行環境と状態)
 - [host 提供依存](#host-提供依存)
 - [スキル同梱](#スキル同梱)
 - [Plugin / Skill / Rule の切り分け](#plugin--skill--rule-の切り分け)
@@ -253,54 +253,80 @@ await cline.start({
 });
 ```
 
-## Hook stages
+## Hooks（戻り値）
 
-公式 docs に記載される stages:
+`hooks` object に生えるのは `beforeRun` / `afterRun` / `beforeModel` / `afterModel` / `beforeTool` / `afterTool` / `onEvent` の 7 つ（公式 `sdk/plugins`）。各 hook は現在の runtime `snapshot`（agent id、conversation id、iteration、messages、usage）を含む context を受け取り、一部は戻り値でその後の動きを変えられる。
 
-```text
-input
-runtime_event
-session_start
-run_start
-iteration_start
-turn_start
-before_agent_start
-tool_call_before
-tool_call_after
-turn_end
-stop_error
-iteration_end
-run_end
-session_shutdown
-error
+| Hook          | いつ走るか                                                  | 返せるもの                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `beforeRun`   | run の開始前                                                | `stop` と `reason`（run を終える）、`appendContext`（最初のリクエストにテキストを足す）                                                                               |
+| `afterRun`    | run の終了後（`result` 付き）                               | なし（metrics・通知・cleanup 用）                                                                                                                                     |
+| `beforeModel` | 各モデルリクエストの前（`request` 付き）                    | `messages`・`tools`・`options`（リクエストを変える）、`stop` と `reason`                                                                                              |
+| `afterModel`  | 各モデル応答の後（`assistantMessage`・`finishReason` 付き） | `stop` と `reason`                                                                                                                                                    |
+| `beforeTool`  | ツール実行の前（`tool`・`toolCall`・`input` 付き）          | `skip` と `reason`（呼び出しを止め、reason をモデルに返す）、`input`（入力を差し替える）、`policy`（例 `{ autoApprove: false }` で承認必須）、`appendContext`、`stop` |
+| `afterTool`   | ツール実行の後（`result`・時間付き）                        | `result`（結果を差し替える）、`appendContext`、`stop` と `reason`                                                                                                     |
+| `onEvent`     | runtime event ごと                                          | なし                                                                                                                                                                  |
+
+- 危険なツール呼び出しを止めるには、`beforeTool` から `{ skip: true, reason }` を返す（throw しない）。承認を求めるなら `{ policy: { autoApprove: false } }`。
+- ツールの結果に情報を足してモデルに見せるなら `afterTool` から `appendContext` を返すか、`result` を差し替える。
+
+### hook が失敗したとき
+
+hook 1 回の呼び出しは 3 秒でタイムアウトする。throw・reject・タイムアウトしたときの扱いは、プラグイン側ではなく**セッションの `hookErrorMode`** が決める。プラグインが hook ごとにタイムアウトや失敗時の扱いを指定するフィールドは、公式ドキュメントに無い。
+
+| `hookErrorMode`    | 効果                                                      |
+| ------------------ | --------------------------------------------------------- |
+| `"ignore"`（既定） | 失敗を記録・報告し、hook が何も返さなかったものとして続行 |
+| `"throw"`          | エラーを投げ直し、run が失敗する                          |
+
+失敗が続くとプラグインは `degraded`、5 回連続で `failed` になる（下の「実行環境と状態」）。
+
+> 公式の Writing Plugins ガイドの設計指針には「`beforeTool` で投げた error は tool の失敗として数えられる」と残っているが、`sdk/plugins` の上の表と食い違う。throw に頼らず、止めたいときは `skip` を返し、純観測の hook は内部で catch する。
+
+## 実行環境と状態
+
+既定では、各プラグインはセッションごとに 1 つの worker thread でホストのランタイム内で動く（公式 `sdk/plugins`「How Plugins Run」）。
+
+- `console.log` と stdout への出力は捨てられる（`--json` や JSON-RPC を壊さないため）。ログは `ctx.logger` に出す。
+- プラグインとの間で受け渡す値はスレッド境界を越えるので plain data にする（関数は落ちる）。
+- `process.cwd()` はセッションのディレクトリを返すが、相対パスはホスト側で解決される。ファイルパスは `ctx.cwd` から組み立てる。
+- worker はクラッシュの隔離であって、セキュリティ境界ではない。
+- プラグインはセッション開始時に結び付く。追加・編集・reload は、その後に始まるセッションにだけ効く。
+
+`setup(api, ctx)` が受け取る `ctx`:
+
+| Field                          | 意味                                                       |
+| ------------------------------ | ---------------------------------------------------------- |
+| `ctx.cwd`                      | セッションの作業ディレクトリ                               |
+| `ctx.session?.sessionId`       | プラグインを setup しているセッション                      |
+| `ctx.emitEvent(name, payload)` | `steer_message` などのプラグインイベントをセッションへ送る |
+| `ctx.workspaceInfo`            | workspace root と git のメタデータ                         |
+| `ctx.onDispose(fn)`            | セッション終了時に走る後片付けを登録する                   |
+
+セッションのために起動したもの（timer、子プロセス、socket、共有 emitter の listener）は `ctx.onDispose` で止める。ツールの `execute(input, context)` も `cwd` と `emitEvent` を受け取る。
+
+```typescript
+setup(api, ctx) {
+  const child = spawn("my-watcher", { cwd: ctx.cwd });
+  const timer = setInterval(poll, 5_000);
+  ctx.onDispose?.(() => { child.kill(); clearInterval(timer); });
+}
 ```
 
-よく使う stage:
+タイムアウトと失敗時の扱い:
 
-| Stage                | 用途                                      |
-| -------------------- | ----------------------------------------- |
-| `before_agent_start` | context や prompt / messages の注入・変更 |
-| `run_start`          | logging, timers, rate limits              |
-| `tool_call_before`   | tool call の監査・block                   |
-| `tool_call_after`    | 結果 log, 副作用 trigger                  |
-| `run_end`            | metrics, notifications, cleanup           |
-| `error`              | error reporting                           |
+| 呼び出し                              | タイムアウト                             | 失敗したとき                                                                                  |
+| ------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| import                                | 4 秒（`CLINE_PLUGIN_IMPORT_TIMEOUT_MS`） | プラグインは `failed`                                                                         |
+| `setup()`                             | 4 秒                                     | そのセッションはプラグインを失う（登録は残らない）。次のセッションは再試行する                |
+| hook                                  | 3 秒                                     | `degraded`。`hookErrorMode` が `"throw"` でなければ run は続く                                |
+| tool                                  | 60 秒、またはツールの `timeoutMs`        | エラーはツールエラーとしてモデルに返り、`degraded`                                            |
+| command・rule の内容・message builder | 60 秒                                    | command は呼び出し元へ throw、rule はテキスト無し、builder は messages を変えない。`degraded` |
 
-`beforeTool` / `afterTool` / `beforeRun` / `afterRun` / `beforeModel` / `afterModel` / `onEvent` が `hooks` object に生える（公式 `sdk/plugins` ページ）。
+状態は `loading` / `ready` / `degraded` / `failed` / `disabled`。確かめ方:
 
-## Hook policies
-
-| Field            | 意味                             |
-| ---------------- | -------------------------------- |
-| `mode`           | `"blocking"` or `"async"`        |
-| `timeoutMs`      | hook timeout                     |
-| `retries`        | retry count                      |
-| `retryDelayMs`   | retry 間隔                       |
-| `failureMode`    | `"fail_open"` or `"fail_closed"` |
-| `maxConcurrency` | 同時 hook 実行数                 |
-| `queueLimit`     | drop 前の queue size             |
-
-ポリシー強制 hook では `fail_closed` を使う（bypass が安全でない場合）。
+- `cline config tools` — 失敗したプラグインが「Failed plugins」に出る（`--json` では `"type": "plugin_failure"`）。
+- `cline hub plugins` — hub が読んだ全プラグインの状態・最後のエラー・使っているセッション。直したら `cline hub plugins --reload <plugin>` で再読込する。
 
 ## host 提供依存
 
@@ -448,7 +474,8 @@ my-plugin/
 - [ ] 対象が SDK/CLI/Kanban 向けプラグイン（VSCode/JetBrains Skills ではない）
 - [ ] 単一ファイルかパッケージかが依存関係に合っている
 - [ ] `setup()` が同期で、ツールは `setup()` 内で登録されている
-- [ ] hook は観測用で、純観測のものはエラーを握っている
+- [ ] hook は観測用で、純観測のものはエラーを握っている。止める・書き換えるときは throw でなく戻り値（`skip`・`result`・`appendContext` など）を使っている
+- [ ] ログは `ctx.logger`、パスは `ctx.cwd` から組み立て、起動したものは `ctx.onDispose` で止めている
 - [ ] `package.json` の `cline.plugins` が entry を正しく宣言している（パッケージの場合）
 - [ ] `@cline/*` は `peerDependencies`（`optional: true`）に置かれている
 - [ ] `name` と `capabilities` が実装と一致している

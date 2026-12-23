@@ -12,14 +12,14 @@ meta:
   requires_skills: cline-skill-writer, cline-rule-writer, cline-docs
   status: experimental
   description: no description
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Cline Plugin Writer
 
 Cline 用プラグイン（`AgentPlugin`）を作る・直すときの実践ガイド。Cline は TypeScript/Node.js の基本と SDK の一般構造を理解している前提で、ここでは**落とし穴と判断基準**だけを優先する。
 
-詳細仕様（マニフェスト全フィールド、hook stages 一覧、install コマンド、ディレクトリ構造、配布形式）は必要になった時だけ [plugin-reference.md](plugin-reference.md) を読む。仕様変更が疑わしい場合の最終フォールバックは **cline-docs スキル**で `customization/plugins` または `sdk/guides/writing-plugins` を確認する。
+詳細仕様（マニフェスト全フィールド、hook の戻り値と失敗時の扱い、実行環境・タイムアウト・状態確認、install コマンド、ディレクトリ構造、配布形式）は必要になった時だけ [plugin-reference.md](plugin-reference.md) を読む。仕様変更が疑わしい場合の最終フォールバックは **cline-docs スキル**で `sdk/plugins`（hook・実行環境）、`customization/plugins`（install・マニフェスト）、`sdk/guides/writing-plugins` を確認する。
 
 ## 対象と非対象
 
@@ -44,7 +44,7 @@ Cline 用プラグイン（`AgentPlugin`）を作る・直すときの実践ガ�
 4. **何を拡張するか**
    - モデルにアクションさせたい → **Tool**（`api.registerTool`）
    - ユーザーが手動発火したい → **Command**（slash command）
-   - 実行ログ・監査・ポリシー → **Hook**（`hooks.beforeTool` など）
+   - 実行ログ・監査・ポリシー → **Hook**（`hooks.beforeTool` など）。止める・書き換えるのは戻り値（`beforeTool` の `skip`、`afterTool` の `result`・`appendContext` など。[plugin-reference.md](plugin-reference.md) の「Hooks（戻り値）」）
    - 外部イベントで agent を動かす → **Event**
    - 複数をまとめて再配布 → **Plugin** で一括する
 
@@ -135,7 +135,9 @@ npm 依存が必要になったら単一ファイルからパッケージへ移�
 - **`setup()` は同期・高速**: 最初の LLM call を遅らせない。重い初期化は遅延初期化か `beforeRun` に逃がす。
 - **ツールは `setup()` で登録**: hook に入れない。最初の iteration 前に使えなければならない。
 - **hook は観測用**: 挙動変更は `beforeRun` / `beforeModel` で prompt/context 調整にとどめる。
-- **観測用 hook はエラーを握る**: `beforeTool` で投げた error は tool 失敗として扱われる。純観測なら catch する。
+- **hook は throw で制御しない**: hook の失敗（throw・3 秒超え）は、セッションの `hookErrorMode` が既定の `"ignore"` なら記録されるだけで run は続く。ツールを止めるなら `beforeTool` から `{ skip: true, reason }` を返す。純観測の hook は内部で catch する。プラグイン側で hook のタイムアウトや失敗時の扱いを指定するフィールドは公式に無い。
+- **ログは `ctx.logger`**: プラグインは worker thread で動き、`console.log` と stdout は捨てられる。
+- **パスは `ctx.cwd`、後片付けは `ctx.onDispose`**: 相対パスはホスト側で解決される。セッションのために起動した timer・子プロセス・socket は `ctx.onDispose` で止める。
 - **factory function で設定を注入**: `createMyPlugin({ token, owner })` の形にし、プラグインオブジェクト直接 export は設定不要な場合だけ。
 - **`@cline/*` は peerDependencies（optional）**: host が提供するため `npm install` からは除外される。
 - **単一ファイルは依存を絞る**: Node builtins と `@cline/*` 以外の import があるなら必ずパッケージ化する。
@@ -150,7 +152,9 @@ npm 依存が必要になったら単一ファイルからパッケージへ移�
 - ツールを hook 内で登録し、最初の iteration で使えない。
 - 単一ファイルに npm 依存を import してしまい、インストール時に壊れる。
 - `@cline/*` を `dependencies` に書いてしまい、host 提供の前提が崩れる（`peerDependencies` + `optional: true` が正しい）。
-- 観測用 hook で throw し、tool が失敗扱いになる。
+- ツールを止めるつもりで hook から throw する（既定では無視されて run が続く）。止めるなら `skip` を返す。
+- 公式に無い hook 単位の設定（`timeoutMs`・`failureMode` など）を書く。hook のタイムアウトは 3 秒固定で、失敗時の扱いはセッションの `hookErrorMode`。
+- `console.log` でログを出し、何も残らない（`ctx.logger` を使う）。
 - `name` と manifest の `capabilities` が実装とズレていて、Cline が想定しない挙動になる。
 - `cline.plugins` を書かずに entry が標準位置になく、auto-discovery に頼って意図しないファイルが読まれる。
 - Skill にすべき手順を Plugin に押し込み、コードで判断させようとする。
@@ -160,7 +164,8 @@ npm 依存が必要になったら単一ファイルからパッケージへ移�
 - [ ] 対象が SDK/CLI/Kanban 向けプラグイン（VSCode/JetBrains Skills ではない）
 - [ ] 単一ファイルかパッケージかが依存関係に合っている
 - [ ] `setup()` が同期で、ツールは `setup()` 内で登録されている
-- [ ] hook は観測用で、純観測のものはエラーを握っている
+- [ ] hook は観測用で、純観測のものはエラーを握っている。止める・書き換えるときは throw でなく戻り値を使っている
+- [ ] ログは `ctx.logger`、パスは `ctx.cwd` から組み立て、起動したものは `ctx.onDispose` で止めている
 - [ ] `package.json` の `cline.plugins` が entry を正しく宣言している（パッケージの場合）
 - [ ] `@cline/*` は `peerDependencies`（`optional: true`）に置かれている
 - [ ] `name` と `capabilities` が実装と一致している
@@ -170,6 +175,6 @@ npm 依存が必要になったら単一ファイルからパッケージへ移�
 
 ## 困ったとき
 
-1. 同階層の [plugin-reference.md](plugin-reference.md) を読む（マニフェスト全フィールド、hook stages、install コマンド、ディレクトリ構造、配布形式、examples）。
+1. 同階層の [plugin-reference.md](plugin-reference.md) を読む（マニフェスト全フィールド、hook の戻り値と失敗時の扱い、実行環境と状態、install コマンド、ディレクトリ構造、配布形式、examples）。
 2. Skill / Rule との切り分けで迷うなら `cline-skill-writer` / `cline-rule-writer` を使う。
-3. Cline の公式仕様・マニフェスト・hook stages が変わっていそうなら、最終フォールバックとして **cline-docs スキル**を使い、`customization/plugins` または `sdk/guides/writing-plugins` を確認する。
+3. Cline の公式仕様・マニフェスト・hook が変わっていそうなら、最終フォールバックとして **cline-docs スキル**を使い、`sdk/plugins`・`customization/plugins`・`sdk/guides/writing-plugins` を確認する。
