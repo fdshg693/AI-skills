@@ -61,10 +61,11 @@ meta:
   dependencies: none
   requires_install: pnpm, Chromium系ブラウザ
   requires_hooks: none
+  needs_skills: writing-mermaid-diagrams
   requires_skills: writing-mermaid-diagrams
   status: experimental
   description: Marp で構成案から pptx・PDF・HTML のスライドを作る（第一版）
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - writing-mermaid-diagrams

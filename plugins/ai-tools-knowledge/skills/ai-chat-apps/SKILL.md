@@ -13,10 +13,11 @@ meta:
   dependencies: requests, typer, uv
   requires_install: uv
   requires_hooks: none
+  needs_skills: web-lookup
   requires_skills: web-lookup
   status: experimental
   description: Official-source answers about the ChatGPT, Gemini and Claude web and desktop apps, with a cross-app feature map
-  version: 0.2.1
+  version: 0.2.2
 ---
 
 # ChatGPT・Gemini・Claude アプリの最新情報
