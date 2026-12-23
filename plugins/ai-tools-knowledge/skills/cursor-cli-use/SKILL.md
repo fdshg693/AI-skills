@@ -3,7 +3,7 @@ name: cursor-cli-use
 description: Use when delegating a coding or analysis task to the Cursor CLI (`agent`, formerly `cursor-agent`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
 argument-hint: <agentに委譲したいタスクの説明>
 disable-model-invocation: true
-allowed-tools: Bash(agent *), Write, Agent
+allowed-tools: Bash(agent *), PowerShell(agent *), Write, Agent
 # 前提: Cursor CLI（`agent`コマンド）がインストール・認証済みであること。`agent status` で確認し、未認証なら `agent login` または `CURSOR_API_KEY` 環境変数を設定する
 # 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（cursor.com/docs最新情報）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
 # disable-model-invocation: --force による書き込み・シェル実行や外部API課金という副作用があるため、Claudeの自動判断ではなくユーザーの明示呼び出し（/cursor-cli-use）に限定する
@@ -17,7 +17,7 @@ meta:
   requires_skills: cursor-cli-docs, cursor-docs
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # Cursor CLI 非対話実行

@@ -3,7 +3,7 @@ name: cline-cli-use
 description: Use when delegating a coding or analysis task to the Cline CLI (`cline` command) as a one-shot, non-interactive worker — for example offloading implementation, refactoring, review, or repository exploration to Cline from another agent. Assumes an active Cline Pass subscription as described at https://docs.cline.bot/getting-started/clinepass and uses Cline Pass model IDs; if using another provider, adjust `--model` values appropriately. Not for looking up CLI flags or docs (use cline-cli-docs / cline-docs for that), and not for interactive TUI sessions.
 user-invocable: true
 disable-model-invocation: true
-allowed-tools: Bash(cline *)
+allowed-tools: Bash(cline *), PowerShell(cline *)
 # 前提: Cline CLI（`cline`コマンド）がインストール済みで、Cline Pass加入または利用するprovider/model/APIキーが設定済みであること。未設定なら `cline auth` で設定する。
 # 依存: cline-cli-docs（インストール済みCLIのフラグ一次情報）／cline-docs（docs.cline.bot最新情報）。CLI仕様が変わっていそうな場合は先に確認する。
 # disable-model-invocation: --auto-approve true が既定で、書き込み・シェル実行などの副作用があり得るため、ユーザーの明示呼び出し（/cline-cli-use）に限定する。
@@ -17,7 +17,7 @@ meta:
   requires_skills: cline-cli-docs, cline-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # CLINE CLI 非対話実行

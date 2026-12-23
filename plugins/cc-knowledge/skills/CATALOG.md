@@ -51,7 +51,7 @@ name: claude-cli-use
 description: Use when delegating a coding, analysis, or research task to the Claude Code CLI (`claude`) as a one-shot non-interactive worker, including choosing Sonnet, Haiku, or Opus by task difficulty. Do not use for interactive Claude Code sessions or for answering detailed CLI option questions.
 argument-hint: <claude CLIに委譲するタスクの説明>
 disable-model-invocation: true
-allowed-tools: Bash(claude *)
+allowed-tools: Bash(claude *), PowerShell(claude *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -62,7 +62,7 @@ meta:
   requires_skills: claude-cli-docs, claude-code-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - claude-code-debugging
