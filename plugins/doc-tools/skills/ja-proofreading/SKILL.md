@@ -5,7 +5,7 @@ description: Proofreads Japanese Markdown or plain-text documents with textlint 
 # 対象リポジトリの中で pnpm add しない（pnpm workspace だとルートの lockfile が書き換わる）
 # 同梱ファイル: textlintrc.json（既定の規則セット）。規則の選定理由は同階層の README.md（人間のメンテナ向け）
 # コマンドは環境変数の前置・cd の連結を使わず、pnpm --dir と絶対パスで書く（許可ルールに一致させるため）
-allowed-tools: Bash(mkdir -p *), Bash(pnpm --dir *)
+allowed-tools: Bash(mkdir -p *), Bash(pnpm --dir *), PowerShell(pnpm --dir *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -16,7 +16,7 @@ meta:
   requires_skills: none
   status: experimental
   description: textlint で日本語の Markdown を校正する（第一版）
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # textlint で日本語の文書を校正する

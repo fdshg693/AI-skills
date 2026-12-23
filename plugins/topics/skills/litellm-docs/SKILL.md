@@ -1,7 +1,7 @@
 ---
 name: litellm-docs
 description: Use when answering questions about LiteLLM SDK or LiteLLM Proxy/Gateway documentation — routing and load balancing, providers and model configuration, authentication, budgets, guardrails, observability, pass-through endpoints, or API usage. Grounds answers in current official pages under docs.litellm.ai/docs instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # The URL index is refreshed at skill startup; network access to docs.litellm.ai is required.
 # The pinned Markdown fallback is used only when a rendered page is insufficient.
 meta:
@@ -14,7 +14,7 @@ meta:
   requires_skills: none
   status: stable
   description: Current LiteLLM technical documentation indexed from the official sitemap
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-index || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`

@@ -4,7 +4,7 @@
 ---
 name: claude-agent-sdk
 description: Use when building, reviewing, or troubleshooting Python or Node.js/TypeScript applications that use Anthropic's Claude Agent SDK, including agent loops, sessions, tools, MCP, permissions, hooks, streaming, structured output, and deployment. Use the official Claude Code documentation cache for API details that may have changed.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) PowerShell(uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -15,7 +15,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - claude-cli-docs
@@ -28,7 +28,7 @@ meta:
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 name: claude-cli-docs
 description: Use when answering questions about the `claude` command's CLI interface — options, flags, and subcommands (e.g. -p/--print, --dangerously-skip-permissions, mcp, plugin, agents, doctor). Grounds answers in the CLI's own `claude --help` output instead of training-data memory, which may be stale. For Claude Code feature/settings concepts documented on the official site (hooks, skills, settings.json), use claude-code-docs instead.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -39,7 +39,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - claude-cli-use
@@ -73,7 +73,7 @@ meta:
 # 参考: claude-logs-investigate / claude-settings スキルは本スキル作成時の参考資料。あえて要約・委譲せず内容を本スキル配下に重複して書き切っている（DRYより網羅性を優先。両スキル自体は変更しない）
 name: claude-code-debugging
 description: Claude Code自体（CLIツール）のデバッグを一箇所で完結させたい時に使う。既存ログの所在・読み方、デバッグフラグ・スラッシュコマンドでの切り分け、settings起因の不具合切り分け、hookを使ったログの仕込み方、OpenTelemetryでの計装、サブエージェント/CLI分離でのテスト手法、巨大ログの抽出+aim CLIでの要約まで扱う。「Claude Codeがなぜ期待通り動かないか調べたい」「hookやOTelでログを仕込みたい」「セッションログを抽出して分析したい」といった要求で使う。
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/scripts/*.py *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -84,14 +84,14 @@ meta:
   requires_skills: claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - claude-code-docs
 ---
 name: claude-code-docs
 description: Use when answering questions about Claude Code (CLI) features, settings, hooks, skills, slash commands, subagents, MCP, memory, etc. Grounds answers in the latest official docs (code.claude.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
 # !`<command>`を使ってスクリプトを実行することで、動的にコマンド結果を注入できるようにする。
 meta:
   tag: []
@@ -103,7 +103,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - claude-code-memory
@@ -295,7 +295,7 @@ meta:
   requires_skills: claude-code-docs,writing-skill-complex
   status: stable
   description: no description
-  version: 2.0.2
+  version: 2.0.3
 ---
 
 - writing-skill-complex

@@ -1,7 +1,7 @@
 ---
 name: claude-agent-sdk
 description: Use when building, reviewing, or troubleshooting Python or Node.js/TypeScript applications that use Anthropic's Claude Agent SDK, including agent loops, sessions, tools, MCP, permissions, hooks, streaming, structured output, and deployment. Use the official Claude Code documentation cache for API details that may have changed.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *) PowerShell(uv run ${CLAUDE_SKILL_DIR}/scripts/webref_cli.py *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 # Claude Agent SDK

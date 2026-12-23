@@ -48,7 +48,7 @@ meta:
 ---
 name: gh-pr
 description: gh で現在のブランチのPRを作成・状態確認・マージし、GitHub Actions の run の一覧・詳細取得・手動実行・追跡を行う。Actions の失敗原因の調査は cicd プラグインの diagnosing-actions を使う。
-allowed-tools: Bash(gh *), Bash(git *), Bash(python *gh-pr/*.py*)
+allowed-tools: Bash(gh *), Bash(git *), Bash(python *gh-pr/*.py*), PowerShell(gh *), PowerShell(git *), PowerShell(python *gh-pr/*.py*)
 meta:
   tag: []
   requires_repo_tools: none
@@ -59,7 +59,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.1.1
+  version: 1.1.2
 ---
 
 - learning-codebase
@@ -94,7 +94,7 @@ argument-hint:
     実施項目(conflicts / review / followup をカンマ区切り。省略時は全て),
   ]
 arguments: [incoming, tasks]
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/merge_report.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/merge_report.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/merge_report.py *)
 # git 2.38以上(merge-tree --write-tree)が必須
 # Python依存: pathspec (`.diffignore` にパターンを書く場合のみ)
 meta:
@@ -107,7 +107,7 @@ meta:
   requires_skills: none
   status: experimental
   description: ブランチ取り込み前のコンフリクト解消案・取り込みレビュー・追従修正案の作成
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - okf-spec
@@ -165,7 +165,7 @@ argument-hint:
     merge先ブランチ名 | PR番号/PRのURL (省略可。未コミット変更のレビューでは不要),
   ]
 arguments: [target]
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(uv run ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
 # Python依存: pathspec（`.diffignore` を使う場合のみ）。各スクリプトの PEP 723 メタデータに書いてあり、`uv run` なら自動で入る
 # PRレビューのみ gh CLI(認証済み)が必須。無い場合はエラーで終了する
 meta:
@@ -178,7 +178,7 @@ meta:
   requires_skills: none
   status: stable
   description: ブランチ間差分・未コミット変更・既存PRを読み取り専用でレビューする
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 - systematic-debugging

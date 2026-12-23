@@ -4,7 +4,7 @@
 ---
 name: authoring-playwright-agents
 description: Authors and reviews Playwright-specialised agent definitions, grounded in a local snapshot of microsoft/playwright. Use when writing or reviewing an `*.agent.md`, a `.claude/agents/*.md`, or a prompt that drives Playwright; when asked about `npx playwright init-agents`, the official planner / generator / healer agents, or the `playwright-test` MCP tools (`planner_*`, `generator_*`, `test_*`, `browser_*`).
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # 同梱ファイル:
 #   - agent-definition-format.md: *.agent.md のフォーマットとループ別ツール変換、作成手順
 #   - download_playwright_agents.py: upstream スナップショット取得（!`` で起動時に実行）
@@ -25,14 +25,14 @@ meta:
   requires_skills: none
   status: experimental
   description: Playwright 公式エージェント定義・playwright-test MCP ツールのミラーと、エージェント定義の書き方
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - searching-playwright-docs
 ---
 name: searching-playwright-docs
 description: Searches Playwright's official documentation sources (docs/src/**/*.md — the source of truth for the public API and every playwright.dev guide) from a local snapshot, instead of answering from memory. Use when asked what a Playwright API method/option/event does or when it was added, how to do something in Playwright (auth, fixtures, locators, network mocking, tracing, CI, reporters, emulation, components …), which languages support a feature, or to quote/cite the official docs; also when writing Playwright code or skills that must match the documented API.
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Read Grep
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *) Read Grep
 # 同梱ファイル:
 #   - sync_playwright_docs.py: GitHub の microsoft/playwright から docs/src の MD を sparse clone で取得 + 索引生成（!`` で起動時に実行。7 日以内ならスキップ）
 #   - search_playwright_docs.py: スナップショットの検索・セクション抽出ツール
@@ -55,14 +55,14 @@ meta:
   requires_skills: none
   status: experimental
   description: Playwright 公式 docs/src のスナップショットを検索・セクション抽出する
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - sharing-browser-with-user
 ---
 name: sharing-browser-with-user
 description: Opens a real, visible (headed) browser that the agent drives while the USER performs the login themselves in that same window — for sites behind a sign-in, MFA, SSO, CAPTCHA or a consent screen. The session is kept in a persistent profile so the login survives across runs and across sessions. Use when a task needs a logged-in site, when the user says "I'll log in myself" / "use my account" / "don't touch my password", when a previously working automation starts hitting a login wall, or when asked to watch what the browser is doing. For browser work that needs no sign-in, use using-playwright-cli instead.
-allowed-tools: Bash(playwright-cli:*) Bash(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Bash(powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CLAUDE_SKILL_DIR}/scripts/notify-user.ps1 *) Read
+allowed-tools: Bash(playwright-cli:*) Bash(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Bash(powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CLAUDE_SKILL_DIR}/scripts/notify-user.ps1 *) PowerShell(playwright-cli:*) PowerShell(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Read
 # 同梱ファイル:
 #   - scripts/profiles.mjs: 既存プロファイルの一覧・説明の登録（毎回発明しないための同梱スクリプト）
 #   - .env.example: プロファイル置き場のパス設定。`.env` にコピーすればリポジトリごとに変更可
@@ -92,14 +92,14 @@ meta:
   requires_skills: using-playwright-cli
   status: experimental
   description: 可視ブラウザでユーザーに認証させ、永続プロファイルでログインを持ち越す手順と禁止事項
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - using-playwright-cli
 ---
 name: using-playwright-cli
 description: Drives a browser from the shell with `playwright-cli` (`npx playwright cli`), grounded in a local snapshot of the skill microsoft/playwright itself ships. Use when asked to open / navigate / click / fill / snapshot a page, take screenshots or PDFs, mock requests, record a trace or video, manage browser sessions, cookies or storage state, or run and debug Playwright tests from the command line; when first exploring an unfamiliar site (robots.txt / sitemap recon before opening a browser); when turning a browser procedure into a script; also when asked what `playwright-cli install --skills` installs.
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(playwright-cli:*) PowerShell(npx:*) PowerShell(npm:*)
 # 同梱ファイル:
 #   - download_playwright_cli_skill.py: upstream スナップショット取得（!`` で起動時に実行）
 #   - output/playwright-cli/: upstream の playwright-cli スキル本体（生成物。手で編集しない）
@@ -121,5 +121,5 @@ meta:
   requires_skills: none
   status: experimental
   description: playwright-cli 同梱スキルのミラーと、偵察・スクリプト化の自前手順へのルーター
-  version: 1.0.0
+  version: 1.0.1
 ---

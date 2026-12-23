@@ -1,7 +1,7 @@
 ---
 name: using-playwright-cli
 description: Drives a browser from the shell with `playwright-cli` (`npx playwright cli`), grounded in a local snapshot of the skill microsoft/playwright itself ships. Use when asked to open / navigate / click / fill / snapshot a page, take screenshots or PDFs, mock requests, record a trace or video, manage browser sessions, cookies or storage state, or run and debug Playwright tests from the command line; when first exploring an unfamiliar site (robots.txt / sitemap recon before opening a browser); when turning a browser procedure into a script; also when asked what `playwright-cli install --skills` installs.
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(playwright-cli:*) PowerShell(npx:*) PowerShell(npm:*)
 # 同梱ファイル:
 #   - download_playwright_cli_skill.py: upstream スナップショット取得（!`` で起動時に実行）
 #   - output/playwright-cli/: upstream の playwright-cli スキル本体（生成物。手で編集しない）
@@ -23,7 +23,7 @@ meta:
   requires_skills: none
   status: experimental
   description: playwright-cli 同梱スキルのミラーと、偵察・スクリプト化の自前手順へのルーター
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/download_playwright_cli_skill.py"`

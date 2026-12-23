@@ -1,7 +1,7 @@
 ---
 name: apify-docs
 description: Use when answering questions about Apify (apify.com / docs.apify.com) — Actors (serverless scraping/automation programs), Apify Store and finding an Actor for a task, running Actors via the REST API v2 / `apify-client` (JS/Python) / Apify MCP server, building Actors with the Apify SDK (JS/Python) and Apify CLI (actor.json, input/output/dataset schemas, Standby mode, deployment), storage (datasets, key-value stores, request queues), proxy, schedules/tasks/webhooks, pricing and Actor monetization (pay-per-event, pay-per-result, rental), limits, and integrations (Claude Code, Cursor, LangChain, n8n, Make, Zapier, etc.). Grounds answers in the latest official docs and Store data instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
@@ -13,7 +13,7 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Apify docs snapshot (docs.apify.com / apify.com llms.txt + curated excerpt) with per-page .md fetch and public Store search
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`

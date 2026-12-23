@@ -1,7 +1,7 @@
 ---
 name: ai-sdk-docs
 description: Use when answering questions about the Vercel AI SDK (the `ai` package, `@ai-sdk/*` providers, AI SDK Core/UI) — generateText/streamText, generateObject/streamObject, tools, ToolLoopAgent, useChat/useCompletion/useObject, embeddings, image/speech/transcription, providers, AI Gateway, or React/Next.js/Vue/Svelte/Node integrations. Grounds answers in the latest official docs (ai-sdk.dev) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
@@ -13,7 +13,7 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Official AI SDK docs snapshot (llms.txt / sitemap.md) plus search-docs and per-page .md fetch from ai-sdk.dev
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`

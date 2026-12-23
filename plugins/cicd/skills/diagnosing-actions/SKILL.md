@@ -3,7 +3,7 @@ name: diagnosing-actions
 description: GitHub Actionsの失敗原因を特定する。runやjobのURL、PR番号、PRのURLを渡されたとき、CIが落ちているとき、Actionsの失敗ログを調べるときに使う。ワークフローの再実行やPRへの書き込みは行わない。
 argument-hint: "[ActionsのURL | PR番号 | PRのURL]"
 arguments: [target]
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/actions_report.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/actions_report.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/actions_report.py *)
 # 前提: gh CLI が PATH にあり、`gh auth login` 済みであること。未インストール・未認証はスクリプトがエラーで終了する。
 # 読み取り専用。gh pr view / gh run view / gh api (GET) のみ。再実行・watch・コメント・merge はしない。
 # 失敗ログは temp/actions/ に切り出し、INDEX.md から必要なファイルだけを読む。全文を会話に出さない。
@@ -17,7 +17,7 @@ meta:
   requires_skills: none
   status: experimental
   description: Actionsの失敗ログを temp/actions の INDEX 付きファイルに切り出して原因箇所を読めるようにする
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 GitHub Actions の失敗を特定する。**行うのは失敗情報の読み取りだけ**で、ワークフローの再実行、`gh run watch`、PRへのコメント、approve、merge はしない。

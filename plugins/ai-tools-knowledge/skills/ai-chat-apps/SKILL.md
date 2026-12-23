@@ -5,7 +5,7 @@
 # 情報源・スクリプトの出自・索引の更新手順は同階層の README.md（メンテナ向け）。
 name: ai-chat-apps
 description: Use when answering questions about the consumer chat apps ChatGPT (chatgpt.com), Gemini (gemini.google.com) and Claude (claude.ai), including their Windows/macOS desktop apps — features, settings, how-to steps, plan limits and availability, or how equivalent features map across the three (projects/notebooks, custom GPTs/Gems/skills/plugins, connectors/apps/custom MCP, memory, deep research, canvas/artifacts, agents). Grounds answers in the official help centers and release notes instead of training-data memory, which goes stale quickly here (features are renamed and retired often). Not for the OpenAI, Gemini or Claude APIs, Claude Code, Codex or Gemini CLI.
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/webref_cli.py *) Read Grep
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" *) Read Grep
 meta:
   tag: []
   requires_repo_tools: none
@@ -16,7 +16,7 @@ meta:
   requires_skills: web-lookup
   status: experimental
   description: Official-source answers about the ChatGPT, Gemini and Claude web and desktop apps, with a cross-app feature map
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # ChatGPT・Gemini・Claude アプリの最新情報
