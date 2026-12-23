@@ -666,21 +666,34 @@ def register_material(source):
     return material
 
 
-def run(args, directory, store):
+def prepare_query(args):
+    """Validate a query command and return its store query, or None for other commands."""
     command = args.command
-    if command == "register":
-        material = register_material(args.material)
-    elif command in ("open", "retry", "result"):
+    if command == "result":
         attempt = session_id(args.session_id)
-        if command == "result" and args.question is not None:
-            identifier(args.question, "$.question")
-    elif command == "search":
+        question = args.question
+        if question is not None:
+            identifier(question, "$.question")
+        return lambda store: store.result(attempt, question)
+    if command == "search":
         filters = search_options(vars(args))
-    elif command == "attempts":
+        return lambda store: {"materials": store.search_materials(**filters)}
+    if command == "attempts":
         if not re.fullmatch(r"[0-9]{1,19}", args.material_version_id):
             raise InputError("$.material_version_id", "Expected a positive material ID")
         version = material_id(int(args.material_version_id))
         cutoff = answer_filter(args.last_answered_since)
+        return lambda store: {"attempts": store.list_attempts(version, last_answered_since=cutoff)}
+    return None
+
+
+def run(args, directory, store):
+    command = args.command
+    query = prepare_query(args)
+    if command == "register":
+        material = register_material(args.material)
+    elif command in ("open", "retry"):
+        attempt = session_id(args.session_id)
 
     with file_lock(directory / "command.lock"):
         if command == "stop":
@@ -691,12 +704,8 @@ def run(args, directory, store):
             stop_runtime(directory)
             runtime = None
         store.initialize()
-        if command == "result":
-            return store.result(attempt, args.question)
-        if command == "search":
-            return {"materials": store.search_materials(**filters)}
-        if command == "attempts":
-            return {"attempts": store.list_attempts(version, last_answered_since=cutoff)}
+        if query is not None:
+            return query(store)
         if command in ("open", "retry"):
             store.check_session(attempt)
 
