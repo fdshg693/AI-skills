@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pathspec"]
+# requires-python = ">=3.11"
+# dependencies = ["pathspec>=1,<2"]
 # ///
 """現在のブランチから指定したマージ先ブランチへPRを作ると仮定し、その差分を出力する。
 

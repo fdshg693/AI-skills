@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pathspec"]
+# requires-python = ">=3.11"
+# dependencies = ["pathspec>=1,<2"]
 # ///
 """GitHub上の既存PRの差分とコメントを gh CLI で取得して出力する。
 

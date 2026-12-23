@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.9"
+# requires-python = ">=3.11"
 # dependencies = []
 # ///
 """Search the local snapshot of Playwright's docs sources (output/docs/**/*.md).
