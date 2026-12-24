@@ -214,21 +214,18 @@ Agent SDKはClaude Code CLIをそのまま子プロセスとして起動して�
 
 単発のコンソール出力を読むのではなく、継続的にクエリ可能なローカル専用の収集基盤(OTel Collector + Loki + Grafana)を`otel-stack/`配下に同梱している。テレメトリの向き先をいつでもこのローカル基盤に切り替えられる。
 
-**このスタックは、さくらのクラウドVM上で恒常稼働している個人ログ基盤 `infra/ai-logs/`(実利用ログを収集する別インフラ。Lokiのホットは14日保持で、それ以前はAzure Blobへ日次アーカイブする。詳細は[README.md](../../../../../infra/ai-logs/README.md))とは無関係の別物である。** デバッグ用の実験的なテレメトリ(スキル動作確認のノイズ)を実利用アーカイブに混ぜないため、独立して使い捨てで起動・破棄する用途に限定している。設定内容は`ai-logs`の`docker/`を参考にしているが、コード・データともに共有しない。
+**使い捨てのデバッグ専用で、実利用のログを集める基盤ではない。** 実験的なテレメトリ(スキル動作確認のノイズ)を実利用のログに混ぜないため、必要なときだけ起動し、終わったら破棄する。既に別の収集先へ送る設定(`~/.claude/settings.json`の`env`や管理者設定)がある端末では、その設定がプロセスの環境変数より優先される。
 
-### `ai-logs`との構成上の違い
+| 項目           | `otel-stack/`                                  |
+| -------------- | ---------------------------------------------- |
+| 稼働場所       | ローカル(Docker Desktop)、使う時だけ起動       |
+| ポート公開     | 全ポートをループバック(`127.0.0.1`)のみに公開  |
+| OTLP受信の認証 | なし                                           |
+| Loki HTTP API  | あり(`127.0.0.1:3100`、直接クエリ用)           |
+| 対象信号       | ログのみ                                       |
+| ログの保持     | なし(使い捨て。`docker compose down -v`で消す) |
 
-| 項目             | `otel-stack/`(このスキル)                      | `infra/ai-logs/`                                                                                 |
-| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 稼働場所         | ローカル(Docker Desktop)、使う時だけ起動       | さくらのクラウドVM、恒常稼働                                                                     |
-| ポート公開       | 全ポートをループバック(`127.0.0.1`)のみに公開  | GrafanaはSSHトンネル経由のみ、OTLPは外部公開(Caddy が TLS で受ける)                              |
-| OTLP受信の認証   | なし(`bearertokenauth` extension不使用)        | TLS(Let's Encrypt の IP 証明書、OTLP/HTTP の 4318 のみ) + `bearertokenauth` でBearerトークン必須 |
-| Lokiのホット公開 | あり(`127.0.0.1:3100`、直接クエリ用)           | なし(VM上のコンテナ間ネットワークのみ)                                                           |
-| 対象信号         | ログのみ                                       | ログのみ                                                                                         |
-| ログの保持       | なし(使い捨て。`docker compose down -v`で消す) | Lokiは14日(Compactorのretention)、それ以前はAzure Blobの日次gzip JSONL                           |
-| 対象ツール       | Claude Codeのデバッグ実験用途                  | Claude Code + Codex CLIの実利用ログ横断収集                                                      |
-
-外部に一切公開しないループバック限定のローカル完結用途のため、VM公開を前提にした`bearertokenauth`のようなトークン認証機構は導入していない。認証はGrafanaの管理者パスワード(`.env`の`GRAFANA_ADMIN_PASSWORD`)のみに絞ってある。
+外部に公開しないので、OTLP受信にトークン認証は入れていない。認証はGrafanaの管理者パスワード(`.env`の`GRAFANA_ADMIN_PASSWORD`)だけ。
 
 ### 起動手順
 
@@ -279,8 +276,6 @@ curl -G "http://localhost:3100/loki/api/v1/query_range" \
   --data-urlencode "limit=50"
 ```
 
-このクエリ構築方法(`{service_name="..."}` によるLogQLクエリ、`query_range`のパラメータ設計)は `infra/ai-logs/scripts/fetch_logs.py` と同じであり、そのまま踏襲できることを実地確認した。
-
 同梱の [`scripts/query_otel_logs.py`](scripts/query_otel_logs.py) を使うと、上記のクエリをAI(Claude)自身が認証情報を直接扱わずにCLIから実行できる(`otel-stack/.env`をスクリプト自身が読み込む)。使い方は `python scripts/query_otel_logs.py --help` を参照。
 
 ### Lokiに取り込まれた際のラベル/属性の扱い
@@ -296,7 +291,7 @@ docker compose down        # コンテナのみ削除、データは保持
 docker compose down -v     # ボリューム(蓄積したログ)も削除
 ```
 
-使い終わったら `docker compose down` でホストに常駐しない状態に戻すこと。継続的に使う場合は起動したままでよい(`ai-logs`とは異なりホストのリソースを消費し続ける点に注意)。
+使い終わったら `docker compose down` でホストに常駐しない状態に戻すこと。継続的に使う場合は起動したままでよい(ホストのリソースを消費し続ける点に注意)。
 
 ### 秘匿情報の扱い
 

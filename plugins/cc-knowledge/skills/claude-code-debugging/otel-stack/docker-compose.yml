@@ -27,7 +27,7 @@ services:
       - ./loki-config.yaml:/etc/loki/local-config.yaml:ro
       - loki-data:/loki
     ports:
-      - "127.0.0.1:3100:3100"   # Loki HTTP API を直接クエリするため、ai-logsと違いホストに公開する
+      - "127.0.0.1:3100:3100"   # Loki HTTP API を直接クエリするため、ホストに公開する
     restart: unless-stopped
 
   grafana:
