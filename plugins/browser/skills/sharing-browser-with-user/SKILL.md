@@ -1,7 +1,7 @@
 ---
 name: sharing-browser-with-user
 description: Opens a real, visible (headed) browser that the agent drives while the USER performs the login themselves in that same window — for sites behind a sign-in, MFA, SSO, CAPTCHA or a consent screen. The session is kept in a persistent profile so the login survives across runs and across sessions. Use when a task needs a logged-in site, when the user says "I'll log in myself" / "use my account" / "don't touch my password", when a previously working automation starts hitting a login wall, or when asked to watch what the browser is doing. For browser work that needs no sign-in, use using-playwright-cli instead.
-allowed-tools: Bash(playwright-cli:*) Bash(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Bash(powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CLAUDE_SKILL_DIR}/scripts/notify-user.ps1 *) Read
+allowed-tools: Bash(playwright-cli:*) Bash(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Bash(powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CLAUDE_SKILL_DIR}/scripts/notify-user.ps1 *) PowerShell(playwright-cli:*) PowerShell(node ${CLAUDE_SKILL_DIR}/scripts/profiles.mjs *) Read
 # 同梱ファイル:
 #   - scripts/profiles.mjs: 既存プロファイルの一覧・説明の登録（毎回発明しないための同梱スクリプト）
 #   - .env.example: プロファイル置き場のパス設定。`.env` にコピーすればリポジトリごとに変更可
@@ -28,10 +28,11 @@ meta:
   dependencies: node, powershell.exe
   requires_install: npm install -g @playwright/cli@latest
   requires_hooks: none
+  needs_skills: using-playwright-cli
   requires_skills: using-playwright-cli
   status: experimental
   description: 可視ブラウザでユーザーに認証させ、永続プロファイルでログインを持ち越す手順と禁止事項
-  version: 1.0.1
+  version: 1.0.3
 ---
 
 # 実ブラウザをユーザーと共有する（認証はユーザーが行う）

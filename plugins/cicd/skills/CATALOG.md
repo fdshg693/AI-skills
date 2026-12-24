@@ -6,7 +6,7 @@ name: diagnosing-actions
 description: GitHub Actionsの失敗原因を特定する。runやjobのURL、PR番号、PRのURLを渡されたとき、CIが落ちているとき、Actionsの失敗ログを調べるときに使う。ワークフローの再実行やPRへの書き込みは行わない。
 argument-hint: "[ActionsのURL | PR番号 | PRのURL]"
 arguments: [target]
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/actions_report.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/actions_report.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/actions_report.py *)
 # 前提: gh CLI が PATH にあり、`gh auth login` 済みであること。未インストール・未認証はスクリプトがエラーで終了する。
 # 読み取り専用。gh pr view / gh run view / gh api (GET) のみ。再実行・watch・コメント・merge はしない。
 # 失敗ログは temp/actions/ に切り出し、INDEX.md から必要なファイルだけを読む。全文を会話に出さない。
@@ -20,7 +20,7 @@ meta:
   requires_skills: none
   status: experimental
   description: Actionsの失敗ログを temp/actions の INDEX 付きファイルに切り出して原因箇所を読めるようにする
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - github-agentic-workflows
@@ -66,7 +66,7 @@ meta:
 ---
 name: pr-agent-docs
 description: Use when answering questions about PR-Agent (also known as Qodo Merge / CodiumAI PR-Agent) — installation (GitHub/GitLab/Bitbucket/Azure/local), configuration, automation, tools such as /review /describe /improve /ask /add_docs /generate_labels /update_changelog, core abilities (interactivity, compression, dynamic context, ticket context), or how to run and customize the open-source PR review agent. Grounds answers in the latest official docs from The-PR-Agent/pr-agent instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *)
 # 前提:
 #   - GitHub CLI (`gh`) が PATH にあること（ファイル取得はこのスキルの download スクリプトが `gh api` を呼ぶ）
 #   - 公開リポジトリの読み取りなので認証は必須ではないが、レート制限回避のため `gh auth login` 済みが望ましい
@@ -81,5 +81,5 @@ meta:
   requires_skills: none
   status: stable
   description: PR-Agent 公式 docs/docs をローカルにミラーして使い方を根拠付きで答えるスキル
-  version: 1.0.1
+  version: 1.0.2
 ---

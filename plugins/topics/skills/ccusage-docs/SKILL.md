@@ -8,7 +8,7 @@
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 name: ccusage-docs
 description: Use when answering questions about ccusage (ccusage.com) — the local CLI that reads coding-agent usage files and reports token usage and estimated costs across Claude Code, Codex, OpenCode, Amp, Droid, Codebuff, Hermes Agent, pi-agent, Goose, OpenClaw, Kilo, Kimi, Qwen, GitHub Copilot CLI, Gemini CLI, Antigravity, Grok Build CLI, and ZCode. Covers installation, data-source locations, config files, environment variables, cost modes, daily/weekly/monthly/session/blocks reports, JSON output, statusline, per-source setup, and raw `ccusage` CLI invocations (flags, subcommands, `ccusage claude daily` / `ccusage grok session`, date filters). Grounds answers in the latest official docs from ccusage.com and the CLI's own `--help` output instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 meta:
   tag: []
   requires_repo_tools: aim
@@ -19,7 +19,7 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Official site (llms.txt) plus bundled `ccusage --help` YAML. Former ccusage-cli-docs lives under cli-help.md / output/cli/.
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`

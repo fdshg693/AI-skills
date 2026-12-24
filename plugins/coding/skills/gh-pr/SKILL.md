@@ -1,7 +1,7 @@
 ---
 name: gh-pr
 description: gh で現在のブランチのPRを作成・状態確認・マージし、GitHub Actions の run の一覧・詳細取得・手動実行・追跡を行う。Actions の失敗原因の調査は cicd プラグインの diagnosing-actions を使う。
-allowed-tools: Bash(gh *), Bash(git *), Bash(python *gh-pr/*.py*)
+allowed-tools: Bash(gh *), Bash(git *), Bash(python *gh-pr/*.py*), PowerShell(gh *), PowerShell(git *), PowerShell(python *gh-pr/*.py*)
 meta:
   tag: []
   requires_repo_tools: none
@@ -12,7 +12,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.1.1
+  version: 1.1.2
 ---
 
 # gh-pr

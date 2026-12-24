@@ -4,7 +4,7 @@
 ---
 name: ai-sdk-docs
 description: Use when answering questions about the Vercel AI SDK (the `ai` package, `@ai-sdk/*` providers, AI SDK Core/UI) — generateText/streamText, generateObject/streamObject, tools, ToolLoopAgent, useChat/useCompletion/useObject, embeddings, image/speech/transcription, providers, AI Gateway, or React/Next.js/Vue/Svelte/Node integrations. Grounds answers in the latest official docs (ai-sdk.dev) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
@@ -16,14 +16,14 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Official AI SDK docs snapshot (llms.txt / sitemap.md) plus search-docs and per-page .md fetch from ai-sdk.dev
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - apify-docs
 ---
 name: apify-docs
 description: Use when answering questions about Apify (apify.com / docs.apify.com) — Actors (serverless scraping/automation programs), Apify Store and finding an Actor for a task, running Actors via the REST API v2 / `apify-client` (JS/Python) / Apify MCP server, building Actors with the Apify SDK (JS/Python) and Apify CLI (actor.json, input/output/dataset schemas, Standby mode, deployment), storage (datasets, key-value stores, request queues), proxy, schedules/tasks/webhooks, pricing and Actor monetization (pay-per-event, pay-per-result, rental), limits, and integrations (Claude Code, Cursor, LangChain, n8n, Make, Zapier, etc.). Grounds answers in the latest official docs and Store data instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
@@ -35,7 +35,7 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Apify docs snapshot (docs.apify.com / apify.com llms.txt + curated excerpt) with per-page .md fetch and public Store search
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - ccusage-docs
@@ -49,7 +49,7 @@ meta:
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 name: ccusage-docs
 description: Use when answering questions about ccusage (ccusage.com) — the local CLI that reads coding-agent usage files and reports token usage and estimated costs across Claude Code, Codex, OpenCode, Amp, Droid, Codebuff, Hermes Agent, pi-agent, Goose, OpenClaw, Kilo, Kimi, Qwen, GitHub Copilot CLI, Gemini CLI, Antigravity, Grok Build CLI, and ZCode. Covers installation, data-source locations, config files, environment variables, cost modes, daily/weekly/monthly/session/blocks reports, JSON output, statusline, per-source setup, and raw `ccusage` CLI invocations (flags, subcommands, `ccusage claude daily` / `ccusage grok session`, date filters). Grounds answers in the latest official docs from ccusage.com and the CLI's own `--help` output instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 meta:
   tag: []
   requires_repo_tools: aim
@@ -60,14 +60,14 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Official site (llms.txt) plus bundled `ccusage --help` YAML. Former ccusage-cli-docs lives under cli-help.md / output/cli/.
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 - codegraph-docs
 ---
 name: codegraph-docs
 description: Use when exploring a codebase with CodeGraph (colbymchenry/codegraph) via MCP codegraph_explore or CLI `codegraph explore` — symbols, callers, callees, impact, or how code flows — before falling back to grep/Read, or when answering questions about CodeGraph itself (install, MCP, CLI flags and subcommands such as --max-files / --json / serve --mcp, indexing, languages, agent integrations). Grounds product answers in the local official-docs snapshot from colbymchenry/codegraph site/src/content/docs, and CLI interface answers in the bundled `codegraph --help` YAML.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # 同梱ファイル: using-codegraph.md（地図は files/status、流れは explore）/ cli-help.md（フラグ一次情報）/ output/（公式docs）/ output/cli/（--help YAML）
 # 前提:
 #   - コード探索には `codegraph` が PATH にあり、対象プロジェクトに `.codegraph/` 索引があること
@@ -85,14 +85,14 @@ meta:
   requires_skills: none
   status: stable
   description: CodeGraph 公式docsミラー、CLI --help YAML、MCP/CLI 実行時判断
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - deepseek-harness-docs
 ---
 name: deepseek-harness-docs
 description: Use when answering questions about DeepSeek Harness (`dsh`) - its Web UI, CLI profiles, Python SDK, model providers, permissions, sessions, plugins, Cordis APIs, tools, or architecture. Grounds answers in the current English-only official documentation at deepseek-harness.github.io instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # The bundled downloader refreshes the English-only index at skill startup.
 meta:
   tag: []
@@ -104,14 +104,14 @@ meta:
   requires_skills: none
   status: stable
   description: Official English DeepSeek Harness documentation index
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - langchain-docs
 ---
 name: langchain-docs
 description: Use when answering questions about LangChain, LangGraph, LangSmith, or langchain-ai's Python/JavaScript SDKs and integration packages (chat models, agents, tools, retrieval/RAG, checkpointers, MCP adapters, etc.) — API signatures, parameters, return types, which package/class to use, or deprecated-vs-current patterns (e.g. LLMChain/AgentExecutor vs create_agent). Grounds answers in the latest official API reference (reference.langchain.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
@@ -123,14 +123,14 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - linear-docs
 ---
 name: linear-docs
 description: Use when answering questions about Linear, the linear.app issue tracker and product planning tool — issues, projects, cycles, initiatives, roadmaps, triage, intake, views, labels, workflows, SLAs, customer requests, Linear Agents and automation, integrations (GitHub, GitLab, Slack, Zendesk, etc.), workspace administration, importers, the Linear GraphQL API, the @linear/sdk TypeScript SDK, webhooks, OAuth apps, agent development, and the Linear MCP server. Grounds answers in the latest official Linear documentation instead of training-data memory. Not for linear algebra or other uses of the word "linear".
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # スキル起動時に linear.app/llms.txt の索引スナップショットを取得する（24時間freshness、--forceで再取得）。
 # network access to linear.app (and raw.githubusercontent.com for the GraphQL schema) is required.
 meta:
@@ -143,14 +143,14 @@ meta:
   requires_skills: aim-cli
   status: experimental
   description: Linear documentation index snapshot (linear.app/llms.txt) plus per-page .md fetch, on-demand GraphQL schema and changelog fetch
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - litellm-docs
 ---
 name: litellm-docs
 description: Use when answering questions about LiteLLM SDK or LiteLLM Proxy/Gateway documentation — routing and load balancing, providers and model configuration, authentication, budgets, guardrails, observability, pass-through endpoints, or API usage. Grounds answers in current official pages under docs.litellm.ai/docs instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # The URL index is refreshed at skill startup; network access to docs.litellm.ai is required.
 # The pinned Markdown fallback is used only when a rendered page is insufficient.
 meta:
@@ -163,14 +163,14 @@ meta:
   requires_skills: none
   status: stable
   description: Current LiteLLM technical documentation indexed from the official sitemap
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - openrouter-docs
 ---
 name: openrouter-docs
 description: Use when answering questions about OpenRouter (openrouter.ai) — the unified API for routing requests across many LLM providers/models, its Agent SDK, Client SDKs (TypeScript/Python/Go), REST API reference, model routing/variants (:nitro, :online, :thinking, etc.), plugins, guardrails, presets, workspaces, pricing/BYOK, or integrating OpenRouter with coding agents (Claude Code, Cursor, Codex CLI, etc.). Grounds answers in the latest official docs (openrouter.ai/docs) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
@@ -182,7 +182,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.8
 ---
 
 - replit-docs
@@ -206,7 +206,7 @@ meta:
 ---
 name: vercel-docs
 description: Use when answering questions about Vercel — deployments, builds, Vercel Functions and Fluid compute, runtimes, Routing Middleware, CDN/caching/ISR, environment variables, domains/DNS, the Vercel CLI, the Vercel REST API/SDK, AI Gateway, Sandbox, storage (Blob/KV/Edge Config/Postgres), observability, firewall/WAF, and other products documented on vercel.com/docs. Grounds answers in the latest official Vercel documentation instead of training-data memory, which may be stale or predate product changes, aliases, and deprecations.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # スキル起動時に vercel.com/docs の索引スナップショットを取得する（24時間freshness、--forceで再取得）。
 # network access to vercel.com is required.
 meta:
@@ -219,31 +219,5 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Vercel documentation snapshot (llms.txt / products.md / sitemap.md / taxonomy.json) plus per-page .md fetch from vercel.com
-  version: 1.0.2
----
-
-- writing-mermaid-diagrams
----
-# 同梱ファイル: renderer-differences.md（表示環境ごとの差異）/ readability-techniques.md（見やすさ・メンテしやすさのテクニック）
-# skill-search（discovering-skills経由）で確認済み: このリポジトリにMermaid固有の既存スキルはなし（2026-08時点）
-# writing-skill-webの判断（静的スナップショット vs 動的検索/取得）: mermaid.js.orgはllms.txt/llms-full.txtを公開していない
-# （https://mermaid.js.org/llms.txt・llms-full.txt とも2026-08-10時点で404）ため静的スナップショットの型は使わず、
-# 動的検索/取得パターンを採用（web-lookup/tav-cliへ委譲。WEB検索クライアントを自前実装しない）
-# requires_env(TAVILY_API_KEY)はweb-lookup/tav-cli経由の任意依存。未設定でも本文の静的な記述だけで大半は足りる
-name: writing-mermaid-diagrams
-description: Use when writing or editing Mermaid diagrams (flowchart, sequence, class, state, ER, etc.) in Markdown files, SKILL.md docs, PR descriptions, or Claude Artifacts. Covers two failure modes that plain Mermaid knowledge misses — diagrams that render differently (or break) across VS Code preview / Mermaid Live Editor / GitHub / Claude Artifacts, and diagrams that are technically valid but hard to read (crossing edges, unlabeled arrows, oversized graphs) or hard to maintain (unstable node IDs, no comments).
-meta:
-  tag: []
-  requires_repo_tools: none
-  requires_env: TAVILY_API_KEY
-  dependencies: none
-  requires_install: none
-  requires_hooks: none
-  requires_skills: web-lookup, tav-cli
-  status: experimental
-  description: no description
-  version: 1.1.1
-# このスキル自身はMermaid公式ドキュメントのミラーを持たない。理由と仕組みは次の通り。
-
-# - `mermaid.js.org`は`llms.txt`/`llms-full.txt`（AI向けの索引・全文ダンプ）を公開していない（2026-08-10時点で両方404）。そのため`langchain-docs`/`openrouter-docs`スキルが使う「ダウンロードスクリプト同梱＋freshnessチェック」の型（静的スナップショットパターン、詳細は`writing-skill-web`スキル参照）は使わない。
+  version: 1.0.3
 ---

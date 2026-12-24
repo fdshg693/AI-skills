@@ -98,8 +98,8 @@ Bash・PowerShell・Monitorコマンドをファイルシステム・ネット�
 
 | キー                                       | 説明                                                                                                                                                                                                                                                      | 例                                                          |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `model`                                    | デフォルトモデルの上書き。1セッションだけなら`--model`か`ANTHROPIC_MODEL`                                                                                                                                                                                 | `"claude-sonnet-5-5"`                                       |
-| `fallbackModel`                            | 主モデルが過負荷の時に順に試すモデル（最大3つ、マージされず最優先のファイルが全体を上書き）                                                                                                                                                               | `["claude-sonnet-5-5", "claude-haiku-5-5"]`                 |
+| `model`                                    | デフォルトモデルの上書き。1セッションだけなら`--model`か`ANTHROPIC_MODEL`                                                                                                                                                                                 | `"claude-sonnet-5-6"`                                       |
+| `fallbackModel`                            | 主モデルが過負荷の時に順に試すモデル（最大3つ、マージされず最優先のファイルが全体を上書き）                                                                                                                                                               | `["claude-sonnet-5-6", "claude-haiku-5-5"]`                 |
 | `alwaysThinkingEnabled`                    | 拡張思考をデフォルトでON                                                                                                                                                                                                                                  | `true`                                                      |
 | `effortLevel`                              | モデルごとの保存値（`modelSettings`）がない場合の既定のreasoning effort（`low`/`medium`/`high`/`xhigh`）。`/effort`はモデルごとに`modelSettings`へ保存する（v2.1.251以降）。ユーザー設定のトップレベル`effortLevel`は旧形式で、Opus 5.5以降では無視される | `"xhigh"`                                                   |
 | `env`                                      | 全セッション・サブプロセスに適用する環境変数                                                                                                                                                                                                              | `{"FOO": "bar"}`                                            |
@@ -126,19 +126,19 @@ Bash・PowerShell・Monitorコマンドをファイルシステム・ネット�
 
 同じ挙動が環境変数と設定キーの両方にある場合、**環境変数が優先**される（例: `ANTHROPIC_MODEL`が`model`設定より優先）。CLIフラグ・セッション内コマンドとの優先順位は機能ごとに異なる（例: `--model`/`/model` > `ANTHROPIC_MODEL`、`CLAUDE_CODE_EFFORT_LEVEL` > `/effort`）。環境変数は起動時に読み込まれるため、変更は次回起動から反映される。
 
-| 変数                                         | 用途                                                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`                          | APIキー（サブスクリプションより優先。対話モードでは初回承認が必要、`unset`で元に戻せる）              |
-| `ANTHROPIC_MODEL`                            | 使用モデル名の指定                                                                                    |
-| `BASH_DEFAULT_TIMEOUT_MS`                    | 長時間実行bashコマンドのデフォルトタイムアウト（デフォルト120000ms）                                  |
-| `MAX_THINKING_TOKENS`                        | 拡張思考のトークン予算上限。`0`で無効化（Opus 5.5・Sonnet 5.5・Haiku 5.5・Fable系では無効化できない） |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | 1リクエストの最大出力トークン数（増やすとauto-compactionまでの実効コンテキストが減る）                |
-| `DISABLE_AUTOUPDATER`                        | バックグラウンド自動更新を無効化（`claude update`は手動実行可）                                       |
-| `DISABLE_COST_WARNINGS`                      | コスト警告メッセージを無効化                                                                          |
-| `DO_NOT_TRACK`                               | テレメトリをオプトアウト（`DISABLE_TELEMETRY`と同等、業界共通の慣習に準拠）                           |
-| `HTTP_PROXY` / `HTTPS_PROXY`                 | プロキシサーバー指定                                                                                  |
-| `CLAUDE_CODE_USE_POWERSHELL_TOOL`（Windows） | PowerShellツールの有効化。Git Bash未導入なら自動有効、導入済みなら`1`でopt-in                         |
-| `CLAUDE_CODE_GIT_BASH_PATH`（Windows）       | Git Bash（`bash.exe`）がPATH上に無い場合の明示パス指定                                                |
+| 変数                                         | 用途                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`                          | APIキー（サブスクリプションより優先。対話モードでは初回承認が必要、`unset`で元に戻せる）                      |
+| `ANTHROPIC_MODEL`                            | 使用モデル名の指定                                                                                            |
+| `BASH_DEFAULT_TIMEOUT_MS`                    | 長時間実行bashコマンドのデフォルトタイムアウト（デフォルト120000ms）                                          |
+| `MAX_THINKING_TOKENS`                        | 拡張思考のトークン予算上限。`0`で無効化（Opus 5.5/5.6・Sonnet 5.5/5.6・Haiku 5.5・Fable系では無効化できない） |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | 1リクエストの最大出力トークン数（増やすとauto-compactionまでの実効コンテキストが減る）                        |
+| `DISABLE_AUTOUPDATER`                        | バックグラウンド自動更新を無効化（`claude update`は手動実行可）                                               |
+| `DISABLE_COST_WARNINGS`                      | コスト警告メッセージを無効化                                                                                  |
+| `DO_NOT_TRACK`                               | テレメトリをオプトアウト（`DISABLE_TELEMETRY`と同等、業界共通の慣習に準拠）                                   |
+| `HTTP_PROXY` / `HTTPS_PROXY`                 | プロキシサーバー指定                                                                                          |
+| `CLAUDE_CODE_USE_POWERSHELL_TOOL`（Windows） | PowerShellツールの有効化。Git Bash未導入なら自動有効、導入済みなら`1`でopt-in                                 |
+| `CLAUDE_CODE_GIT_BASH_PATH`（Windows）       | Git Bash（`bash.exe`）がPATH上に無い場合の明示パス指定                                                        |
 
 こちらも全変数一覧（300以上）は公式ドキュメント参照。
 

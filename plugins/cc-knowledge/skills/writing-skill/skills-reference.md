@@ -103,7 +103,7 @@ Source: [skills.md#frontmatter-reference](https://code.claude.com/docs/en/skills
 | `arguments`                | 任意 | `$name`置換用の名前付き位置引数。スペース区切り文字列またはYAMLリストで指定                                                                                            |
 | `disable-model-invocation` | 任意 | `true`にするとClaudeによる自動起動を禁止し、ユーザーの`/name`呼び出しのみ許可。副作用のあるワークフロー(`/deploy`等)向け。デフォルト`false`                            |
 | `user-invocable`           | 任意 | `false`にすると`/`メニューから隠れ、Claudeのみが呼び出せる。背景知識用スキル向け。デフォルト`true`                                                                     |
-| `allowed-tools`            | 任意 | このスキルが有効な間、確認なしで使えるツール。スペース/カンマ区切り文字列 or YAMLリスト                                                                                |
+| `allowed-tools`            | 任意 | このスキルが有効な間、確認なしで使えるツール。スペース/カンマ区切り文字列 or YAMLリスト。シェルごとの書き方は後述                                                      |
 | `disallowed-tools`         | 任意 | このスキルが有効な間、Claudeの利用可能なツールプールから除外するツール。次のメッセージで解除される                                                                     |
 | `model`                    | 任意 | このスキル実行中に使うモデル。`/model`と同じ値、または`inherit`を指定可能。今回のターンのみ有効                                                                        |
 | `effort`                   | 任意 | このスキル実行中のeffortレベル(`low`/`medium`/`high`/`xhigh`/`max`)。省略時はセッションの設定を継承                                                                    |
@@ -132,6 +132,22 @@ Source: [skills.md#frontmatter-reference](https://code.claude.com/docs/en/skills
 | プラグインルートの`SKILL.md`                   | フロントマターの`name`（フォールバックでプラグインのディレクトリ名）     | `name: review` → `/my-plugin:review`                                                               |
 
 プラグインルート直下の`SKILL.md`では、`name`がコマンドの末尾セグメント全体になる（省略時はプラグインのディレクトリ名）。
+
+## `allowed-tools`のシェルごとの書き方
+
+WindowsではClaudeがPowerShellツールからもコマンドを起動する。`Bash(...)`のルールはPowerShellツールに効かず、逆も同じなので、本文でClaudeに実行させるコマンドには同じ範囲の両方を並べる。
+
+```yaml
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *)
+```
+
+- **パスの引用符の有無を本文のコマンドとそろえる。** ルールが引用符なしで本文が引用符付き（またはその逆）だと、`Bash(...)`でも`PowerShell(...)`でも一致せず拒否される
+- `${CLAUDE_SKILL_DIR}`は`PowerShell(...)`の中でも置き換わる。公式ドキュメントにはBashのルールについてしか書かれていないが、Claude Code 2.1.354で実測した
+- つないだコマンドは1つずつ照合され、許可に無いコマンド（実測では`python -c`）が混ざると全体が止まる。`Select-Object`へのパイプは許可に無くても通る
+- `*`が2つ以上あるルールの末尾の` *`は、引数なしのコマンドに一致しない（`Bash(python "${CLAUDE_SKILL_DIR}/*.py" *)`は`foo.py --force`に一致し、`foo.py`だけには一致しない）。引数なしで実行させるなら、スクリプト名を直接書いて`*`を末尾の1つだけにする
+- `PowerShell(powershell.exe ...)`は書いても許可されなかった（Claude Code 2.1.354で実測。`Bash(powershell.exe ...)`は効く）
+- 起動時の注入（`` !`<command>` ``）でしかコマンドを使わないスキルには`PowerShell(...)`は要らない。注入は既定でBashで動く
+- `PowerShell(*)`のように、元の`Bash(...)`より広い範囲にはしない。`mkdir -p`のようにPowerShellでは別の意味になるコマンドは写さない
 
 ## 誰が呼び出せるかの制御
 

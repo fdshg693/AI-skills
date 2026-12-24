@@ -11,7 +11,7 @@ meta:
   requires_skills: github-copilot-docs, vscode-copilot-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # GitHub Copilot instruction ファイルの設計・作成
@@ -32,6 +32,12 @@ GitHub Copilot にリポジトリの前提、開発規約、ビルド・テス�
 | エージェント向けの階層的な指示   | `AGENTS.md`                                   | リポジトリ内の適切なディレクトリに置く。Copilot が作業する場所に最も近いファイルを優先する。複数 AI ツールで共有する場合に選ぶ。                                                                                  |
 | 一度の作業を再利用するプロンプト | `*.prompt.md`                                 | instruction ではない。常時適用ではなく、タスク開始時に呼び出すテンプレートが目的ならこちらを選ぶ。                                                                                                                |
 | 特定分野の手順・能力             | Agent Skill                                   | 長い手順、スクリプト、専門知識が必要な場合に選ぶ。短い常時ルールを Skill に置き換えない。                                                                                                                         |
+
+どのファイルを読むかはホストと機能ごとに違う。公式の対応表 [Support for different types of custom instructions](https://docs.github.com/en/copilot/reference/custom-instructions-support) で、対象ホストが選んだファイルを読むかを確かめる。取り違えやすい点:
+
+- GitHub.com の Copilot Chat は、対応表では `.github/copilot-instructions.md` だけを読む。ただし同じ公式ドキュメントの [優先順位の説明](https://docs.github.com/en/copilot/concepts/response-customization#precedence-of-custom-instructions) には path-specific instructions と `AGENTS.md` も並ぶ（2026-12 時点で食い違っている）。Chat に効くことを前提にした設計にしない。
+- GitHub.com の code review は `AGENTS.md`・`CLAUDE.md`・`GEMINI.md`・`REVIEW.md` も読む。IDE の code review は `.github/copilot-instructions.md` だけ（JetBrains・Xcode は path-specific instructions も読む。Eclipse は custom instructions 非対応）。
+- cloud agent と Copilot CLI は repository-wide・path-specific・`AGENTS.md`（または `CLAUDE.md`・`GEMINI.md`）を読む。
 
 `CLAUDE.md` と `GEMINI.md` は他のエージェントとの互換性が必要な場合だけ検討する。対象ホストが解釈するかを公式ドキュメントで確認し、同じルールを複数ファイルへ無批判に複製しない。
 
@@ -116,7 +122,7 @@ GitHub.com の path-specific instructions で cloud agent と code review の片
 - 記述した command、path、version、設定名が実際に存在し、記述順に実行できる。
 - 代表的な対象ファイルを選び、どの instruction が適用されるべきかを glob と既存ファイルから確認する。
 - VS Code では Chat の References または customization diagnostics で読み込まれたファイルを確認する。inline suggestions は custom instructions の対象外なので、適用確認に使わない。
-- GitHub.com では repository を Chat に添付して参照一覧を確認し、cloud agent / code review の path-specific 対応範囲と設定を確認する。
+- GitHub.com では repository を Chat に添付して参照一覧を確認する。ただし対応表では Chat が読むのは `.github/copilot-instructions.md` だけなので、path-specific instructions と `AGENTS.md` の確認には使わない。code review は PR の head ブランチにある指示を読むので、指示ファイルを変えた PR でそのまま試す。リポジトリ設定の「Use custom instructions when reviewing pull requests」が有効かも確認する。
 - instruction に書かれた検証 command を実行し、失敗した場合は失敗を隠さず、原因と代替手順を本文または報告に残す。
 
 複数ファイルが同時に適用される環境では、適用順を前提にしない。個人・repository・organization の instruction が重なる場合も、競合を避けるように役割を分け、同じルールを異なる優先度の場所へ複製しない。

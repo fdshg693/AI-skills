@@ -3,10 +3,10 @@
 # 棲み分け: CLIのオプションやサブコマンドの確認はclaude-cli-docs、Claude Codeの機能仕様はclaude-code-docsを使う。
 # 副作用（コード変更・シェル実行）とAPI課金があるため、ユーザーが明示的に呼び出した場合だけ使う。
 name: claude-cli-use
-description: Use when delegating a coding, analysis, or research task to the Claude Code CLI (`claude`) as a one-shot non-interactive worker, including choosing Sonnet, Haiku, or Fable by task difficulty. Do not use for interactive Claude Code sessions or for answering detailed CLI option questions.
+description: Use when delegating a coding, analysis, or research task to the Claude Code CLI (`claude`) as a one-shot non-interactive worker, including choosing Sonnet, Haiku, or Opus by task difficulty. Do not use for interactive Claude Code sessions or for answering detailed CLI option questions.
 argument-hint: <claude CLIに委譲するタスクの説明>
 disable-model-invocation: true
-allowed-tools: Bash(claude *)
+allowed-tools: Bash(claude *), PowerShell(claude *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -17,7 +17,7 @@ meta:
   requires_skills: claude-cli-docs, claude-code-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.5
 ---
 
 # Claude CLI 非対話実行
@@ -38,37 +38,39 @@ CLIのオプションや現在のモデルIDに不確実さがある場合は、
 | ------------------------------------------------------------------------ | ------------------ | --------- |
 | 通常の実装、レビュー、設計、日常的なコード作業                           | **Sonnet（既定）** | `sonnet`  |
 | 事実収集、広範囲の読み取り、ログ・ドキュメント調査、要約                 | **Haiku**          | `haiku`   |
-| 難しい設計判断、複雑なデバッグ、セキュリティ・正確性が最重要の高度な推論 | **Fable**          | `fable`   |
+| 難しい設計判断、複雑なデバッグ、セキュリティ・正確性が最重要の高度な推論 | **Opus**           | `opus`    |
 
 - 判断に迷ったら`sonnet`を使う。
 - 調査タスクでも、変更の実装や難しい因果推論が主目的なら`sonnet`を使う。読み取り量が多いだけで高度な推論が必要でなければ`haiku`を使う。
-- Fableが適切だと判断したら、実行前に「なぜFableが必要か」「Sonnetとの差」「実行するコマンド」を提示し、ユーザーの明示的な承認（例:「Fableで実行して」）を得るまでCLIを実行しない。承認がなければ`sonnet`で実行するか、ユーザーに選択を求める。
-- `model not found`が出た場合だけ`claude --help`で利用可能なモデル指定を確認する。Fableを別モデルへ黙って置き換えない。
+- Fable（`--model fable`）はOpusより高額なので既定では使わない。ユーザーが指定したときか、Opusでは足りないと判断して承認を得たときだけ使う。後者では実行前に「なぜFableが必要か」「Opusとの差」「実行するコマンド」を提示し、ユーザーの明示的な承認（例:「Fableで実行して」）を得るまでCLIを実行しない。
+- `model not found`が出た場合だけ`claude --help`で利用可能なモデル指定を確認する。指定されたモデルを別モデルへ黙って置き換えない。
 
 ## 実行の基本形
 
-通常の委譲はSonnetで行う。
+通常の委譲はSonnetで行う。どの実行にも`--max-budget-usd`で費用の上限を付ける（金額はタスクの規模で決める）。
 
 ```bash
-claude -p --model sonnet "<タスクの説明>"
+claude -p --model sonnet --max-budget-usd 1 "<タスクの説明>"
 ```
 
 調査・要約など、変更を伴わないタスクはHaikuと読み取り用ツール制限を併用する。
 
 ```bash
-claude -p --model haiku --tools Read,Grep,Glob --permission-mode plan "<調査タスクの説明>"
+claude -p --model haiku --max-budget-usd 0.2 --tools Read,Grep,Glob --permission-mode plan "<調査タスクの説明>"
 ```
 
-Fableは承認後にだけ実行する。
+難しい推論を要するタスクはOpusで行う。
 
 ```bash
-claude -p --model fable "<高度な推論を要するタスクの説明>"
+claude -p --model opus --max-budget-usd 2 "<高度な推論を要するタスクの説明>"
 ```
 
 - `-p`/`--print`を必ず付け、単発の結果を受け取る。後続処理で機械的に解析する場合だけ`--output-format json`を追加する。
+- `--max-budget-usd`は`--print`のときだけ効く。呼び出し側の費用上限は委譲先に及ばないので、委譲先のコマンドに必ず付ける。
 - プロンプトには、目的、対象範囲、期待する出力、変更可否、検証方法を明記する。大きなタスクは独立した小さな委譲に分割する。
 - 現在の作業ディレクトリを委譲先として使い、必要な追加ディレクトリだけ`--add-dir`で許可する。
-- 委譲先もプロジェクト配下の`CLAUDE.md`、設定、スキル等を読み込むことがある。読み込みによる前提や副作用が不要な読み取り専用タスクでは、プロンプトで対象と禁止事項を明示し、必要に応じて`--bare`や`--tools`で範囲を絞る。
+- 委譲先もプロジェクト配下の`CLAUDE.md`、設定、スキル等を読み込むことがある。読み込みによる前提や副作用が不要な読み取り専用タスクでは、プロンプトで対象と禁止事項を明示し、必要に応じて`--tools`で範囲を絞る。
+- `--bare`は`CLAUDE.md`の自動読み込み・フック・プラグイン同期なども止めるが、認証が`ANTHROPIC_API_KEY`（または`--settings`で渡す`apiKeyHelper`）に限られ、OAuthログインやキーチェーンを読まない。APIキーで認証している環境でだけ使い、使えるか分からなければ付けない。
 
 ## 権限と副作用
 

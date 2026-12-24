@@ -329,89 +329,88 @@ def display_check(name: str, workflow: str, url: str) -> str:
     return f"{prefix} {url}".strip()
 
 
+def _build_actions_check(name: str, workflow: str, conclusion: str, url: str) -> ParsedCheck | None:
+    parsed_url = parse_url(url) if url else None
+    if parsed_url is None or parsed_url.kind not in {"run", "job"}:
+        return None
+    return ParsedCheck(
+        name=name,
+        workflow=workflow,
+        conclusion=conclusion,
+        url=url,
+        repo=parsed_url.repo,
+        run_id=parsed_url.run_id,
+        job_id=parsed_url.job_id,
+        attempt=parsed_url.attempt,
+    )
+
+
+def _record_failure(
+    summary: RollupSummary,
+    name: str,
+    workflow: str,
+    conclusion: str,
+    url: str,
+    shown: str,
+) -> None:
+    normalized = conclusion if conclusion in LOG_CONCLUSIONS else "failure"
+    check = _build_actions_check(name, workflow, normalized, url)
+    if check is None:
+        summary.external_failures.append(shown)
+        return
+    summary.failed_actions.append(check)
+
+
+def _classify_rollup_item(
+    item: dict,
+    summary: RollupSummary,
+    cancelled_checks: list[tuple[ParsedCheck | None, str]],
+) -> None:
+    name = check_name(item)
+    workflow = str(item.get("workflowName") or "")
+    url = check_url(item)
+    raw_conclusion = normalize_conclusion(item.get("conclusion"))
+    state = normalize_conclusion(item.get("state"))
+    conclusion = raw_conclusion or state
+    status = normalize_conclusion(item.get("status") or state)
+    shown = display_check(name, workflow, url)
+
+    if not raw_conclusion and state in {"pending", "expected"}:
+        summary.pending.append(shown)
+        return
+    if not conclusion and (status in PENDING_STATES or status == ""):
+        summary.pending.append(shown)
+        return
+    if conclusion in {"success", "neutral", "pass", "passing"}:
+        summary.success_count += 1
+        return
+    if conclusion == "skipped":
+        summary.skipped_count += 1
+        return
+    if conclusion == CANCELLED:
+        summary.cancelled.append(shown)
+        cancelled_checks.append((_build_actions_check(name, workflow, CANCELLED, url), shown))
+        return
+    if conclusion in LOG_CONCLUSIONS or conclusion in {"failed", "error"}:
+        _record_failure(summary, name, workflow, conclusion, url, shown)
+        return
+    if conclusion:
+        summary.external_failures.append(shown)
+
+
 def classify_rollup(items: list) -> RollupSummary:
     summary = RollupSummary()
     if not isinstance(items, list):
         return summary
+    cancelled_checks: list[tuple[ParsedCheck | None, str]] = []
     for item in items:
         if not isinstance(item, dict):
             continue
-        name = check_name(item)
-        workflow = str(item.get("workflowName") or "")
-        url = check_url(item)
-        conclusion = normalize_conclusion(item.get("conclusion") or item.get("state"))
-        status = normalize_conclusion(item.get("status") or item.get("state"))
-        shown = display_check(name, workflow, url)
-        if not conclusion and (status in PENDING_STATES or status == ""):
-            summary.pending.append(shown)
-            continue
-        if conclusion in {"success", "neutral", "pass", "passing"}:
-            summary.success_count += 1
-            continue
-        if conclusion == "skipped":
-            summary.skipped_count += 1
-            continue
-        parsed_url = parse_url(url) if url else None
-        actions_target = parsed_url if parsed_url and parsed_url.kind in {"run", "job"} else None
-        if conclusion == CANCELLED:
-            summary.cancelled.append(shown)
-            continue
-        if conclusion in LOG_CONCLUSIONS or conclusion in {
-            "failure",
-            "failed",
-            "error",
-            "timed_out",
-        }:
-            if actions_target is None:
-                summary.external_failures.append(shown)
-                continue
-            summary.failed_actions.append(
-                ParsedCheck(
-                    name=name,
-                    workflow=workflow,
-                    conclusion=conclusion if conclusion in LOG_CONCLUSIONS else "failure",
-                    url=url,
-                    repo=actions_target.repo,
-                    run_id=actions_target.run_id,
-                    job_id=actions_target.job_id,
-                    attempt=actions_target.attempt,
-                )
-            )
-            continue
-        if conclusion:
-            summary.external_failures.append(shown)
-    if not summary.failed_actions and summary.cancelled:
+        _classify_rollup_item(item, summary, cancelled_checks)
+    if not summary.failed_actions and cancelled_checks:
         # 失敗が cancelled だけのときは、それ以上原因が無いのでログを取りに行く。
-        summary.failed_actions = []
-        promoted: list[ParsedCheck] = []
-        still_cancelled: list[str] = []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            conclusion = normalize_conclusion(item.get("conclusion") or item.get("state"))
-            if conclusion != CANCELLED:
-                continue
-            url = check_url(item)
-            parsed_url = parse_url(url) if url else None
-            if parsed_url and parsed_url.kind in {"run", "job"}:
-                promoted.append(
-                    ParsedCheck(
-                        name=check_name(item),
-                        workflow=str(item.get("workflowName") or ""),
-                        conclusion=CANCELLED,
-                        url=url,
-                        repo=parsed_url.repo,
-                        run_id=parsed_url.run_id,
-                        job_id=parsed_url.job_id,
-                        attempt=parsed_url.attempt,
-                    )
-                )
-            else:
-                still_cancelled.append(
-                    display_check(check_name(item), str(item.get("workflowName") or ""), url)
-                )
-        summary.failed_actions = promoted
-        summary.cancelled = still_cancelled
+        summary.failed_actions = [check for check, _ in cancelled_checks if check is not None]
+        summary.cancelled = [shown for check, shown in cancelled_checks if check is None]
     return summary
 
 

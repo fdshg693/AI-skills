@@ -1,7 +1,7 @@
 ---
 name: authoring-playwright-agents
 description: Authors and reviews Playwright-specialised agent definitions, grounded in a local snapshot of microsoft/playwright. Use when writing or reviewing an `*.agent.md`, a `.claude/agents/*.md`, or a prompt that drives Playwright; when asked about `npx playwright init-agents`, the official planner / generator / healer agents, or the `playwright-test` MCP tools (`planner_*`, `generator_*`, `test_*`, `browser_*`).
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # 同梱ファイル:
 #   - agent-definition-format.md: *.agent.md のフォーマットとループ別ツール変換、作成手順
 #   - download_playwright_agents.py: upstream スナップショット取得（!`` で起動時に実行）
@@ -22,7 +22,7 @@ meta:
   requires_skills: none
   status: experimental
   description: Playwright 公式エージェント定義・playwright-test MCP ツールのミラーと、エージェント定義の書き方
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/download_playwright_agents.py"`

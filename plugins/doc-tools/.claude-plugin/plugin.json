@@ -1,5 +1,5 @@
 {
   "name": "doc-tools",
-  "version": "0.1.0",
-  "description": "Document processing skills that bundle their own scripts (no tools/ install needed)"
+  "version": "0.2.0",
+  "description": "Document skills: text extraction from PDF/pptx, Mermaid diagrams, Marp slide decks, and Japanese proofreading"
 }

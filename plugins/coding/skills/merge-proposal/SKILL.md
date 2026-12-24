@@ -7,7 +7,7 @@ argument-hint:
     実施項目(conflicts / review / followup をカンマ区切り。省略時は全て),
   ]
 arguments: [incoming, tasks]
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/merge_report.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/merge_report.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/merge_report.py *)
 # git 2.38以上(merge-tree --write-tree)が必須
 # Python依存: pathspec (`.diffignore` にパターンを書く場合のみ)
 meta:
@@ -20,7 +20,7 @@ meta:
   requires_skills: none
   status: experimental
   description: ブランチ取り込み前のコンフリクト解消案・取り込みレビュー・追従修正案の作成
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 現在のブランチ(取り込み先)に `$incoming` を取り込むと仮定して、マージの**提案**を作る。

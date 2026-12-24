@@ -151,6 +151,155 @@ def test_cancelled_only_rollup_is_fetched():
     assert summary.cancelled == []
 
 
+def test_cancelled_promoted_when_only_external_failures_exist():
+    summary = report.classify_rollup(
+        [
+            {
+                "context": "codecov",
+                "state": "FAILURE",
+                "targetUrl": "https://codecov.io/build",
+            },
+            {
+                "name": "build",
+                "status": "COMPLETED",
+                "conclusion": "CANCELLED",
+                "workflowName": "CI",
+                "detailsUrl": "https://github.com/acme/app/actions/runs/10/job/20",
+            },
+        ]
+    )
+    assert [check.job_id for check in summary.failed_actions] == ["20"]
+    assert summary.failed_actions[0].conclusion == "cancelled"
+    assert summary.cancelled == []
+    assert any("codecov" in line for line in summary.external_failures)
+
+
+def test_cancelled_without_url_stays_in_cancelled():
+    summary = report.classify_rollup(
+        [
+            {
+                "name": "first",
+                "status": "COMPLETED",
+                "conclusion": "CANCELLED",
+                "workflowName": "CI",
+                "detailsUrl": "https://github.com/acme/app/actions/runs/10/job/20",
+            },
+            {
+                "name": "no-url",
+                "status": "COMPLETED",
+                "conclusion": "CANCELLED",
+                "workflowName": "CI",
+            },
+            {
+                "name": "second",
+                "status": "COMPLETED",
+                "conclusion": "CANCELLED",
+                "workflowName": "CI",
+                "detailsUrl": "https://github.com/acme/app/actions/runs/10/job/21",
+            },
+        ]
+    )
+    assert [check.job_id for check in summary.failed_actions] == ["20", "21"]
+    assert summary.cancelled == ["CI / no-url"]
+
+
+def test_actions_error_normalized_and_timed_out_preserved():
+    summary = report.classify_rollup(
+        [
+            {
+                "name": "err-job",
+                "status": "COMPLETED",
+                "conclusion": "ERROR",
+                "workflowName": "CI",
+                "detailsUrl": "https://github.com/acme/app/actions/runs/10/job/30",
+            },
+            {
+                "name": "slow-job",
+                "status": "COMPLETED",
+                "conclusion": "TIMED_OUT",
+                "workflowName": "CI",
+                "detailsUrl": "https://github.com/acme/app/actions/runs/10/job/31",
+            },
+        ]
+    )
+    assert [(check.job_id, check.conclusion) for check in summary.failed_actions] == [
+        ("30", "failure"),
+        ("31", "timed_out"),
+    ]
+
+
+def test_failure_without_url_and_unknown_conclusion_go_to_external():
+    summary = report.classify_rollup(
+        [
+            {
+                "name": "no-url-fail",
+                "status": "COMPLETED",
+                "conclusion": "FAILURE",
+                "workflowName": "CI",
+            },
+            {
+                "name": "mystery",
+                "status": "COMPLETED",
+                "conclusion": "STALE",
+                "workflowName": "CI",
+                "detailsUrl": "https://github.com/acme/app/actions/runs/10/job/40",
+            },
+        ]
+    )
+    assert summary.failed_actions == []
+    assert summary.external_failures == [
+        "CI / no-url-fail",
+        "CI / mystery https://github.com/acme/app/actions/runs/10/job/40",
+    ]
+
+
+def test_empty_status_and_completed_without_conclusion():
+    summary = report.classify_rollup(
+        [
+            {
+                "name": "empty-status",
+                "status": "",
+                "conclusion": "",
+                "workflowName": "CI",
+            },
+            {
+                "name": "done-no-conclusion",
+                "status": "COMPLETED",
+                "conclusion": "",
+                "workflowName": "CI",
+            },
+        ]
+    )
+    assert summary.pending == ["CI / empty-status"]
+    assert summary.failed_actions == []
+    assert summary.external_failures == []
+    assert summary.cancelled == []
+    assert summary.success_count == 0
+    assert summary.skipped_count == 0
+
+
+def test_external_pending_and_expected_states_are_pending():
+    summary = report.classify_rollup(
+        [
+            {
+                "context": "ext-pending",
+                "state": "PENDING",
+                "targetUrl": "https://example.com/pending",
+            },
+            {
+                "context": "ext-expected",
+                "state": "EXPECTED",
+                "targetUrl": "https://example.com/expected",
+            },
+        ]
+    )
+    assert summary.pending == [
+        "ext-pending https://example.com/pending",
+        "ext-expected https://example.com/expected",
+    ]
+    assert summary.external_failures == []
+
+
 def test_write_report_index_points_at_job_file(tmp_path):
     doc = report.JobDocument(
         workflow_name="Tool release",

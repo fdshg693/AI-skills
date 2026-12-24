@@ -5,7 +5,7 @@
 # 参考: claude-logs-investigate / claude-settings スキルは本スキル作成時の参考資料。あえて要約・委譲せず内容を本スキル配下に重複して書き切っている（DRYより網羅性を優先。両スキル自体は変更しない）
 name: claude-code-debugging
 description: Claude Code自体（CLIツール）のデバッグを一箇所で完結させたい時に使う。既存ログの所在・読み方、デバッグフラグ・スラッシュコマンドでの切り分け、settings起因の不具合切り分け、hookを使ったログの仕込み方、OpenTelemetryでの計装、サブエージェント/CLI分離でのテスト手法、巨大ログの抽出+aim CLIでの要約まで扱う。「Claude Codeがなぜ期待通り動かないか調べたい」「hookやOTelでログを仕込みたい」「セッションログを抽出して分析したい」といった要求で使う。
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/scripts/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/scripts/*.py *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -16,7 +16,7 @@ meta:
   requires_skills: claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.7
 ---
 
 # Claude Codeデバッグ包括スキル

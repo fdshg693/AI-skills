@@ -17,6 +17,7 @@
 - [ ] 判断フローや前提条件が多く本文に収まりきらない複雑なスキルは、同階層に**メンテナ向けREADME.md**を併設する。責務を分ける: `SKILL.md`＝AIが実行時に読む判断・手順、`README.md`＝人間のメンテナが読む設計意図・全体像・セットアップ詳細。
 - [ ] ファイルパスは常にフォワードスラッシュ（`scripts/foo.py`）で書く。Windows環境でもバックスラッシュは避ける
 - [ ] 本文中で同梱スクリプトを実行コマンドとして書く場合、相対パス（`scripts/foo.py`）ではなく`${CLAUDE_SKILL_DIR}/scripts/foo.py`のように参照する。作業ディレクトリがスキルの置き場所と一致するとは限らないため（個人用・プロジェクト用・プラグイン用のどこにあっても正しく解決される。詳細は[skills-reference.md](skills-reference.md#利用可能な文字列置換変数一覧)）
+- [ ] `allowed-tools`に`Bash(...)`を書いたら、同じ範囲の`PowerShell(...)`も要るか確かめ、パスの引用符の有無を本文のコマンドとそろえる（詳細は[skills-reference.md](skills-reference.md#allowed-toolsのシェルごとの書き方)）
 - [ ] **Windows特有の罠**: `SKILL.md`と同じディレクトリに同梱ファイルを置く際、大文字小文字だけが違うファイル名（例: `skill.md`）は避ける。Windowsのファイルシステムは大文字小文字を区別しないため`SKILL.md`と衝突する
 - [ ] MCPツールを参照する場合は`ServerName:tool_name`のように完全修飾名で書く
 - [ ] ファイル名は内容が分かるものにする（`reference.md`より`skills-reference.md`、`doc1.md`は不可）
