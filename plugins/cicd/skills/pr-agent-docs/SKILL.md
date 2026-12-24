@@ -1,7 +1,7 @@
 ---
 name: pr-agent-docs
 description: Use when answering questions about PR-Agent (also known as Qodo Merge / CodiumAI PR-Agent) — installation (GitHub/GitLab/Bitbucket/Azure/local), configuration, automation, tools such as /review /describe /improve /ask /add_docs /generate_labels /update_changelog, core abilities (interactivity, compression, dynamic context, ticket context), or how to run and customize the open-source PR review agent. Grounds answers in the latest official docs from The-PR-Agent/pr-agent instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *)
 # 前提:
 #   - GitHub CLI (`gh`) が PATH にあること（ファイル取得はこのスキルの download スクリプトが `gh api` を呼ぶ）
 #   - 公開リポジトリの読み取りなので認証は必須ではないが、レート制限回避のため `gh auth login` 済みが望ましい
@@ -16,7 +16,7 @@ meta:
   requires_skills: none
   status: stable
   description: PR-Agent 公式 docs/docs をローカルにミラーして使い方を根拠付きで答えるスキル
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 !`python "${CLAUDE_SKILL_DIR}/download_pr_agent_docs.py"`

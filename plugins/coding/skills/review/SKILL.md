@@ -6,7 +6,7 @@ argument-hint:
     merge先ブランチ名 | PR番号/PRのURL (省略可。未コミット変更のレビューでは不要),
   ]
 arguments: [target]
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(uv run ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
 # Python依存: pathspec（`.diffignore` を使う場合のみ）。各スクリプトの PEP 723 メタデータに書いてあり、`uv run` なら自動で入る
 # PRレビューのみ gh CLI(認証済み)が必須。無い場合はエラーで終了する
 meta:
@@ -19,7 +19,7 @@ meta:
   requires_skills: none
   status: stable
   description: ブランチ間差分・未コミット変更・既存PRを読み取り専用でレビューする
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 コードの差分をレビューする。**実際にgit状態を変更する操作(checkout/merge/commit/push/add/stashなど)や、PRへのコメント投稿・approve・mergeなどは一切行わない。行うのは既存の状態の読み取り(diff/status/show、PRの閲覧)のみ。**

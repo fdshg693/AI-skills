@@ -1,7 +1,7 @@
 ---
 name: claude-code-docs
 description: Use when answering questions about Claude Code (CLI) features, settings, hooks, skills, slash commands, subagents, MCP, memory, etc. Grounds answers in the latest official docs (code.claude.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
 # !`<command>`を使ってスクリプトを実行することで、動的にコマンド結果を注入できるようにする。
 meta:
   tag: []
@@ -13,7 +13,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 !`python ${CLAUDE_SKILL_DIR}/download_claude_code_reference.py`

@@ -1,7 +1,7 @@
 ---
 name: codegraph-docs
 description: Use when exploring a codebase with CodeGraph (colbymchenry/codegraph) via MCP codegraph_explore or CLI `codegraph explore` — symbols, callers, callees, impact, or how code flows — before falling back to grep/Read, or when answering questions about CodeGraph itself (install, MCP, CLI flags and subcommands such as --max-files / --json / serve --mcp, indexing, languages, agent integrations). Grounds product answers in the local official-docs snapshot from colbymchenry/codegraph site/src/content/docs, and CLI interface answers in the bundled `codegraph --help` YAML.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # 同梱ファイル: using-codegraph.md（地図は files/status、流れは explore）/ cli-help.md（フラグ一次情報）/ output/（公式docs）/ output/cli/（--help YAML）
 # 前提:
 #   - コード探索には `codegraph` が PATH にあり、対象プロジェクトに `.codegraph/` 索引があること
@@ -19,7 +19,7 @@ meta:
   requires_skills: none
   status: stable
   description: CodeGraph 公式docsミラー、CLI --help YAML、MCP/CLI 実行時判断
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 !`python "${CLAUDE_SKILL_DIR}/download_codegraph_docs.py"`

@@ -6,7 +6,7 @@ description: Extracts selectable text from one local PDF or PowerPoint (.pptx) f
 # 出力先は実行時のカレントディレクトリの temp/doc-transcription/。リポジトリルートで実行する。
 # ${CLAUDE_SKILL_DIR} は Claude Code の置換変数で、PowerShell では空になる。起動例は絶対パスにする。
 # 設計意図・依存の選定は同階層の README.md（人間のメンテナ向け）
-allowed-tools: Bash(uv run *)
+allowed-tools: Bash(uv run *) PowerShell(uv run *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -17,7 +17,7 @@ meta:
   requires_skills: none
   status: experimental
   description: PDF / PPTX のテキスト抽出（第一版）
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 ## 呼ぶ条件

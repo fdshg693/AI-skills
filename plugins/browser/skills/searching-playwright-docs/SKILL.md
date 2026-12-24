@@ -1,7 +1,7 @@
 ---
 name: searching-playwright-docs
 description: Searches Playwright's official documentation sources (docs/src/**/*.md — the source of truth for the public API and every playwright.dev guide) from a local snapshot, instead of answering from memory. Use when asked what a Playwright API method/option/event does or when it was added, how to do something in Playwright (auth, fixtures, locators, network mocking, tracing, CI, reporters, emulation, components …), which languages support a feature, or to quote/cite the official docs; also when writing Playwright code or skills that must match the documented API.
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *) Read Grep
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *) Read Grep
 # 同梱ファイル:
 #   - sync_playwright_docs.py: GitHub の microsoft/playwright から docs/src の MD を sparse clone で取得 + 索引生成（!`` で起動時に実行。7 日以内ならスキップ）
 #   - search_playwright_docs.py: スナップショットの検索・セクション抽出ツール
@@ -24,7 +24,7 @@ meta:
   requires_skills: none
   status: experimental
   description: Playwright 公式 docs/src のスナップショットを検索・セクション抽出する
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/sync_playwright_docs.py"`
@@ -41,14 +41,18 @@ meta:
 **まず検索し、ヒットしたセクションだけを読む。** `output/docs/` をまとめて Read したり Grep で流したりしない。
 
 ```bash
-S="uv run ${CLAUDE_SKILL_DIR}/search_playwright_docs.py"
-
-$S storage state reuse            # 全文検索（全語 AND、大小無視）。スコア順にファイル + path:line
-$S --api Locator.click            # API エントリの位置（## async method: ... を検索）
-$S --api Clock                    # クラスのメンバー一覧
-$S --sections auth.md             # 見出し一覧（どのセクションを読むか決める）
-$S --show auth.md#"Reusing signed in state"   # そのセクションだけ出力
-$S --show api/class-locator.md#Locator.click  # API 1 エントリだけ出力（param/option 込み）
+# 全文検索（全語 AND、大小無視）。スコア順にファイル + path:line
+uv run "${CLAUDE_SKILL_DIR}/search_playwright_docs.py" storage state reuse
+# API エントリの位置（## async method: ... を検索）
+uv run "${CLAUDE_SKILL_DIR}/search_playwright_docs.py" --api Locator.click
+# クラスのメンバー一覧
+uv run "${CLAUDE_SKILL_DIR}/search_playwright_docs.py" --api Clock
+# 見出し一覧（どのセクションを読むか決める）
+uv run "${CLAUDE_SKILL_DIR}/search_playwright_docs.py" --sections auth.md
+# そのセクションだけ出力
+uv run "${CLAUDE_SKILL_DIR}/search_playwright_docs.py" --show "auth.md#Reusing signed in state"
+# API 1 エントリだけ出力（param/option 込み）
+uv run "${CLAUDE_SKILL_DIR}/search_playwright_docs.py" --show "api/class-locator.md#Locator.click"
 ```
 
 絞り込み・広げ方:

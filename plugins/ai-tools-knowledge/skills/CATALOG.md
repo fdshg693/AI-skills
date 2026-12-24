@@ -30,7 +30,7 @@ meta:
 # 情報源・スクリプトの出自・索引の更新手順は同階層の README.md（メンテナ向け）。
 name: ai-chat-apps
 description: Use when answering questions about the consumer chat apps ChatGPT (chatgpt.com), Gemini (gemini.google.com) and Claude (claude.ai), including their Windows/macOS desktop apps — features, settings, how-to steps, plan limits and availability, or how equivalent features map across the three (projects/notebooks, custom GPTs/Gems/skills/plugins, connectors/apps/custom MCP, memory, deep research, canvas/artifacts, agents). Grounds answers in the official help centers and release notes instead of training-data memory, which goes stale quickly here (features are renamed and retired often). Not for the OpenAI, Gemini or Claude APIs, Claude Code, Codex or Gemini CLI.
-allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/webref_cli.py *) Read Grep
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" *) Read Grep
 meta:
   tag: []
   requires_repo_tools: none
@@ -38,10 +38,11 @@ meta:
   dependencies: requests, typer, uv
   requires_install: uv
   requires_hooks: none
+  needs_skills: web-lookup
   requires_skills: web-lookup
   status: experimental
   description: Official-source answers about the ChatGPT, Gemini and Claude web and desktop apps, with a cross-app feature map
-  version: 0.2.0
+  version: 0.2.2
 ---
 
 - antigravity-docs
@@ -185,7 +186,7 @@ name: cline-cli-use
 description: Use when delegating a coding or analysis task to the Cline CLI (`cline` command) as a one-shot, non-interactive worker — for example offloading implementation, refactoring, review, or repository exploration to Cline from another agent. Assumes an active Cline Pass subscription as described at https://docs.cline.bot/getting-started/clinepass and uses Cline Pass model IDs; if using another provider, adjust `--model` values appropriately. Not for looking up CLI flags or docs (use cline-cli-docs / cline-docs for that), and not for interactive TUI sessions.
 user-invocable: true
 disable-model-invocation: true
-allowed-tools: Bash(cline *)
+allowed-tools: Bash(cline *), PowerShell(cline *)
 # 前提: Cline CLI（`cline`コマンド）がインストール済みで、Cline Pass加入または利用するprovider/model/APIキーが設定済みであること。未設定なら `cline auth` で設定する。
 # 依存: cline-cli-docs（インストール済みCLIのフラグ一次情報）／cline-docs（docs.cline.bot最新情報）。CLI仕様が変わっていそうな場合は先に確認する。
 # disable-model-invocation: --auto-approve true が既定で、書き込み・シェル実行などの副作用があり得るため、ユーザーの明示呼び出し（/cline-cli-use）に限定する。
@@ -199,7 +200,7 @@ meta:
   requires_skills: cline-cli-docs, cline-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - cline-docs
@@ -615,7 +616,7 @@ name: cursor-cli-use
 description: Use when delegating a coding or analysis task to the Cursor CLI (`agent`, formerly `cursor-agent`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
 argument-hint: <agentに委譲したいタスクの説明>
 disable-model-invocation: true
-allowed-tools: Bash(agent *), Write, Agent
+allowed-tools: Bash(agent *), PowerShell(agent *), Write, Agent
 # 前提: Cursor CLI（`agent`コマンド）がインストール・認証済みであること。`agent status` で確認し、未認証なら `agent login` または `CURSOR_API_KEY` 環境変数を設定する
 # 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（cursor.com/docs最新情報）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
 # disable-model-invocation: --force による書き込み・シェル実行や外部API課金という副作用があるため、Claudeの自動判断ではなくユーザーの明示呼び出し（/cursor-cli-use）に限定する
@@ -629,7 +630,7 @@ meta:
   requires_skills: cursor-cli-docs, cursor-docs
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - cursor-docs
@@ -844,7 +845,7 @@ meta:
 ---
 name: kilo-code-docs
 description: Use when answering questions about Kilo Code (kilo.ai) — the open-source AI coding agent available as a VS Code/JetBrains extension and a CLI/TUI, including its modes (Orchestrator/Code/Architect/Debug/Ask), AI providers (BYOK), MCP integration, settings, KiloClaw (cloud agent gateway), pricing/credits, and troubleshooting. Grounds answers in the latest official docs (kilo.ai/docs) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) Bash(uv run ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
@@ -856,7 +857,7 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - kilo-logs

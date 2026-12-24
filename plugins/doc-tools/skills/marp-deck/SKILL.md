@@ -4,8 +4,8 @@ description: Use only when the user explicitly asks to make a slide deck or pres
 # 前提: pnpm が必要。pptx・PDF・確認用 PNG は Chromium 系ブラウザ（Chrome / Edge）も要る。HTML はブラウザ不要
 # marp-cli は pnpm dlx で都度実行し、グローバルインストールしない。Mermaid 図の SVG 化は writing-mermaid-diagrams の手順に任せる
 # 同梱ファイル: outline-template.md（構成案の雛形）。設計意図は同階層の README.md（人間のメンテナ向け）
-# コマンドは環境変数の前置・cd の連結を使わず、パスとフラグで書く（許可ルール Bash(pnpm dlx *) に一致させるため）
-allowed-tools: Bash(pnpm dlx *)
+# コマンドは環境変数の前置・cd の連結を使わず、パスとフラグで書く（許可ルール pnpm dlx * に一致させるため）
+allowed-tools: Bash(pnpm dlx *), PowerShell(pnpm dlx *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -13,10 +13,11 @@ meta:
   dependencies: none
   requires_install: pnpm, Chromium系ブラウザ
   requires_hooks: none
+  needs_skills: writing-mermaid-diagrams
   requires_skills: writing-mermaid-diagrams
   status: experimental
   description: Marp で構成案から pptx・PDF・HTML のスライドを作る（第一版）
-  version: 1.0.0
+  version: 1.0.2
 ---
 
 # Marp でスライド資料を作る

@@ -9,7 +9,7 @@ description: Extracts selectable text from one local PDF or PowerPoint (.pptx) f
 # 出力先は実行時のカレントディレクトリの temp/doc-transcription/。リポジトリルートで実行する。
 # ${CLAUDE_SKILL_DIR} は Claude Code の置換変数で、PowerShell では空になる。起動例は絶対パスにする。
 # 設計意図・依存の選定は同階層の README.md（人間のメンテナ向け）
-allowed-tools: Bash(uv run *)
+allowed-tools: Bash(uv run *) PowerShell(uv run *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -20,7 +20,7 @@ meta:
   requires_skills: none
   status: experimental
   description: PDF / PPTX のテキスト抽出（第一版）
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - ja-proofreading
@@ -31,7 +31,7 @@ description: Proofreads Japanese Markdown or plain-text documents with textlint 
 # 対象リポジトリの中で pnpm add しない（pnpm workspace だとルートの lockfile が書き換わる）
 # 同梱ファイル: textlintrc.json（既定の規則セット）。規則の選定理由は同階層の README.md（人間のメンテナ向け）
 # コマンドは環境変数の前置・cd の連結を使わず、pnpm --dir と絶対パスで書く（許可ルールに一致させるため）
-allowed-tools: Bash(mkdir -p *), Bash(pnpm --dir *)
+allowed-tools: Bash(mkdir -p *), Bash(pnpm --dir *), PowerShell(pnpm --dir *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -42,7 +42,7 @@ meta:
   requires_skills: none
   status: experimental
   description: textlint で日本語の Markdown を校正する（第一版）
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 - marp-deck
@@ -52,8 +52,8 @@ description: Use only when the user explicitly asks to make a slide deck or pres
 # 前提: pnpm が必要。pptx・PDF・確認用 PNG は Chromium 系ブラウザ（Chrome / Edge）も要る。HTML はブラウザ不要
 # marp-cli は pnpm dlx で都度実行し、グローバルインストールしない。Mermaid 図の SVG 化は writing-mermaid-diagrams の手順に任せる
 # 同梱ファイル: outline-template.md（構成案の雛形）。設計意図は同階層の README.md（人間のメンテナ向け）
-# コマンドは環境変数の前置・cd の連結を使わず、パスとフラグで書く（許可ルール Bash(pnpm dlx *) に一致させるため）
-allowed-tools: Bash(pnpm dlx *)
+# コマンドは環境変数の前置・cd の連結を使わず、パスとフラグで書く（許可ルール pnpm dlx * に一致させるため）
+allowed-tools: Bash(pnpm dlx *), PowerShell(pnpm dlx *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -61,10 +61,11 @@ meta:
   dependencies: none
   requires_install: pnpm, Chromium系ブラウザ
   requires_hooks: none
+  needs_skills: writing-mermaid-diagrams
   requires_skills: writing-mermaid-diagrams
   status: experimental
   description: Marp で構成案から pptx・PDF・HTML のスライドを作る（第一版）
-  version: 1.0.0
+  version: 1.0.2
 ---
 
 - writing-mermaid-diagrams
@@ -76,11 +77,11 @@ meta:
 # 動的検索/取得パターンを採用（web-lookup/tav-cliへ委譲。WEB検索クライアントを自前実装しない）
 # requires_env(TAVILY_API_KEY)はweb-lookup/tav-cli経由の任意依存。未設定でも本文の静的な記述だけで大半は足りる
 # 前提（手順4の描画・構文検証だけ）: pnpm と Chromium 系ブラウザ。mermaid-cli は pnpm dlx で都度実行し、グローバルインストールしない
-# ブラウザは環境変数でなく -p の JSON（executablePath）で渡す。許可ルール Bash(pnpm dlx *) に一致させるため、前置代入・cd の連結はしない
+# ブラウザは環境変数でなく -p の JSON（executablePath）で渡す。許可ルール pnpm dlx * に一致させるため、前置代入・cd の連結はしない
 # WSL から Windows 側の Edge は mermaid-cli では起動できない（2026-12 確認）。WSL では Linux 側に Chrome/Chromium を入れる
 # marp-deck スキルはスライドに貼る図の SVG 化をこの手順4に任せている
 name: writing-mermaid-diagrams
-allowed-tools: Bash(pnpm dlx *)
+allowed-tools: Bash(pnpm dlx *), PowerShell(pnpm dlx *)
 description: Use when writing or editing Mermaid diagrams (flowchart, sequence, class, state, ER, etc.) in Markdown files, SKILL.md docs, PR descriptions, or Claude Artifacts, or rendering them to SVG/PNG or checking their syntax with mermaid-cli. Covers two failure modes that plain Mermaid knowledge misses — diagrams that render differently (or break) across VS Code preview / Mermaid Live Editor / GitHub / Claude Artifacts, and diagrams that are technically valid but hard to read (crossing edges, unlabeled arrows, oversized graphs) or hard to maintain (unstable node IDs, no comments).
 meta:
   tag: []
@@ -92,7 +93,7 @@ meta:
   requires_skills: web-lookup, tav-cli
   status: experimental
   description: no description
-  version: 1.2.0
+  version: 1.2.1
 # このスキル自身はMermaid公式ドキュメントのミラーを持たない。理由と仕組みは次の通り。
 
 # - `mermaid.js.org`は`llms.txt`/`llms-full.txt`（AI向けの索引・全文ダンプ）を公開していない（2026-08-10時点で両方404）。そのため`langchain-docs`/`openrouter-docs`スキルが使う「ダウンロードスクリプト同梱＋freshnessチェック」の型（静的スナップショットパターン、詳細は`writing-skill-web`スキル参照）は使わない。

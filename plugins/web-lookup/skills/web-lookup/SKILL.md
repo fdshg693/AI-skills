@@ -9,7 +9,7 @@ description: Looks up current web information via a bundled CLI covering grep.ap
 # WEB_LOOKUP_OUTPUT_DIR は未設定時 temp/web-lookup。
 # 同梱ファイル: ms.md / aws.md / ctx.md / grep.md / page.md / tav.md（各系統の判断フロー）
 # 設計意図・セットアップは同階層の README.md（人間のメンテナ向け）
-allowed-tools: Bash(uv run *)
+allowed-tools: Bash(uv run *) PowerShell(uv run *)
 meta:
   tag: []
   requires_repo_tools: none
@@ -20,7 +20,7 @@ meta:
   requires_skills: none
   status: experimental
   description: no description
-  version: 1.4.1
+  version: 1.4.2
 ---
 
 ## いま使えるバックエンド
