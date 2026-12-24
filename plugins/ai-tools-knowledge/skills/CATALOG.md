@@ -165,19 +165,19 @@ meta:
 ---
 name: cline-cli-docs
 description: Use when answering questions about the Cline CLI (`cline` command) — prompts, plan/act execution, providers and models, authentication, JSON output, sessions, MCP, plugins, hooks, scheduling, Hub, Kanban, worktrees, ACP, permissions, or any command-line option. Grounds answers in the installed CLI's current `--help` output and the official Cline CLI reference instead of stale memory.
-allowed-tools: Bash(python skills/plugins/ai-tools-knowledge/skills/cline-cli-docs/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: none
-  requires_install: python
+  dependencies: cline, pyyaml
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - cline-cli-use
@@ -341,19 +341,19 @@ meta:
 ---
 name: codex-cli-docs
 description: Use when answering questions about the OpenAI Codex CLI (`codex` command) — options, subcommands, sandbox/approval policies, MCP config, etc. Grounds answers in the CLI's own `--help` output instead of training-data memory, which may be stale.
-allowed-tools: Bash(python skills/plugins/ai-tools-knowledge/skills/codex-cli-docs/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: python, codex
-  requires_install: none
+  dependencies: codex, pyyaml
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 - codex-cli-use
@@ -595,19 +595,19 @@ meta:
 ---
 name: cursor-cli-docs
 description: Use when answering questions about the Cursor CLI (`agent` command, formerly `cursor-agent`) — options, subcommands, sandbox/approval flags, MCP config, worktrees, etc. Grounds answers in the CLI's own `--help` output instead of training-data memory, which may be stale.
-allowed-tools: Bash(python skills/plugins/ai-tools-knowledge/skills/cursor-cli-docs/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: python
-  requires_install: none
+  dependencies: cursor-agent, pyyaml
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 - cursor-cli-use
@@ -637,19 +637,19 @@ meta:
 ---
 name: cursor-docs
 description: Use when answering questions about Cursor (the AI code editor) — features, settings, Agent mode, Plan mode, rules, skills, subagents, hooks, MCP, cloud agents, models & pricing, integrations, etc. Grounds answers in the latest official docs (cursor.com/docs) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python skills/plugins/ai-tools-knowledge/skills/cursor-docs/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: none
-  requires_install: none
+  dependencies: requests
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - cursor-logs

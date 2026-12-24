@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "pyyaml",
+# ]
+# ///
 """Generate a YAML summary of `cline --help` output.
 
 Cline CLI uses Commander.js-style help with Arguments:, Options:, and Commands:

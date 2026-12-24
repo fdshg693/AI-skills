@@ -67,7 +67,7 @@ meta:
 ---
 name: codegraph-docs
 description: Use when exploring a codebase with CodeGraph (colbymchenry/codegraph) via MCP codegraph_explore or CLI `codegraph explore` — symbols, callers, callees, impact, or how code flows — before falling back to grep/Read, or when answering questions about CodeGraph itself (install, MCP, CLI flags and subcommands such as --max-files / --json / serve --mcp, indexing, languages, agent integrations). Grounds product answers in the local official-docs snapshot from colbymchenry/codegraph site/src/content/docs, and CLI interface answers in the bundled `codegraph --help` YAML.
-allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # 同梱ファイル: using-codegraph.md（地図は files/status、流れは explore）/ cli-help.md（フラグ一次情報）/ output/（公式docs）/ output/cli/（--help YAML）
 # 前提:
 #   - コード探索には `codegraph` が PATH にあり、対象プロジェクトに `.codegraph/` 索引があること
@@ -80,12 +80,12 @@ meta:
   requires_repo_tools: none
   requires_env: none
   dependencies: PyYAML, gh
-  requires_install: npm i -g @colbymchenry/codegraph
+  requires_install: uv, npm i -g @colbymchenry/codegraph
   requires_hooks: none
   requires_skills: none
   status: stable
   description: CodeGraph 公式docsミラー、CLI --help YAML、MCP/CLI 実行時判断
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - deepseek-harness-docs
@@ -170,19 +170,19 @@ meta:
 ---
 name: openrouter-docs
 description: Use when answering questions about OpenRouter (openrouter.ai) — the unified API for routing requests across many LLM providers/models, its Agent SDK, Client SDKs (TypeScript/Python/Go), REST API reference, model routing/variants (:nitro, :online, :thinking, etc.), plugins, guardrails, presets, workspaces, pricing/BYOK, or integrating OpenRouter with coding agents (Claude Code, Cursor, Codex CLI, etc.). Grounds answers in the latest official docs (openrouter.ai/docs) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: openrouter.ai/docs
-  requires_install: none
+  dependencies: openrouter.ai/docs, requests
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.8
+  version: 1.0.9
 ---
 
 - replit-docs

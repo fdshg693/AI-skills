@@ -7,27 +7,27 @@ meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: python
-  requires_install: none
+  dependencies: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 `${CLAUDE_SKILL_DIR}/sub_skills.yaml` に定義された複数のスキルグループ（フォルダ）配下のサブスキルを確認するスキルです。
 
 ## 利用可能なスキルグループ一覧
 
-!`python ${CLAUDE_SKILL_DIR}/list-skills.py`
+!`uv run "${CLAUDE_SKILL_DIR}/list-skills.py" || echo "グループ一覧を取得できませんでした。sub_skills.yaml を直接読んでください。"`
 
 ### スクリプトの引数仕様
 
 ```bash
-python ${CLAUDE_SKILL_DIR}/list-skills.py                          # グループ名一覧を出力（groups と同じ）
-python ${CLAUDE_SKILL_DIR}/list-skills.py list <group>              # 指定グループ配下のスキル名一覧を出力
-python ${CLAUDE_SKILL_DIR}/list-skills.py show <name> [<name>...]   # 指定スキルの 名前/説明/SKILL.mdパス を出力
+uv run "${CLAUDE_SKILL_DIR}/list-skills.py"                          # グループ名一覧を出力（groups と同じ）
+uv run "${CLAUDE_SKILL_DIR}/list-skills.py" list <group>              # 指定グループ配下のスキル名一覧を出力
+uv run "${CLAUDE_SKILL_DIR}/list-skills.py" show <name> [<name>...]   # 指定スキルの 名前/説明/SKILL.mdパス を出力
 ```
 
 3段階の情報開示になっている:

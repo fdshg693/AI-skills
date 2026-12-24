@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+# ]
+# ///
 """Download the Cursor docs index (llms.txt).
 
 cursor.com/llms.txt is a hierarchical index of documentation page URLs

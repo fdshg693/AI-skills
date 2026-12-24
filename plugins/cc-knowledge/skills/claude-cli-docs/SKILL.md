@@ -7,21 +7,21 @@
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 name: claude-cli-docs
 description: Use when answering questions about the `claude` command's CLI interface — options, flags, and subcommands (e.g. -p/--print, --dangerously-skip-permissions, mcp, plugin, agents, doctor). Grounds answers in the CLI's own `claude --help` output instead of training-data memory, which may be stale. For Claude Code feature/settings concepts documented on the official site (hooks, skills, settings.json), use claude-code-docs instead.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: claude
-  requires_install: PyYAML
+  dependencies: claude, pyyaml
+  requires_install: uv
   requires_hooks: none
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
-!`python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py`
+!`uv run "${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py" || echo "起動時の help YAML 生成に失敗しました。同梱の output/help_result.yaml を使えます。"`
 
 # Claude CLI ヘルプ参照
 
@@ -40,7 +40,7 @@ Claude Code CLI（`claude` コマンド）に関する質問に、学習デー�
    `claude --help` のトップレベル出力には `commands` の説明しかない（`mcp` / `plugin` / `agents` / `doctor` / `install` / `auth` など多数のサブコマンドがある）。それぞれの詳しいオプションを聞かれたら、以下のいずれかで確認する。
 
    - `claude <サブコマンド> --help` を実行し、出力をそのまま読んで回答する
-   - 構造化して残したい場合は `python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py --help-file <キャプチャしたファイル> --output ${CLAUDE_SKILL_DIR}/output/<サブコマンド>.yaml` でパースし直す（このスキルのパーサーは `Commands:` / `Arguments:` / `Options:` セクション構造であれば、トップレベル以外にも使える）
+   - 構造化して残したい場合は `uv run "${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py" --help-file <キャプチャしたファイル> --output ${CLAUDE_SKILL_DIR}/output/<サブコマンド>.yaml` でパースし直す（このスキルのパーサーは `Commands:` / `Arguments:` / `Options:` セクション構造であれば、トップレベル以外にも使える）
 
 ## 補足
 

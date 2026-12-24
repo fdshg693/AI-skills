@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Download the VS Code docs index (llms.txt).
 
 Note: unlike code.claude.com, code.visualstudio.com does not publish an

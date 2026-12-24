@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Download PR-Agent docs (docs/docs/*.md) into output/ via `gh api`.
 
 Enumeration comes from docs/docs/summary.md (table of contents). Only Markdown

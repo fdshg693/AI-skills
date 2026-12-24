@@ -8,12 +8,12 @@ meta:
   requires_repo_tools: none
   requires_env: none
   dependencies: none
-  requires_install: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 ユーザーが `/command-group skill1 skill2 ...` の形で呼び出し、指定されたサブスキルの内容を
@@ -24,7 +24,7 @@ meta:
 
 ## 指定されたサブスキルの内容
 
-!`python ${CLAUDE_SKILL_DIR}/get-skills.py $ARGUMENTS`
+!`uv run "${CLAUDE_SKILL_DIR}/get-skills.py" $ARGUMENTS || echo "サブスキルを読み込めませんでした。呼び出し時にサブスキル名を指定したかを確認してください。"`
 
 ## 利用手順
 
@@ -36,7 +36,7 @@ meta:
 ## スクリプトの引数仕様
 
 ```bash
-python ${CLAUDE_SKILL_DIR}/get-skills.py <skill_name> [<skill_name>...]
+uv run "${CLAUDE_SKILL_DIR}/get-skills.py" <skill_name> [<skill_name>...]
 ```
 
 - 各スキルの以下を Markdown 形式で出力

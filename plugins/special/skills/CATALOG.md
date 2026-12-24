@@ -11,12 +11,12 @@ meta:
   requires_repo_tools: none
   requires_env: none
   dependencies: none
-  requires_install: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - skill-group
@@ -29,11 +29,11 @@ meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: python
-  requires_install: none
+  dependencies: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
