@@ -12,7 +12,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 # gh-pr
@@ -24,16 +24,18 @@ meta:
 スクリプトはカレントディレクトリの git remote から対象リポジトリを決める。サブモジュールやスキルのフォルダの中で実行すると別のリポジトリを見て `HTTP 404` になるので、次のどちらかにする。
 
 - 対象リポジトリのルートで実行する
-- `-R OWNER/REPO` を付ける（`pr-detail.py`・`pr-actions.py`）。`pr-actions.py` に Actions の URL を渡したときは URL のリポジトリが使われる
+- `-R OWNER/REPO` を付ける（`pr-list.py`・`pr-detail.py`・`pr-actions.py`）。`pr-actions.py` に Actions の URL を渡したときは URL のリポジトリが使われる
 
 ## 現在の状態
 
-- ブランチ: !`git branch --show-current`
-- リポジトリ: !`gh repo view --json nameWithOwner --jq .nameWithOwner`
+- ブランチ: !`git branch --show-current || echo "取得できませんでした"`
+- リポジトリ: !`gh repo view --json nameWithOwner --jq .nameWithOwner || echo "取得できませんでした"`
 
 ### PR一覧（現在のブランチから）
 
-!`gh pr list --head "$(git branch --show-current)" --state open --json number,title,state,url,createdAt,reviewDecision,baseRefName --jq '.[] | "PR #\(.number): \(.title)\n  base: \(.baseRefName) | 状態: \(.state) | レビュー: \(.reviewDecision // "未レビュー")\n  URL: \(.url)\n  作成日: \(.createdAt)"'`
+!`python "${CLAUDE_SKILL_DIR}/pr-list.py" || echo "取得できませんでした"`
+
+「取得できませんでした」と出たら、GitHub の remote が無い・未認証・`gh` が無いなどの可能性がある。対象リポジトリのルートへ移るか `-R OWNER/REPO` を付けて取り直す。GitHub に無いリポジトリでは、このスキルを使わない。
 
 ## 対象PRの特定
 
@@ -60,6 +62,8 @@ meta:
 ## PR作成
 
 `pr-create.py` を使う。事前に未コミット変更・既存PR・リモートpush状態をチェックし、ブランチが未pushまたは `origin/<branch>` より先行していれば push してから作る。
+
+fork からの PR 作成は対象外。`gh pr create` を直接使う。
 
 | 目的                                 | コマンド                                                                                 |
 | ------------------------------------ | ---------------------------------------------------------------------------------------- |

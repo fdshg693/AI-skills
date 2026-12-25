@@ -27,3 +27,6 @@
 - `gh` はカレントディレクトリの git remote から対象を決める。サブモジュールの中では親ではなくサブモジュールのリポジトリになる
 - `-R OWNER/REPO` は環境変数 `GH_REPO` に入れて `gh` に渡す。`gh repo view` だけは `GH_REPO` を見ないので、`pr_common.py` の `repo_name_with_owner()`・`default_branch()` で個別に扱う
 - `pr-create.py` は push 先がカレントの `origin` なので `-R` を持たない
+- 読み込み時に実行する 3 つのコマンドは、remote が無い・未認証などで失敗しても `|| echo` で終了コード 0 にし、「取得できませんでした」と出す。失敗のままだとスキル自体が読み込めない
+- 読み込み時のコマンドにコマンド置換 `$(...)` を書かない。通常の権限モードでは事前に検査できず、`allowed-tools` で許可していても読み込みが止まる。ブランチ名が要る PR 一覧は `pr-list.py` で取る
+- fork からの PR 作成は対象外。`pr-create.py` は fetch・差分の比較・push を `origin` に固定し、既存 PR の検索と既定の base は `gh` が選ぶリポジトリで行うので、push 先と PR 先が別になる場合を扱えない

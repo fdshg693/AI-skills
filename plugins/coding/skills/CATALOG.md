@@ -59,7 +59,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 - learning-codebase
@@ -178,7 +178,7 @@ meta:
   requires_skills: none
   status: stable
   description: ブランチ間差分・未コミット変更・既存PRを読み取り専用でレビューする
-  version: 1.2.1
+  version: 1.2.2
 ---
 
 - systematic-debugging
