@@ -18,7 +18,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.8
 ---
 
 !`python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py`

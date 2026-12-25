@@ -198,7 +198,7 @@ stream-json の行を読み取るプログラムを書くときは [stream-json-
 - `--allowedTools mcp__<server>__<tool>` で `acceptEdits`・`dontAsk`・`manual` は通る。`plan` は、許可ルールに加えてツールの `readOnlyHint: true` も要った。`readOnlyHint` は、実際に読み取り専用のツールにだけ付ける。
 - 秘密の値はコマンドラインに書かない。`--mcp-config` の `headers` に `"Bearer ${MY_TOKEN}"` と書き、子の環境変数で渡すと展開される。このとき、トークンはセッションの JSONL にも残らなかった。
 - HTTP の MCP サーバが 403 を返しても run は失敗せず、ツールが無いまま正常終了する。
-- 1つのサーバの2つのツールのうち、片方だけを `--allowedTools` に入れると、入れた方は通り、もう一方は自動拒否されて `permission_denials` に入った。拒否される方も `init` 行のツールの一覧には出る（2.1.354、2026年12月、Windows・Haiku 5.5・`--restricted`・`acceptEdits`、1回）。
+- 1つのサーバの2つのツールのうち、片方だけを `--allowedTools` に入れると、入れた方は通り、もう一方は自動拒否されて `permission_denials` に入った。拒否される方も `init` 行のツールの一覧には出る（2.1.354、2026年12月、Windows・Haiku 5.5・`--restricted`・`acceptEdits`、1回）。2つとも入れると、どちらも使えた（同じ条件、1回。`--resume` をまたいで、前の回に片方、続きの回にもう片方を呼んだ）。
 
 ## 起動する側のプロセス
 
