@@ -1,22 +1,22 @@
 ---
 name: cline-cli-docs
 description: Use when answering questions about the Cline CLI (`cline` command) — prompts, plan/act execution, providers and models, authentication, JSON output, sessions, MCP, plugins, hooks, scheduling, Hub, Kanban, worktrees, ACP, permissions, or any command-line option. Grounds answers in the installed CLI's current `--help` output and the official Cline CLI reference instead of stale memory.
-allowed-tools: Bash(python skills/plugins/ai-tools-knowledge/skills/cline-cli-docs/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: none
-  requires_install: python
+  dependencies: cline, pyyaml
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/generate_cline_help_yaml.py"`
+!`uv run "${CLAUDE_SKILL_DIR}/generate_cline_help_yaml.py" || echo "起動時の help YAML 生成に失敗しました。同梱の output/help_result.yaml を使えます。"`
 
 # Cline CLI ヘルプ参照
 
@@ -37,7 +37,7 @@ Cline CLI（`cline` コマンド）に関する質問には、インストール
    構造化して残す必要がある場合は、ヘルプ出力をファイルに保存して次を実行する。
 
    ```text
-   python "${CLAUDE_SKILL_DIR}/generate_cline_help_yaml.py" --help-file <captured-help> --output output/<subcommand>.yaml
+   uv run "${CLAUDE_SKILL_DIR}/generate_cline_help_yaml.py" --help-file <captured-help> --output "${CLAUDE_SKILL_DIR}/output/<subcommand>.yaml"
    ```
 
    `--help-file` は Commander.js 形式の `Arguments:` / `Options:` / `Commands:` セクションを解析する。

@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """command-group のサブスキル内容を結合出力するスクリプト
 
 使い方:

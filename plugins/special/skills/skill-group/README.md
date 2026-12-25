@@ -44,7 +44,7 @@
 
 ## 必要ツール
 
-- `python` が使える環境（標準ライブラリのみで動作、追加パッケージ不要）
+- `uv`（`uv run` で起動する。スクリプトは標準ライブラリのみで動作し、追加パッケージ不要）
   - `sub_skills.yaml` の解析も PyYAML 等には依存せず、本スキルが必要とする単純なスキーマ（フラットなリスト）専用の簡易パーサーを自前で実装している
 
 ## ディレクトリ構成
@@ -81,7 +81,7 @@ skill-group/
 `show` や `list` はスキル名（フロントマターの `name`）が全グループを通じて重複しないことを前提にしている。`sub_skills.yaml` にグループを追加・変更した際は、以下のコマンドで重複がないか確認する。
 
 ```bash
-python list-skills.py check-unique
+uv run list-skills.py check-unique
 ```
 
 - 重複がなければ `OK: all skill names are unique` を出力して終了コード0
@@ -95,7 +95,7 @@ python list-skills.py check-unique
 
 ```bash
 # リポジトリルートから
-python -m unittest discover -s skills/plugins/special/skills/skill-group/tests -v
+uv run python -m unittest discover -s skills/plugins/special/skills/skill-group/tests -v
 ```
 
 ### サブスキル呼び出しの制約

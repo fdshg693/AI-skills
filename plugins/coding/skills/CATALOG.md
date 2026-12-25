@@ -116,18 +116,18 @@ meta:
 # output/SPEC.md は download_okf_spec.py が定期取得する原文（1000行超）。直接Readせず、本文の手順（Grep/サブエージェント）を使う
 name: okf-spec
 description: Use when finding, reading, authoring, or answering questions about Open Knowledge Format (OKF) bundles or concept documents — a markdown+YAML-frontmatter convention (GoogleCloudPlatform/knowledge-catalog) for knowledge that AI agents write and consume. Grounds answers in a periodically re-fetched snapshot of the official spec instead of training-data memory, which may be stale or predate v0.2's provenance/trust/lifecycle/attestation fields.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/download_okf_spec.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/download_okf_spec.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/download_okf_spec.py" *)
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
   dependencies: requests
-  requires_install: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: writing-skill-web
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - proposing-flow

@@ -384,3 +384,98 @@ def test_split_markdown_breaks_on_step_heading():
     assert "## step: one" in parts[0]
     assert "## step: two" in parts[1]
     assert parts[1].startswith("（続き）")
+
+
+def test_parse_target_workflow_url():
+    for suffix in ("", "?query=branch%3Amain", "/badge.svg", "#top"):
+        target = report.parse_target(
+            f"https://github.com/acme/app/actions/workflows/ci.yml{suffix}"
+        )
+        assert (target.kind, target.repo, target.workflow) == ("workflow", "acme/app", "ci.yml")
+    with pytest.raises(SystemExit):
+        report.parse_target("https://github.com/acme/app/actions/workflows/ci.yml.bak")
+
+
+def _run(run_id, conclusion, steps, status="completed"):
+    return {
+        "databaseId": run_id,
+        "attempt": 1,
+        "conclusion": conclusion,
+        "status": status,
+        "url": f"https://github.com/acme/app/actions/runs/{run_id}",
+        "workflowName": "CI",
+        "jobs": [
+            {
+                "databaseId": run_id * 10,
+                "name": "build",
+                "conclusion": conclusion,
+                "steps": [{"name": name, "conclusion": value} for name, value in steps],
+            }
+        ],
+    }
+
+
+class FakeClient:
+    def __init__(self, runs):
+        self.runs = {str(run["databaseId"]): run for run in runs}
+        self.viewed = []
+        self.logged = []
+
+    def list_runs(self, repo, workflow, limit, branch):
+        self.listed = (repo, workflow, limit, branch)
+        return [{k: v for k, v in run.items() if k != "jobs"} for run in self.runs.values()]
+
+    def view_run(self, repo, run_id, attempt):
+        self.viewed.append(run_id)
+        return self.runs[run_id]
+
+    def failed_log(self, repo, run_id, attempt, job_id):
+        self.logged.append(run_id)
+        return "build\ttest\t2026-10-20T00:27:07.6Z error: boom\n", ""
+
+    def annotations(self, repo, job_id):
+        return [], ""
+
+
+def test_workflow_target_compares_runs_and_logs_latest_failure(tmp_path):
+    client = FakeClient(
+        [
+            _run(5, "", [], status="in_progress"),
+            _run(4, "success", [("setup", "success"), ("cache", "success"), ("test", "success")]),
+            _run(3, "failure", [("setup", "success"), ("cache", "skipped"), ("test", "failure")]),
+            _run(2, "failure", [("setup", "success"), ("cache", "skipped"), ("test", "failure")]),
+        ]
+    )
+    target = report.parse_target("https://github.com/acme/app/actions/workflows/ci.yml")
+    subject, docs, notes = report.collect(client, target, 7, "main")
+    index_path, _ = report.write_report(tmp_path, subject, docs, notes)
+
+    assert client.listed == ("acme/app", "ci.yml", 7, "main")
+    assert client.viewed == ["4", "3", "2"]
+    assert client.logged == ["3"]
+    index = index_path.read_text(encoding="utf-8")
+    assert "ログ未取得の失敗 run: https://github.com/acme/app/actions/runs/2" in index
+    assert "未完了で除いた run: 1" in index
+    compare = (tmp_path / "COMPARE.md").read_text(encoding="utf-8")
+    assert "| build | cache | ok | skip | skip |" in compare
+    assert "| build | test | ok | **FAIL** | **FAIL** |" in compare
+    assert "| build | setup |" not in compare
+
+
+def test_comparison_keeps_same_named_steps_and_marks_missing():
+    compare = report.render_comparison(
+        [
+            _run(2, "failure", [("run", "success"), ("run", "failure"), ("new", "success")]),
+            _run(1, "success", [("run", "success"), ("run", "success")]),
+        ]
+    )
+    assert "| build | run (2) | **FAIL** | ok |" in compare
+    assert "| build | run |" not in compare
+    uniform = report.render_comparison([_run(1, "success", [("run", "success")])])
+    assert "差はありません" in uniform
+
+
+def test_workflow_options_are_rejected_for_other_targets(monkeypatch):
+    monkeypatch.setattr(report, "ensure_gh_available", lambda: None)
+    with pytest.raises(SystemExit, match="ワークフローの URL"):
+        report.main(["run:99", "--runs", "5"])

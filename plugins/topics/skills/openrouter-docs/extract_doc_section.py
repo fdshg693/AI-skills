@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """output/llms-full.txt から、指定した URL に対応するセクションを抜き出す。
 
 llms-full.txt は「# タイトル」行の次に「Source: <URL>」行が続く形式で

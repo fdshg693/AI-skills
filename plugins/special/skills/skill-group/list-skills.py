@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """skill-group のスキルグループ/スキル一覧/詳細を出力するスクリプト
 
 使い方:

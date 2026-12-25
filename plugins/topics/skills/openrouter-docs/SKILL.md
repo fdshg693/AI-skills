@@ -1,22 +1,22 @@
 ---
 name: openrouter-docs
 description: Use when answering questions about OpenRouter (openrouter.ai) — the unified API for routing requests across many LLM providers/models, its Agent SDK, Client SDKs (TypeScript/Python/Go), REST API reference, model routing/variants (:nitro, :online, :thinking, etc.), plugins, guardrails, presets, workspaces, pricing/BYOK, or integrating OpenRouter with coding agents (Claude Code, Cursor, Codex CLI, etc.). Grounds answers in the latest official docs (openrouter.ai/docs) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: openrouter.ai/docs
-  requires_install: none
+  dependencies: openrouter.ai/docs, requests
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.8
+  version: 1.0.9
 ---
 
-!`python ${CLAUDE_SKILL_DIR}/download_openrouter_reference.py`
+!`uv run "${CLAUDE_SKILL_DIR}/download_openrouter_reference.py" || echo "起動時の download に失敗しました。output/ に前回取得した内容があればそれを使えます。"`
 
 # OpenRouter 最新ドキュメント参照
 
@@ -43,10 +43,10 @@ OpenRouter (openrouter.ai) に関する質問に、学習データの記憶で�
 2. **該当セクションを抽出する**（本文が長い場合に推奨）
 
    ```bash
-   python ${CLAUDE_SKILL_DIR}/extract_doc_section.py <URL または パス> [<URL または パス>...]
+   uv run "${CLAUDE_SKILL_DIR}/extract_doc_section.py" <URL または パス> [<URL または パス>...]
    ```
 
-   - 例: `python ${CLAUDE_SKILL_DIR}/extract_doc_section.py guides/features/tool-calling guides/routing/provider-selection`
+   - 例: `uv run "${CLAUDE_SKILL_DIR}/extract_doc_section.py" guides/features/tool-calling guides/routing/provider-selection`
    - パスは `llms.txt` に載っているリンクの `https://openrouter.ai/docs/` 以降（末尾の `.md` は省略可）をそのまま渡す
    - `${CLAUDE_SKILL_DIR}/output/temp/<slug>.txt` に該当セクションだけが書き出されるので、それを Read して内容を確認する
 

@@ -7,19 +7,19 @@ meta:
   requires_repo_tools: none
   requires_env: none
   dependencies: none
-  requires_install: gh-aw CLI
+  requires_install: uv, gh-aw CLI
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 # 依存関係:
 #   - GitHub Agentic Workflows (gh-aw) CLI for compilation and execution checks
 #   - Official GAW reference snapshots downloaded by download_gaw_reference.py
 #   - Claude Code skill conventions from writing-skill
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/download_gaw_reference.py"`
+!`uv run "${CLAUDE_SKILL_DIR}/download_gaw_reference.py" || echo "起動時の download に失敗しました。output/ に前回取得した内容があればそれを使えます。"`
 
 # GitHub Agentic Workflows (gh-aw)
 
@@ -70,7 +70,7 @@ GitHub Agentic Workflows は、YAML frontmatter と Markdown prompt body から 
 
 ## 公式参照の使い方
 
-- 起動時に `download_gaw_reference.py` が `llms.txt` と `llms-full.txt` を 24 時間キャッシュで更新する。強制更新は `python "${CLAUDE_SKILL_DIR}/download_gaw_reference.py" --force`。
+- 起動時に `download_gaw_reference.py` が `llms.txt` と `llms-full.txt` を 24 時間キャッシュで更新する。強制更新は `uv run "${CLAUDE_SKILL_DIR}/download_gaw_reference.py" --force`。
 - `output/gaw-excerpt.md` が存在する場合は最初に読む。詳細が必要なときだけ `extract_doc_section.py` で `output/llms-full.txt` から該当 URL を抽出する。
 - 索引にない質問や最新の個別ページが必要な場合は、公式 `github.github.com/gh-aw` または索引に列挙された `raw.githubusercontent.com/github/gh-aw` URL を WebFetch で取得し、取得内容を推測で補わない。
 - 公式資料とリポジトリ内の `.github/aw/instructions.md` が衝突する場合は、リポジトリ固有指示を優先する。

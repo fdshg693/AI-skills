@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Download and cache the official GitHub Agentic Workflows references.
 
 The two official exports are fetched independently and written under output/

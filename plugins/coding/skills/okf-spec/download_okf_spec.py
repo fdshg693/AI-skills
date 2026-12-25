@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+# ]
+# ///
 """Download the Open Knowledge Format (OKF) spec.
 
 Fetches the canonical SPEC.md from GoogleCloudPlatform/knowledge-catalog and
