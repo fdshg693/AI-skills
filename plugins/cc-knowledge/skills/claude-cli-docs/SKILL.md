@@ -6,7 +6,7 @@
 #   このスキルは `claude` コマンドの CLI インターフェース（`--help` 出力由来）に特化する。
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 name: claude-cli-docs
-description: Use when answering questions about the `claude` command's CLI interface — options, flags, and subcommands (e.g. -p/--print, --dangerously-skip-permissions, mcp, plugin, agents, doctor). Grounds answers in the CLI's own `claude --help` output instead of training-data memory, which may be stale. For Claude Code feature/settings concepts documented on the official site (hooks, skills, settings.json), use claude-code-docs instead.
+description: Use when answering questions about the `claude` command's CLI interface — options, flags, and subcommands (e.g. -p/--print, --dangerously-skip-permissions, mcp, plugin, agents, doctor) — or about how `claude -p` behaves when launched from a program or script (exit codes, JSON/stream-json results, --resume, permission modes, --restricted, stdin). Grounds answers in the CLI's own `claude --help` output instead of training-data memory, which may be stale. For Claude Code feature/settings concepts documented on the official site (hooks, skills, settings.json), use claude-code-docs instead.
 allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
 meta:
   tag: []
@@ -18,7 +18,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 !`python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py`
@@ -41,6 +41,14 @@ Claude Code CLI（`claude` コマンド）に関する質問に、学習デー�
 
    - `claude <サブコマンド> --help` を実行し、出力をそのまま読んで回答する
    - 構造化して残したい場合は `python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py --help-file <キャプチャしたファイル> --output ${CLAUDE_SKILL_DIR}/output/<サブコマンド>.yaml` でパースし直す（このスキルのパーサーは `Commands:` / `Arguments:` / `Options:` セクション構造であれば、トップレベル以外にも使える）
+
+3. **`claude -p` をプログラムから起動するときの挙動は [headless-findings.md](headless-findings.md) を読む**
+
+   `--help` に書かれていない実測（終了コードと結果の JSON、`--resume`、権限モードごとに通る操作、MCP の渡し方）を、版と条件付きでまとめてある。特に間違えやすい点:
+
+   - `--resume` では `--tools`・`--allowedTools`・`--mcp-config`・`--add-dir` などのフラグは引き継がれない。毎回付け直す
+   - 権限で拒否された操作があっても終了コードは 0 になりうる。`is_error` と `permission_denials` も見る
+   - `auto` や `bypassPermissions` では、作業ディレクトリの外を確認なしで書き換えうる
 
 ## 補足
 

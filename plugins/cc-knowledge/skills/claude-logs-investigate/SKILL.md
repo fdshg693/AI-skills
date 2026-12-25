@@ -12,7 +12,7 @@ meta:
   requires_skills: writing-hooks, claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 # Claude Code ログ調査・仕込みスキル

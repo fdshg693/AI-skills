@@ -56,7 +56,7 @@
 | `mode` / `permission-mode` / `tools-used` / `atis-latch` | 種別名どおり。`tools-used.tools[]` は使ったツール名の一覧                                                                     |
 | `api-request` / `api-request-shape` / `api-request-blob` | リクエストの `params`・`shape.system[]`/`shape.tools[]`・`message` の重複保存（上記のとおり飛ばす）                           |
 
-ファイルの先頭行は `user` とは限らない（`session-owner`・`queue-operation` が多い）。版ごとに種別が増えるので、知らない `type` は無視して読み進める。
+ファイルの先頭行は `user` とは限らない（`session-owner`・`queue-operation` が多い）。`claude -p --output-format stream-json` の `system`/`init` 行はトランスクリプトには無い（2.1.322）。使えたツールの一覧は `api-request-shape` の `shape.tools` で確かめる（`DeferredToolPlaceholder`・`advisor` など CLI 内部のものも混ざる）。版ごとに種別が増えるので、知らない `type` は無視して読み進める。
 
 ### 会話レコードの共通フィールド（`user` / `assistant` / `attachment` / `system`）
 
@@ -90,7 +90,7 @@
 `totalCostUSD`・`totalDuration`・`startTime`（epoch ms）・`totalLinesAdded`・`totalLinesRemoved`・`modelUsage{<model>: {inputTokens, outputTokens, thinkingTokens, cacheReadInputTokens, cacheCreationInputTokens, webSearchRequests, costUSD}}`。値は累積なので、**最後の `cost-state` がそのセッションの合計**になる（推定。例外は下記）。レコード単位のコストは無い。
 
 - **`claude -p -r <sessionId>` で再開しても累積は続く。** 同じ `<sessionId>.jsonl` に追記され、再開後の `cost-state` は再開前の分を含み、`startTime` も変わらない。複数の `cost-state` を足すと二重に数える（2.1.322、Linux/WSL2 で確認）。
-- `--output-format json` の結果の `total_cost_usd` も同じ累積値。一方、`usage` はその回の分だけなので、再開した回だけの費用は前回の `total_cost_usd` との差で求める（同上）。
+- `--output-format json` の結果の `total_cost_usd` も同じ累積値。一方、`usage` はその回の分だけなので、再開した回だけの費用は前回の `total_cost_usd` との差で求める（同上）。`--output-format stream-json` なら、`result` 行の `model_usage_since_last_result` のモデルごとの `costUSD` の合計がその回の費用になる（2.1.337。2.1.326 の `json` の出力にはこのキーが無かった）。
 - **最後の `cost-state` より後に記録された API 応答の費用は含まれない。** そのような応答が残ったセッションがまれにある（原因は未確認）。
 - **fork したセッションの `cost-state` は fork 後の分だけ。** ファイルには fork 元の会話が `forkedFrom` 付きでコピーされ、その応答の `timestamp` は `startTime` より前になる。fork 先の `usage` を全部足すと fork 元と重複し、`cost-state` とも合わない。fork 後の分だけを数えるなら `forkedFrom` の付いたレコードを除く（2.1.337 の 2 セッションで確認）。
 
@@ -123,6 +123,8 @@
 - **シンボリックリンクは解決後の実パスが使われる。** リンク `link-dir` → `real-dir` の中で起動すると、ディレクトリ名もレコードの `cwd` も `real-dir` 側になる。リンク側のパスで探しても見つからないので、`pwd -P` などで実パスにしてから絞る（2.1.322、Linux/WSL2 で確認。Windows の Junction は未確認）。
 - **変換は元に戻せない。** `proj/temp` と `proj-temp` はどちらも `proj-temp` になる。プロジェクトの判定は**各レコードの `cwd` を正**にし、ディレクトリ名は絞り込みの手掛かりにとどめる。
 - **Windows ではドライブレターの大文字・小文字が起動元の書き方のまま残る。** VS Code から起動すると小文字になりやすく、同じフォルダが `c--Users-alice-proj` と `C--Users-alice-proj` の 2 ディレクトリに分かれる。パスで絞るときはディレクトリ名を大文字小文字を区別せずに比べ、レコードの `cwd` もドライブレターを正規化してから比べる。
+- 別の cwd から `claude -p --resume <sessionId>` で再開すると、レコードは元のプロジェクトのファイルに追記される（2.1.326、Windows）。
+- 同じセッションを同時に複数のプロセスで再開すると、同じファイルに混ざって追記される（2.1.326）。行の順を1本の会話の順とみなさない。
 - `cwd` はセッションの途中で変わりうる（サブディレクトリへの移動など）。プロジェクトは最初の `user` か `attachment` の `cwd` で決めるとよい。
 - サブエージェントとの対応:
   - ファイルは親セッションのフォルダ `<sessionId>/subagents/` の下にあり、レコードの `sessionId` は親（Workflow 配下では祖先）のもの、`isSidechain` は true。
@@ -177,7 +179,7 @@
 
 ## 未確認事項
 
-- compact の記録のされ方。SDK のストリームでは `system` / `compact_boundary` と `compact_metadata{trigger, pre_tokens}` だが、トランスクリプト側が同じ形か（`compactMetadata`・`logicalParentUuid`・`isCompactSummary` の有無）は未確認。
+- compact の記録のされ方。手動の `/compact` では、要約本文が `isCompactSummary: true` の行に残り、`sessionId` は変わらない（2.1.340、SDK から実行）。SDK のストリームには `system` / `compact_boundary` と `compact_metadata{trigger, pre_tokens, post_tokens}` が出るが、トランスクリプト側の境界の形（`compactMetadata`・`logicalParentUuid` の有無）は未確認。
 - 旧形式の `summary`・`progress` レコードが今の版で出るか。古いファイルに残っている可能性はあるので、未知の種別として読み飛ばせるようにしておく。
 - サブエージェントのトークン・コストが親の `cost-state` に含まれるか。対話の `/resume` で再開したときも、`claude -p -r` と同じく `cost-state` の累積が続くか。
 - 同じ `message.id` で `usage` の値が違うレコードがまれにある理由（ストリーミング途中の値か）。

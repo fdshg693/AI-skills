@@ -78,6 +78,15 @@ $env:ANTHROPIC_API_KEY = "sk-ant-..."
 
 SDKは `.env` を自動ロードしない。秘密情報をソース、ログ、プロンプト、コミットへ書かない。`allowed_tools`（確認なしで許可）、`tools`（コンテキストへ載せるもの）、`disallowed_tools`（禁止）を区別し、`permission_mode`、`can_use_tool`、`system_prompt`、`cwd`、`max_turns`、`mcp_servers`、`hooks`、`output_format`、`resume`、`continue_conversation`、`setting_sources`、`skills`、`agents` の現在の型と既定値は公式リファレンスで確認する。
 
+## 間違えると危険な挙動
+
+根拠・版・条件と、ほかの実測は [python-findings.md](python-findings.md) にある。
+
+- `can_use_tool` は、`allowed_tools` の裸の名前・`permission_mode` の `auto` や `bypassPermissions` で先に許可された呼び出しでは呼ばれない。承認の関門にするツールは `allowed_tools` に載せない。
+- `subtype` が `success` でも `is_error` が真のことがある（存在しないモデル名など）。両方を見る。
+- 既定では、`resume` に別のシステムプロンプトを渡しても、会話が圧縮されるまで初回のものが使われる。`total_cost_usd` は会話の累計で、1回分ではない。
+- `interrupt()` は、CLI のプロセスが先に終わっていると長く返らないことがある。上限時間を付けて待つ。
+
 ## ストリーミング、MCP、構造化出力
 
 - 複数入力、途中の割り込み、画像添付、ユーザー承認が必要ならストリーミング入力と `ClaudeSDKClient` を使う。`interrupt()` 後は残りの応答を `receive_response()` で読み切る。
