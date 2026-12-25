@@ -18,7 +18,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 !`python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py`
@@ -49,6 +49,8 @@ Claude Code CLI（`claude` コマンド）に関する質問に、学習デー�
    - `--resume` では `--tools`・`--allowedTools`・`--mcp-config`・`--add-dir` などのフラグは引き継がれない。毎回付け直す
    - 権限で拒否された操作があっても終了コードは 0 になりうる。`is_error` と `permission_denials` も見る
    - `auto` や `bypassPermissions` では、作業ディレクトリの外を確認なしで書き換えうる
+
+   stream-json の行を読み取るプログラムを書くときは [stream-json-lines.md](stream-json-lines.md) も読む（行の出る時、1つの応答が複数行に分かれること、行の大きさ）
 
 ## 補足
 
