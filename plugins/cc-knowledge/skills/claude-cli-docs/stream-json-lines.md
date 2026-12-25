@@ -20,6 +20,8 @@
 | `system` / `vcs_state_changed`                 | エージェントが `git commit` した直後（別の1回）。`kind: commit`・ブランチ・`cwd` が入る。公式の型の説明には見当たらない（2026年12月） |
 | `result`                                       | 最後に1回。約5KB                                                                                                                      |
 
+`--input-format stream-json` で発言を足した場合は、`init` と `result` がターンごとに出て、`command_lifecycle` の行も出る（[headless-findings.md](headless-findings.md) の「実行中に発言を足す」）。
+
 ## 読み取るときの注意
 
 - **1つの応答は、ブロック（`thinking`・`text`・`tool_use`）ごとに別の行に分かれ、`message.id` が同じになる**（公式どおり）。行の数を応答の数として数えない。

@@ -18,7 +18,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 !`python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py`
@@ -44,7 +44,7 @@ Claude Code CLI（`claude` コマンド）に関する質問に、学習デー�
 
 3. **`claude -p` をプログラムから起動するときの挙動は [headless-findings.md](headless-findings.md) を読む**
 
-   `--help` に書かれていない実測（終了コードと結果の JSON、`--resume`、権限モードごとに通る操作、MCP の渡し方）を、版と条件付きでまとめてある。特に間違えやすい点:
+   `--help` に書かれていない実測（終了コードと結果の JSON、`--resume`、権限モードごとに通る操作、MCP の渡し方、実行中に標準入力から発言を足す方法）を、版と条件付きでまとめてある。特に間違えやすい点:
 
    - `--resume` では `--tools`・`--allowedTools`・`--mcp-config`・`--add-dir` などのフラグは引き継がれない。毎回付け直す
    - 権限で拒否された操作があっても終了コードは 0 になりうる。`is_error` と `permission_denials` も見る
