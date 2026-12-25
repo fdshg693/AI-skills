@@ -16,23 +16,27 @@ different layout from Codex CLI's clap (Rust) style help:
 The output YAML records a `fetched_at` timestamp. On rerun, generation is
 skipped if the existing output was fetched within the last 24 hours; pass
 --force to regenerate regardless of age.
+
+Uses only the standard library, because the skill runs it with whatever
+`python` is on PATH. Strings are written as JSON strings, which are also valid
+YAML double-quoted scalars.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import yaml
-
 SKILL_DIR = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = SKILL_DIR / "output" / "help_result.yaml"
 
 SPLIT_RE = re.compile(r" {2,}")
+FETCHED_AT_RE = re.compile(r"""^fetched_at: *["']?([^"'\s]+)""", re.MULTILINE)
 SECTION_HEADERS = ("Arguments:", "Options:", "Commands:")
 # commander.js では全セクションのエントリのヘッダ行がインデント2。
 # これより深いインデントの行は、直前エントリの説明の続行とみなす。
@@ -43,20 +47,37 @@ FRESHNESS = timedelta(days=1)
 def read_fetched_at(path: Path) -> datetime | None:
     if not path.is_file():
         return None
-    try:
-        with path.open(encoding="utf-8") as f:
-            data = yaml.safe_load(f)
-    except yaml.YAMLError:
-        return None
-    if not isinstance(data, dict):
-        return None
-    value = data.get("fetched_at")
-    if not isinstance(value, str):
+    match = FETCHED_AT_RE.search(path.read_text(encoding="utf-8"))
+    if match is None:
         return None
     try:
-        return datetime.fromisoformat(value)
+        return datetime.fromisoformat(match.group(1))
     except ValueError:
         return None
+
+
+def to_yaml(data: dict) -> str:
+    """Serialize the shapes used here: strings, lists of strings, and lists of string dicts."""
+
+    def scalar(value: str) -> str:
+        return json.dumps(value, ensure_ascii=False)
+
+    lines: list[str] = []
+    for key, value in data.items():
+        if isinstance(value, str):
+            lines.append(f"{key}: {scalar(value)}")
+            continue
+        if not value:
+            lines.append(f"{key}: []")
+            continue
+        lines.append(f"{key}:")
+        for item in value:
+            if isinstance(item, str):
+                lines.append(f"- {scalar(item)}")
+                continue
+            for index, (name, text) in enumerate(item.items()):
+                lines.append(f"{'  ' if index else '- '}{name}: {scalar(text)}")
+    return "\n".join(lines) + "\n"
 
 
 def run_claude(*args: str) -> str:
@@ -175,10 +196,8 @@ def main() -> None:
     data = {"version": version, "fetched_at": fetched_at_now, **parse_help(help_text)}
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w", encoding="utf-8") as f:
-        yaml.dump(
-            data, f, allow_unicode=True, sort_keys=False, default_flow_style=False, width=100000
-        )
+    with args.output.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(to_yaml(data))
 
     try:
         display_path = args.output.resolve().relative_to(SKILL_DIR)

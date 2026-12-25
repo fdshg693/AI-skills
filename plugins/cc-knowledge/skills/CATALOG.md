@@ -34,12 +34,12 @@ meta:
   requires_repo_tools: none
   requires_env: none
   dependencies: claude
-  requires_install: PyYAML
+  requires_install: none
   requires_hooks: none
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - claude-cli-use

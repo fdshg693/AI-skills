@@ -13,12 +13,12 @@ meta:
   requires_repo_tools: none
   requires_env: none
   dependencies: claude
-  requires_install: PyYAML
+  requires_install: none
   requires_hooks: none
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 !`python ${CLAUDE_SKILL_DIR}/generate_claude_help_yaml.py`
@@ -52,8 +52,8 @@ Claude Code CLI（`claude` コマンド）に関する質問に、学習デー�
 
 ## 補足
 
-- スクリプトはこのスキルのディレクトリを基準に `output/` を読み書きする
+- スクリプトはこのスキルのディレクトリを基準に `output/` を読み書きする。Python の標準ライブラリだけで動く
 - `claude --version` と `claude --help` を実行し、構造化した結果を `output/help_result.yaml` に書き出す（バージョン、usage、description、commands、arguments、options）
 - Claude Code の `--help` は commander.js（Node.js）製で、Codex CLI の clap（Rust）製とはヘルプの書式が異なる（各エントリは「インデント2の名前行＋同行または深いインデントに揃えられた説明行」の形。長いフラグ名では説明が次行に折り返される。パーサーはこれらの説明行を空白1つで連結して1つの `description` にまとめている）
-- `claude` コマンドが無い/失敗する環境ではスクリプトの実行が失敗するが、その場合はバンドル済みの `output/help_result.yaml`（同梱の生成済みスナップショット）をそのまま使う
+- `claude` コマンドが無い/失敗する環境ではスクリプトの実行が失敗するが、その場合はバンドル済みの `output/help_result.yaml`（同梱の生成済みスナップショット）をそのまま使う。古い可能性があるので、回答には先頭の `version` も添える
 - `output/help_result.yaml` は生成物だが、`claude` CLI が使えない環境でも参照できるようリポジトリにコミットして同梱している
