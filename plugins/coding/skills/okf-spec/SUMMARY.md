@@ -13,7 +13,7 @@
 - [7. Actor記法](#7-actor記法)
 - [8. index.md](#8-indexmd8)
 - [9. log.md](#9-logmd9)
-- [10. Attested Computation](#10-attested-computation10-要点のみ詳細な例はwritingmd)
+- [10. Attested Computation](#10-attested-computation10要点のみ詳細な例はwriting_generalmd)
 - [11. Conformance（準拠条件）](#11-conformance準拠条件)
 - [12. バージョニング](#12-バージョニング)
 - [13. v0.1からの変更点](#13-v01からの変更点)
