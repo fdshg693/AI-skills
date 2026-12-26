@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs, writing-rules, writing-hooks, claude-settings
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # Claude Codeのメモリ設計
@@ -56,4 +56,4 @@ CLAUDE.md・`.claude/rules/*.md`・auto memoryの3つのうち**どれに何を�
 
 1. まず同梱の [memory.md](memory.md)（CLAUDE.md/rulesのスコープ表・auto memoryの保存構造・`/memory`コマンド・トラブルシューティングの詳細）を確認する。
 2. それでも解決しない、載っていない設定キーを使いたい、または仕様が変わっている可能性がある場合は**claude-code-docsスキル**で最新の公式ドキュメント（`code.claude.com`）を参照する（CLAUDE.mdのルールで必須）。
-3. `.claude/rules/`のfrontmatter仕様や実際のファイル配置作業そのものは**writing-rulesスキル**、hooksの作成は**writing-hooksスキル**、settings.jsonの`autoMemoryEnabled`以外の項目は**configuring-settingsスキル**を使う。
+3. `.claude/rules/`のfrontmatter仕様や実際のファイル配置作業そのものは**writing-rulesスキル**、hooksの作成は**writing-hooksスキル**、settings.jsonの`autoMemoryEnabled`以外の項目は**claude-settingsスキル**を使う。

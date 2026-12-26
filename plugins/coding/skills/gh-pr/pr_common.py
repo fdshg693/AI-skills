@@ -1,6 +1,6 @@
 """gh-pr スキルの各スクリプトが共有するヘルパー。
 
-pr-detail.py / pr-create.py / pr-actions.py の全てから import される。
+pr-status.py / pr-detail.py / pr-create.py / pr-actions.py の全てから import される。
 gh/git コマンドの実行と JSON パース、対象リポジトリの切り替え（-R / URL）を扱う。
 """
 
@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 # set_repo() で明示されたリポジトリ（OWNER/REPO）。None ならカレントディレクトリの git remote から gh が決める。
 _REPO: str | None = None
@@ -29,7 +30,7 @@ def set_repo(repo: str | None) -> None:
     """以降の gh 呼び出しの対象リポジトリを OWNER/REPO に固定する。
 
     gh の多くのサブコマンドと `gh api` の {owner}/{repo} は環境変数 GH_REPO に従う。
-    `gh repo view` だけは GH_REPO を見ないので、repo_name_with_owner() / default_branch() で個別に扱う。
+    `gh repo view` だけは GH_REPO も `gh repo set-default` も見ないので、repo_name_with_owner() / default_branch() で個別に扱う。
     """
     global _REPO
     if not repo:
@@ -82,7 +83,38 @@ def current_branch() -> str:
 def repo_name_with_owner() -> str:
     if _REPO:
         return _REPO
+    configured = configured_repo()
+    if configured:
+        return configured
     return run_json(["gh", "repo", "view", "--json", "nameWithOwner"])["nameWithOwner"]
+
+
+def configured_repo() -> str | None:
+    """GH_REPO か `gh repo set-default` で明示されたリポジトリ。どちらも無ければ None。"""
+    value = os.environ.get("GH_REPO")
+    if not value:
+        value = run(["gh", "repo", "set-default", "--view"], check=False).stdout.strip()
+    return value if re.fullmatch(r"(?:[^/\s]+/)?[^/\s]+/[^/\s]+", value) else None
+
+
+def remote_repo(remote: str) -> str | None:
+    """remote の URL の末尾 2 要素を OWNER/REPO として返す。"""
+    url = run(["git", "remote", "get-url", remote], check=False).stdout.strip()
+    m = re.search(r"[:/]([^/:\s]+/[^/\s]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else None
+
+
+def repo_info(repo: str) -> dict | None:
+    """リポジトリの正規名など。gh で調べられなければ None。"""
+    fields = "nameWithOwner,isFork,isInOrganization,parent,defaultBranchRef"
+    result = run(["gh", "repo", "view", repo, "--json", fields], check=False)
+    return json.loads(result.stdout) if result.returncode == 0 else None
+
+
+def open_prs(repo: str, owner: str, branch: str) -> list[dict]:
+    """repo 宛ての open な PR のうち、head が owner の branch のもの。"""
+    head = quote(f"{owner}:{branch}", safe="")
+    return run_json(["gh", "api", f"repos/{repo}/pulls?state=open&head={head}"])
 
 
 def default_branch() -> str:

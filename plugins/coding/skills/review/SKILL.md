@@ -19,7 +19,7 @@ meta:
   requires_skills: none
   status: stable
   description: ブランチ間差分・未コミット変更・既存PRを読み取り専用でレビューする
-  version: 1.2.1
+  version: 1.2.2
 ---
 
 コードの差分をレビューする。**実際にgit状態を変更する操作(checkout/merge/commit/push/add/stashなど)や、PRへのコメント投稿・approve・mergeなどは一切行わない。行うのは既存の状態の読み取り(diff/status/show、PRの閲覧)のみ。**
@@ -79,4 +79,4 @@ meta:
 
 ## PR 作成へのつなぎ
 
-review は PR を作らない。レビュー後に PR を作るなら `pr-check` スキルを使う。そのとき、上の報告のうち「実行したテスト」「確認した観点」「残っている注意点(should/nit で直さなかったもの)」を、PR 本文の「確認したこと」にそのまま使えるよう箇条書きでまとめておく。
+review は PR を作らない。レビュー後に PR を作るなら `gh-pr` スキルを使う。そのとき、上の報告のうち「実行したテスト」「確認した観点」「残っている注意点(should/nit で直さなかったもの)」を、PR 本文の「確認したこと」にそのまま使えるよう箇条書きでまとめておく。

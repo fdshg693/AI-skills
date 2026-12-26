@@ -24,6 +24,12 @@
 
 ### 対象リポジトリの決まり方
 
-- `gh` はカレントディレクトリの git remote から対象を決める。サブモジュールの中では親ではなくサブモジュールのリポジトリになる
-- `-R OWNER/REPO` は環境変数 `GH_REPO` に入れて `gh` に渡す。`gh repo view` だけは `GH_REPO` を見ないので、`pr_common.py` の `repo_name_with_owner()`・`default_branch()` で個別に扱う
-- `pr-create.py` は push 先がカレントの `origin` なので `-R` を持たない
+- `gh` は `GH_REPO`、`gh repo set-default` の設定、カレントディレクトリの git remote の順で対象を決める。サブモジュールの中では親ではなくサブモジュールのリポジトリになる
+- `-R OWNER/REPO` は環境変数 `GH_REPO` に入れて `gh` に渡す。`gh repo view` だけは `GH_REPO` も `gh repo set-default` の設定も見ないので、`pr_common.py` の `repo_name_with_owner()`・`default_branch()` で個別に扱う
+- `pr-create.py` は push 先がカレントの `origin` なので `-R` を持たない。`origin` が fork なら、宛先は `gh repo set-default` で決めてもらう。親リポジトリを自動で選ぶと、fork の中で PR を出している人の変更を外部に公開しかねないため
+- `origin` と宛先は、改名や大文字小文字の違いで別物と誤らないよう、API が返す正規名で比べる
+- PR の検索に `gh pr list --head` を使わないのは、ブランチ名だけで絞るので他人の fork の同名ブランチも拾うため
+
+### 読み込み時のコマンド
+
+- コマンドが失敗するとスキル自体が読み込めない。`pr-status.py` は、remote が無い・`gh` が無いなどの場合も理由を出して終了コード 0 で終わる

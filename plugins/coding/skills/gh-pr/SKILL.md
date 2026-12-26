@@ -12,7 +12,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.1.2
+  version: 1.2.0
 ---
 
 # gh-pr
@@ -21,19 +21,14 @@ meta:
 
 ## 対象リポジトリ
 
-スクリプトはカレントディレクトリの git remote から対象リポジトリを決める。サブモジュールやスキルのフォルダの中で実行すると別のリポジトリを見て `HTTP 404` になるので、次のどちらかにする。
+スクリプトは `GH_REPO`、`gh repo set-default` の設定、カレントディレクトリの git remote の順で対象リポジトリを決める。サブモジュールやスキルのフォルダの中で実行すると別のリポジトリを見て `HTTP 404` になるので、次のどちらかにする。
 
 - 対象リポジトリのルートで実行する
 - `-R OWNER/REPO` を付ける（`pr-detail.py`・`pr-actions.py`）。`pr-actions.py` に Actions の URL を渡したときは URL のリポジトリが使われる
 
 ## 現在の状態
 
-- ブランチ: !`git branch --show-current`
-- リポジトリ: !`gh repo view --json nameWithOwner --jq .nameWithOwner`
-
-### PR一覧（現在のブランチから）
-
-!`gh pr list --head "$(git branch --show-current)" --state open --json number,title,state,url,createdAt,reviewDecision,baseRefName --jq '.[] | "PR #\(.number): \(.title)\n  base: \(.baseRefName) | 状態: \(.state) | レビュー: \(.reviewDecision // "未レビュー")\n  URL: \(.url)\n  作成日: \(.createdAt)"'`
+!`python "${CLAUDE_SKILL_DIR}/pr-status.py" || echo "状態を取得できませんでした。git と gh で直接確認してください。"`
 
 ## 対象PRの特定
 
@@ -76,6 +71,20 @@ meta:
 - スクリプトの事前チェック:
   - ポインタが変わったサブモジュールの commit が、そのサブモジュールのリモートのどのブランチにも無ければ中断する。先にサブモジュールを push する。確認を飛ばすのは `--skip-submodule-check`
   - `origin/<branch>` にローカルに無い commit があれば中断する
+
+### fork からの PR
+
+`origin` が自分の fork のときは、PR の宛先を `gh repo set-default` で決めておく。未設定なら `pr-create.py` は push の前に中断し、設定方法を出す。宛先は公開先が変わる選択なので、推測せずユーザーに確認してから設定する。
+
+```text
+git remote add upstream https://github.com/OWNER/REPO.git   # 宛先の remote が無いとき
+gh repo set-default OWNER/REPO
+```
+
+- 宛先が `origin` と違えば、`origin` に push し、宛先のリポジトリに PR を作る
+- fork の中だけで PR を作るなら、`gh repo set-default` に fork 自身を指定する
+- organization が持つ fork は `gh pr create` が対応していないので中断する。Web で作る
+- GitHub Enterprise の fork と、`origin` が本家で別の remote が自分の fork の構成には対応しない
 
 ## GitHub Actions
 
