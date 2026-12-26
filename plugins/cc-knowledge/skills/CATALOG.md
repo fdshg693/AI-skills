@@ -346,7 +346,7 @@ meta:
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.7
+  version: 1.2.8
 ---
 
 - writing-subagents

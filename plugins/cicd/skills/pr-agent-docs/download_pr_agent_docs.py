@@ -2,10 +2,15 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Download PR-Agent docs (docs/docs/*.md) into output/ via `gh api`.
+"""Download PR-Agent docs (docs/docs) into output/ via `gh api`.
 
-Enumeration comes from docs/docs/summary.md (table of contents). Only Markdown
-paths linked from that file are fetched — not the full docs/docs tree.
+Pages are enumerated with the Git Trees API: every .md / .mdx file under
+docs/docs. output/summary.md is an index generated here from each page's
+frontmatter title/description; it is not an upstream file.
+
+All pages are fetched before anything is written, so a failed fetch leaves the
+previous snapshot intact. Pages recorded in the previous _meta.json that no
+longer exist upstream are deleted; unrecorded files are left alone.
 
 Skips the whole snapshot when output/_meta.json was written within the last
 7 days unless --force is passed. Requires the `gh` CLI (authenticated for
@@ -16,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import subprocess
 import sys
@@ -24,7 +30,8 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = SKILL_DIR / "output"
-META_PATH = OUTPUT_DIR / "_meta.json"
+META_NAME = "_meta.json"
+SUMMARY_NAME = "summary.md"
 
 REPO = "The-PR-Agent/pr-agent"
 DOCS_ROOT = "docs/docs"
@@ -35,22 +42,15 @@ FRESHNESS = timedelta(days=7)
 # Fail fast rather than hang on a stalled gh/network call.
 GH_TIMEOUT_SECONDS = 60
 
-# Markdown links: `[title](path.md)` — ignore absolute URLs and bare anchors.
-MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+DOC_EXTENSIONS = (".md", ".mdx")
+FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
 
 
-def gh_raw(repo_file_path: str) -> str:
-    """Fetch a single file's raw contents via `gh api` (Contents API + raw Accept)."""
-    endpoint = f"repos/{REPO}/contents/{repo_file_path}?ref={REF}"
+def run_gh(args: list[str], what: str) -> str:
+    """Run `gh` and return stdout; raise RuntimeError on any failure."""
     try:
         result = subprocess.run(
-            [
-                "gh",
-                "api",
-                endpoint,
-                "-H",
-                "Accept: application/vnd.github.raw",
-            ],
+            ["gh", *args],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -62,96 +62,171 @@ def gh_raw(repo_file_path: str) -> str:
             "gh CLI not found on PATH. Install GitHub CLI and ensure `gh` is available."
         ) from exc
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(
-            f"gh api timed out after {GH_TIMEOUT_SECONDS}s for {repo_file_path}"
-        ) from exc
-
+        raise RuntimeError(f"gh api timed out after {GH_TIMEOUT_SECONDS}s for {what}") from exc
     if result.returncode != 0:
         err = (result.stderr or result.stdout or "").strip()
-        raise RuntimeError(f"gh api failed for {repo_file_path}: {err}")
+        raise RuntimeError(f"gh api failed for {what}: {err}")
     return result.stdout
 
 
-def parse_summary_md_paths(summary_body: str) -> list[str]:
-    """Return unique relative .md paths linked from summary.md (order preserved)."""
-    paths: list[str] = []
-    seen: set[str] = set()
-    for match in MD_LINK_RE.finditer(summary_body):
-        href = match.group(1).strip()
-        if href.startswith(("http://", "https://", "mailto:", "#")):
+def gh_raw(repo_file_path: str) -> str:
+    """Fetch a single file's raw contents via `gh api` (Contents API + raw Accept)."""
+    endpoint = f"repos/{REPO}/contents/{repo_file_path}?ref={REF}"
+    return run_gh(["api", endpoint, "-H", "Accept: application/vnd.github.raw"], repo_file_path)
+
+
+def safe_rel(path: str) -> str | None:
+    """Normalize a relative path; None if it is absolute or escapes its root."""
+    if "\\" in path or ":" in path or path.startswith("/"):
+        return None
+    norm = posixpath.normpath(path)
+    if norm in (".", "..") or norm.startswith("../"):
+        return None
+    return norm
+
+
+def list_pages() -> list[str]:
+    """Return sorted doc paths relative to DOCS_ROOT; raise if incomplete or empty."""
+    endpoint = f"repos/{REPO}/git/trees/{REF}?recursive=1"
+    try:
+        data = json.loads(run_gh(["api", endpoint], endpoint))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"gh api returned non-JSON for {endpoint}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("tree"), list):
+        raise RuntimeError(f"unexpected git/trees response for {REPO}@{REF}")
+    # A partial listing would make live pages look deleted upstream.
+    if data.get("truncated"):
+        raise RuntimeError(f"git/trees response for {REPO}@{REF} was truncated")
+
+    prefix = f"{DOCS_ROOT}/"
+    paths: set[str] = set()
+    for item in data["tree"]:
+        if not isinstance(item, dict) or item.get("type") != "blob":
             continue
-        href = href.split("#", 1)[0].strip()
-        if not href or not href.endswith(".md"):
+        full = item.get("path")
+        if not isinstance(full, str) or not full.startswith(prefix):
             continue
-        # Keep paths relative to docs/docs; reject traversal.
-        norm = href.replace("\\", "/").lstrip("./")
-        if not norm or ".." in Path(norm).parts:
+        rel = safe_rel(full[len(prefix) :])
+        # summary.md is reserved for the generated index.
+        if rel and rel.lower().endswith(DOC_EXTENSIONS) and rel != SUMMARY_NAME:
+            paths.add(rel)
+    if not paths:
+        raise RuntimeError(
+            f"no doc files ({', '.join(DOC_EXTENSIONS)}) under {DOCS_ROOT}; upstream may have moved"
+        )
+    return sorted(paths)
+
+
+def parse_frontmatter_fields(body: str) -> tuple[str, str]:
+    """Return (title, description) from YAML frontmatter; empty strings if absent."""
+    match = FRONTMATTER_RE.match(body)
+    if not match:
+        return "", ""
+    title = description = ""
+    for line in match.group(1).splitlines():
+        key, sep, value = line.partition(":")
+        if not sep:
             continue
-        if norm in seen:
-            continue
-        seen.add(norm)
-        paths.append(norm)
-    return paths
+        key, value = key.strip(), value.strip().strip("'\"")
+        if key == "title" and not title:
+            title = value
+        elif key == "description" and not description:
+            description = value
+    return title, description
+
+
+def build_summary(bodies: dict[str, str]) -> str:
+    """Build the index, grouped by first path segment (root pages first)."""
+    groups: dict[str, list[str]] = {}
+    for rel, body in bodies.items():
+        title, description = parse_frontmatter_fields(body)
+        suffix = f" — {description}" if description else ""
+        group = rel.split("/", 1)[0] if "/" in rel else ""
+        groups.setdefault(group, []).append(f"- [{title or Path(rel).stem}]({rel}){suffix}")
+
+    lines = [
+        "# PR-Agent docs index",
+        "",
+        f"Generated from `{REPO}` `{DOCS_ROOT}` (`{REF}`); not an upstream file.",
+        "",
+        f"Upstream: `https://github.com/{REPO}/blob/{REF}/{DOCS_ROOT}/<path>`",
+        "",
+    ]
+    for group in sorted(groups):
+        lines += [f"## {group or 'root'}", "", *groups[group], ""]
+    return "\n".join(lines)
 
 
 def read_fetched_at(meta_path: Path) -> datetime | None:
-    if not meta_path.is_file():
-        return None
     try:
         data = json.loads(meta_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        fetched_at = datetime.fromisoformat(data["fetched_at"])
+    except (OSError, KeyError, TypeError, ValueError):
         return None
-    raw = data.get("fetched_at")
-    if not isinstance(raw, str):
-        return None
+    return fetched_at if fetched_at.tzinfo else None
+
+
+def read_recorded_files(meta_path: Path) -> list[str]:
+    """Paths the previous run wrote; empty if _meta.json is missing or broken."""
     try:
-        return datetime.fromisoformat(raw)
-    except ValueError:
-        return None
+        data = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    files = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files, list):
+        return []
+    # These become deletion targets, so drop anything pointing outside output/.
+    return [rel for f in files if isinstance(f, str) and (rel := safe_rel(f))]
 
 
-def write_meta(paths: list[str]) -> None:
-    fetched_at = datetime.now(timezone.utc).isoformat()
-    payload = {
+def remove_stale(output_dir: Path, recorded: list[str], keep: set[str]) -> None:
+    """Delete recorded files that are gone upstream, plus folders this empties."""
+    root = output_dir.resolve()
+    for rel in recorded:
+        path = output_dir / rel
+        if rel in keep or not path.is_file() or not path.resolve().is_relative_to(root):
+            continue
+        path.unlink()
+        print(f"  Removed stale {rel}")
+        for parent in path.parents:
+            if parent == output_dir or any(parent.iterdir()):
+                break
+            parent.rmdir()
+
+
+def download_all(output_dir: Path) -> list[str]:
+    print(f"Listing {REPO}@{REF}:{DOCS_ROOT} ...")
+    bodies: dict[str, str] = {}
+    for rel in list_pages():
+        print(f"Fetching {rel} ...")
+        bodies[rel] = gh_raw(f"{DOCS_ROOT}/{rel}")
+
+    # Everything is in memory; only now touch output/.
+    files = [SUMMARY_NAME, *bodies]
+    meta_path = output_dir / META_NAME
+    remove_stale(output_dir, read_recorded_files(meta_path), {*files, META_NAME})
+    for rel, body in {SUMMARY_NAME: build_summary(bodies), **bodies}.items():
+        out_path = output_dir / rel
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(body, encoding="utf-8", newline="\n")
+
+    # Last, so an interrupted write does not look like a fresh snapshot.
+    meta = {
         "source_repo": REPO,
         "ref": REF,
         "docs_root": DOCS_ROOT,
-        "fetched_at": fetched_at,
-        "files": paths,
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "files": files,
     }
-    META_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-
-def download_all() -> None:
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-    summary_rel = "summary.md"
-    summary_repo_path = f"{DOCS_ROOT}/{summary_rel}"
-    print(f"Fetching {summary_repo_path} ...")
-    summary_body = gh_raw(summary_repo_path)
-    summary_out = OUTPUT_DIR / summary_rel
-    summary_out.write_text(summary_body, encoding="utf-8", newline="\n")
-    print(f"  Wrote {summary_out.relative_to(SKILL_DIR)}")
-
-    linked = parse_summary_md_paths(summary_body)
-    # TOC first, then every linked page (deduped; summary itself already written).
-    relative_paths = [summary_rel] + [p for p in linked if p != summary_rel]
-
-    for rel in relative_paths[1:]:
-        out_path = OUTPUT_DIR / rel
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        repo_path = f"{DOCS_ROOT}/{rel}"
-        print(f"Fetching {repo_path} ...")
-        body = gh_raw(repo_path)
-        out_path.write_text(body, encoding="utf-8", newline="\n")
-        print(f"  Wrote {out_path.relative_to(SKILL_DIR)}")
-
-    write_meta(relative_paths)
-    print(f"Wrote {META_PATH.relative_to(SKILL_DIR)} ({len(relative_paths)} files)")
+    meta_path.write_text(
+        json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    print(f"Wrote {len(files)} files to {output_dir}")
+    return files
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--force",
         action="store_true",
@@ -160,7 +235,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if not args.force:
-        fetched_at = read_fetched_at(META_PATH)
+        fetched_at = read_fetched_at(OUTPUT_DIR / META_NAME)
         if fetched_at is not None:
             age = datetime.now(timezone.utc) - fetched_at
             if age < FRESHNESS:
@@ -171,7 +246,7 @@ def main() -> int:
                 return 0
 
     try:
-        download_all()
+        download_all(OUTPUT_DIR)
     except RuntimeError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

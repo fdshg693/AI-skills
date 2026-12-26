@@ -289,7 +289,7 @@ uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github --force
 uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download-github --repo owner/name --docs-root docs --toc summary.md
 ```
 
-- **列挙方法**: 既定はGit Trees API(`git/trees/<ref>?recursive=1`)で1リクエスト。巨大リポジトリで`truncated`が返った場合だけContents APIの再帰walkに落ちる。docsルートに下書き・include用の部品が混ざる、または公式目次の順序を保ちたい場合は`--toc`で目次ファイル(`summary.md`/`SUMMARY.md`/`index.md`等)のリンク先だけを取る(`pr-agent-docs`が目次方式、`codegraph-docs`が全列挙方式の実例)
+- **列挙方法**: 既定はGit Trees API(`git/trees/<ref>?recursive=1`)で1リクエスト。巨大リポジトリで`truncated`が返った場合だけContents APIの再帰walkに落ちる。docsルートに下書き・include用の部品が混ざる、または公式目次の順序を保ちたい場合は`--toc`で目次ファイル(`summary.md`/`SUMMARY.md`/`index.md`等)のリンク先だけを取る(全列挙方式の実例は`codegraph-docs`・`pr-agent-docs`)
 - **索引**: 各ページのfrontmatter `title`/`description`から`output/summary.md`を生成する(上流ファイルではない)。frontmatterが無いリポジトリではファイル名がラベルになるので、必要ならコピー後に見出し(`# `)から拾うよう調整する
 - **鮮度**: `_meta.json`の`fetched_at`で判定、既定7日。docsリポジトリは頻繁にコミットされても内容の変化は緩やかなので、サイト側の24時間より長めにしている。変更が速い製品なら`FRESHNESS`を縮める
 - **stale削除**: 再取得時、索引に無い`output/`内ファイルは削除する。`output/temp/`など他スクリプトの成果物は`PRESERVE_PREFIXES`で保護する。CLI `--help` YAML等を同じ`output/`に置くなら(`codegraph-docs`の`cli/`)そのprefixを足す
