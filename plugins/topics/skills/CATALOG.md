@@ -143,7 +143,7 @@ meta:
   requires_skills: aim-cli
   status: experimental
   description: Linear documentation index snapshot (linear.app/llms.txt) plus per-page .md fetch, on-demand GraphQL schema and changelog fetch
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - litellm-docs

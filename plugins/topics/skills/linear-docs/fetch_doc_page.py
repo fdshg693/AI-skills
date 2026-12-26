@@ -16,7 +16,8 @@ absolute linear.app URL (trailing `.md` optional). Every page starts with a
 shared "> For agents: connect to the Linear MCP server ..." blockquote line;
 it is the same on every page and is stripped before saving / summarizing.
 
-The page is written to output/temp/<slug>.txt (always). Summarization is
+The page is written to output/temp/<name>.txt (always), where <name> is the
+path with `/` replaced by `__` (docs/use-cycles -> docs__use-cycles.txt). Summarization is
 off unless --summarize is passed. With --summarize, a body longer than
 --summarize-threshold characters is also summarized via the `aim` CLI.
 That call sends the page text to OpenRouter and can incur a charge.

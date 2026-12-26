@@ -14,7 +14,7 @@ meta:
   requires_skills: aim-cli
   status: experimental
   description: Linear documentation index snapshot (linear.app/llms.txt) plus per-page .md fetch, on-demand GraphQL schema and changelog fetch
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
@@ -56,7 +56,7 @@ Linear（linear.app のイシュートラッカー・プロダクト計画ツー
    ```
 
    - 引数は llms.txt のリンク URL（`.md` 付きのまま可）、または `docs/<slug>` / `developers/<slug>` のパス
-   - `output/temp/<slug>.txt` に全文が書き出される。`--summarize` を付け、本文が 6000 文字を超えるときだけ `aim` で要約した `output/temp/<slug>.summary.md` も作られる（要約に失敗しても全文へフォールバックし、全文パスは必ず印字される）
+   - `output/temp/<名前>.txt` に全文が書き出される。`<名前>` はパスの `/` を `__` に置き換えたもの（`docs/use-cycles` → `docs__use-cycles.txt`）。`--summarize` を付け、本文が 6000 文字を超えるときだけ `aim` で要約した `output/temp/<名前>.summary.md` も作られる（要約に失敗しても全文へフォールバックし、全文パスは必ず印字される）
    - 要約がある場合は要約を先に読み、手順・設定項目・GraphQL のクエリ例が要る箇所だけ全文を Read/Grep する
    - 各ページ先頭の共通行「> For agents: connect to the Linear MCP server ...」は取得時に除去される。全ページ共通の案内であり、そのページの内容として扱わない
 
