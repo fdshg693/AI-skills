@@ -21,7 +21,6 @@ git clone --recurse-submodules https://github.com/fdshg693/AI.git
 - [doc-tools](plugins/doc-tools/): Document skills: text extraction from PDF/pptx, Mermaid diagrams, Marp slide decks, and Japanese proofreading
 - [no-code](plugins/no-code/): Skills for non-coding tasks, including French language learning
 - [others](plugins/others/): Skills for GitHub content retrieval and VS Code documentation
-- [special](plugins/special/): Skills for grouping and managing Claude Code skills and commands
 - [subagents](plugins/subagents/): Skills for parallel agent dispatch, subagent-driven development and test-driven development
 - [topics](plugins/topics/): Topic-specific documentation skills for AI services and developer tools
 - [web-lookup](plugins/web-lookup/): Web research skills that bundle their own scripts \(no tools/ install needed\)
