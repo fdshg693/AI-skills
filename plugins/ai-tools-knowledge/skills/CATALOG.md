@@ -83,7 +83,7 @@ meta:
   requires_skills: antigravity-docs, agy-cli-docs
   status: experimental
   description: Antigravityのローカル会話ログ（3ルート）の所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - antigravity-memory
@@ -240,7 +240,7 @@ meta:
   requires_skills: cline-docs
   status: experimental
   description: Clineのローカル履歴（SDKセッション形式・レガシータスク形式）の所在と形式
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - cline-memory

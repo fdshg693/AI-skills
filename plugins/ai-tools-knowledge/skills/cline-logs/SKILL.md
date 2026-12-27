@@ -17,7 +17,7 @@ meta:
   requires_skills: cline-docs
   status: experimental
   description: Clineのローカル履歴（SDKセッション形式・レガシータスク形式）の所在と形式
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # Cline のローカル履歴（タスク・セッション）
@@ -43,15 +43,15 @@ Cline がローカルに残す会話履歴の所在・形式・読み方の注�
 
 `~/.cline/data/` にある会話ログ以外のファイル:
 
-| パス                                        | 中身                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------- |
-| `logs/cline.log`                            | pino 形式の JSON 行。ホスト名を含む                                   |
-| `logs/hooks.jsonl`                          | フック実行記録。キーは `hookName, pid, reason, sessionId, source, ts` |
-| `logs/hub-daemon.log`                       | 数百 MB に育つことがある。調査では読まない                            |
-| `cache/user_input_history.jsonl`            | 入力履歴。キーは `{prompt, ts}`（本文を含む）                         |
-| `workspaces/<8 桁 hex>/workspaceState.json` | トグルとマイグレーション版だけ。会話は無い                            |
-| `db/cron.db`・`db/teams.db`                 | スケジュール・チーム機能の DB                                         |
-| `secrets.json`・`settings/providers.json`   | API キー。読まない（[秘密情報](#秘密情報)）                           |
+| パス                                        | 中身                                                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `logs/cline.log`                            | pino 形式の JSON 行。ホスト名を含む                                                                                           |
+| `logs/hooks.jsonl`                          | イベントの監査ログ。**フックの実行記録ではない**（[下記](#スキルサブエージェントフックの記録)）。依頼文とツールの入出力を含む |
+| `logs/hub-daemon.log`                       | 数百 MB に育つことがある。調査では読まない                                                                                    |
+| `cache/user_input_history.jsonl`            | 入力履歴。キーは `{prompt, ts}`（本文を含む）                                                                                 |
+| `workspaces/<8 桁 hex>/workspaceState.json` | トグルとマイグレーション版だけ。会話は無い                                                                                    |
+| `db/cron.db`・`db/teams.db`                 | スケジュール・チーム機能の DB                                                                                                 |
+| `secrets.json`・`settings/providers.json`   | API キー。読まない（[秘密情報](#秘密情報)）                                                                                   |
 
 ## 保存系統と正本
 
@@ -102,7 +102,7 @@ Cline がローカルに残す会話履歴の所在・形式・読み方の注�
 - **`metadata.usage` は最後の実行分だけのことがある**: 再開したセッションで、`metadata.usage` が `metrics` の合計より小さい例があった（確認環境で 2 件）。セッション合計は「`metadata.usage` と `metrics` の合計の大きい方」を採る。
 - ツール名の例: `run_commands`, `editor`, `read_files`, `search_codebase`, `fetch_web_content`, `ask_question`, `skills`。
 - 読むときの注意: `content` が配列でなく文字列のメッセージ、`ts` の無いメッセージがまれにある。`tool_result.content` は文字列か配列。
-- サブエージェントの messages は同じディレクトリに別の stem（`childArtifactFileStem`）で出る可能性がある（ソースからの推定）。`*.messages.json` をすべて拾い、`agent` フィールドで区別する。
+- サブエージェントの messages は、同じディレクトリに `agent_<uuid>.messages.json` で出る（`agent` は `subagent`）。
 
 最小の例（`messages[]` の 2 要素。値は架空）:
 
@@ -115,6 +115,42 @@ Cline がローカルに残す会話履歴の所在・形式・読み方の注�
 {"id":"m3","role":"user","ts":1780000000500,
  "content":[{"type":"tool_result","tool_use_id":"t1","name":"read_files","content":"..."}]}
 ```
+
+### スキル・サブエージェント・フックの記録
+
+Cline CLI 3.0.77、macOS、2026-12-28 に確認した。モデルの応答は手元の模擬サーバーで決めたので、記録の形は確かだが、実際のモデルがどう選ぶかは見ていない。VS Code 拡張は未確認。
+
+**スキル**
+
+- `skills` ツールの `input.skill`。結果の本文は `<command-name><名前></command-name>` で始まる。無いスキルを呼ぶと `Skill "<名前>" not found.` という文になるが、**`is_error` は付かない**。
+- 人が `/<名前>` で始めても、単発実行では本文がそのまま残るだけで、展開も印も無い。使われたかは、続く `skills` の呼び出しで見る。
+- 候補の一覧は、モデルに送るツールの説明にだけあり、ログには残らない。
+
+**サブエージェント**
+
+- 種類の無い `spawn_agent`（`input` は `{systemPrompt, task}`）と、`.cline/agents/*.yml` の定義ごとの `subagent_<名前>`（`input` は `{prompt}`。名前の `-` は `_` になる）がある。
+- 結果は `{text, iterations, finishReason, usage{inputTokens, outputTokens}}` の JSON 文字列。**子の ID は無い。** 子とは、依頼文（`task`・`prompt`）と、子の最初の `user` の本文・`sessions.db` の `prompt` の一致で結び付ける。同じ依頼文の子が複数あれば決められない。
+- 子の会話は、孫も含めて一番上の親のディレクトリに `agent_<uuid>.messages.json` で並ぶ。`sessions.db` の行は `session_id` が `<親>__agent_<uuid>`、`parent_session_id` は**孫でも一番上の親**。直接の親は `parent_agent_id`（孫では子の `agent_id`）で分かる。ファイルの `sessionId` は索引の `session_id` と同じなので、2 つを別のセッションとして数えない。
+- `<sid>.json` の `metadata.usage` は親だけ、`aggregateUsage` は子と孫を含む。
+
+**フック**（`.cline/hooks/<イベント名>.<拡張子>`）
+
+| 終わり方（`PreToolUse`）               | 記録                                                                                                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 出力なし・終了コード 2・そのほかの非 0 | 無い。ツールはそのまま動く                                                                                                                      |
+| `contextModification` で文脈を返す     | `user` メッセージ（`metadata.displayRole: "system"`）に `<hook_context source="PreToolUse" tool_name="…" tool_call_id="…">`。`_` は `__` になる |
+| `cancel: true` で止める                | **実行全体が止まる。** `tool_use` に対応する `tool_result` が無いまま終わり、`status` は `cancelled`。理由も、フックが止めたことも残らない      |
+| 時間切れ（上限 120 秒）                | 無い。ツールはそのまま動く。`logs/cline.log` にだけ `hook command timed out: <コマンド>` が出る（会話 ID は付かない）                           |
+
+- どの記録にも、スクリプト名・時間・成否が無い。
+- `logs/hooks.jsonl` は、yolo モード（単発実行の既定）でだけ書かれ、フックが 1 つも無くても `agent_start`・`prompt_submit`・`tool_call`・`tool_result`・`agent_end`・`agent_abort`・`agent_error` を記録する。`--act`・`--plan`・`--auto-approve false` では書かれなかった。フックの集計には使えない。セッションとは `sessionContext.rootSessionId` で対応する。
+
+**ツールの成否**
+
+- コマンドの失敗では `is_error` が付かない。`run_commands`・`read_files` の結果の `content[]` の `success`・`error` を見る（1 回の呼び出しに複数入る）。
+- `is_error: true` は、実行できなかったとき。承認が要るのに TTY が無いときの拒否は、本文が `requires approval in a TTY session` を含む。
+
+**再開**（`--id`）: 同じファイルに続く。写しはできない。`started_at` は変わらず、`ended_at` は更新される。CLI に fork は無い。
 
 ### `sessions.db`（SQLite 索引）
 
@@ -257,7 +293,7 @@ MessageParam の配列（公式: Prompt Storage 文書）。各要素は `{role,
 ## 未確認事項
 
 - 新しい拡張（SDK 版）が書く `source: "vscode"` のセッションの実物と、どの拡張バージョンから A に書くか
-- サブエージェント・チームの実データ（子の `.messages.json` の命名、`parent_session_id` の値、`aggregateUsage` との関係）
+- チーム機能（`team_*` ツール）の実データ
 - コンパクション成果物（`sessionCompactionPath`）のファイル名・形式と、`messages.json` 内での要約の表現
 - レガシーの `ui_messages` で今回見ていない種別（`deleted_api_reqs`、`completion_result`、`command` など）と、`conversationHistoryDeletedRange`（コンテキスト切り詰め）の扱い
 - レガシー版で native tool calling を有効にしたとき `api_conversation_history` に `tool_use` ブロックが出るか
