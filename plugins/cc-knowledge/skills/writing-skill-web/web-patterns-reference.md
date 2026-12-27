@@ -203,7 +203,7 @@ Source: <URL>
 - `--no-summarize` は残す。意味は既定と同じ(全文のみ)。両方付けたときは `--no-summarize` が勝つ
 - 標準出力には、要約するとき「全文を書いた」「これから aim を呼ぶ」を、警告より前に出るよう flush して印字する。続けて要約ファイルのパスと確認用の全文パスを印字する
 - 閾値以下、または `--summarize` が無いなら要約は行わず、全文ファイルのパスだけを返す
-- aim が失敗した場合は警告を出して**全文ファイルへのフォールバック**にとどめ、処理全体は継続する(1ページの要約失敗で他のURLの抽出を止めない)。警告は aim の usage 全文を埋め込まない。aim 不在(導入は aim の README)、`--model` の invalid choice(`aim --list-models`)、`OPENROUTER_API_KEY` 未設定を1行で区別する
+- aim が失敗した場合は警告を出して**全文ファイルへのフォールバック**にとどめ、処理全体は継続する(1ページの要約失敗で他のURLの抽出を止めない)。警告に aim の標準エラーをそのまま埋め込まない。aim 不在(導入は aim の README)、`--model` の略記が未知か無効(`aim --list-models`)、`OPENROUTER_API_KEY` 未設定を1行で区別する。成否は終了コードで決める(aim は成功時も `session_id: ...` を標準エラーに出す)
 - コピー後に調整するのは`--summarize-threshold`(対象サイトの1ページあたりの分量)だけ。モデル名は調整項目にしない
 - 全文を `fetched_at` で新鮮とみなして要約の前に return するコピー(`fetch_doc_page.py` 型)は、`--summarize` で要約ファイルが無いとき、その全文を fresh のまま終了しない。期限内の全文は再取得せず、要約だけやり直す。雛形の `extract_doc_section.py` にはこのキャッシュは無いので、ここへは足さない
 
@@ -231,7 +231,7 @@ uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "exact literal string" 
 - 新しいスキルにコピーする際は、ファイル先頭の`SUBCOMMANDS`テーブルを対象スキルに合わせて調整する: コピーしなかったスクリプトの行を削除し、ファイル名を変えた場合はモジュール名を修正する。直接実行される各スクリプトの PEP 723 も残す(`requests` を import するファイルは `requests`、`webref_cli.py` は `requests` と `typer`、標準ライブラリだけのファイルは依存リストを空にする)
 - `uv run webref_cli.py --help`で、そのスキルに実際に配線されているサブコマンド一覧と各サブコマンドの短い説明を確認できる。`uv run webref_cli.py <subcommand> --help`は転送先スクリプト自身のargparseヘルプ(`--url`/`--force`等の詳細な引数)を表示する
 - SKILL.md本文の`` !`command` ``による起動時ダウンロードも`uv run webref_cli.py download`経由にし、`|| echo` で失敗しても本文を残す(1.3節参照)
-- 要約・抜粋を使うコピーは `meta.requires_env: OPENROUTER_API_KEY`、`requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `uv tool install --editable tools/llm/aim`)を宣言する。任意かどうか(キーと aim は要約・抜粋のときだけ)は本文に書く。配布先に `tools/llm/aim` は無い
+- 要約・抜粋を使うコピーは `meta.requires_env: OPENROUTER_API_KEY`、`requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `cd tools/llm/aim && pnpm add -g .`)を宣言する。任意かどうか(キーと aim は要約・抜粋のときだけ)は本文に書く。配布先に `tools/llm/aim` は無い
 
 **このテンプレート自体(`writing-skill-web`が同梱する`scripts/*.py`)には、[tests/](tests/README.md)配下にpytestテストが同梱されている。** これは`writing-skill-web`というメタスキル自身の同梱テンプレートを検証するものであり、これらのテンプレートをコピーして作る個別スキル側(`vscode-docs`等)にテストを複製する運用ではない(コピー-適応前提のテンプレートである、という1.1節の設計方針と同じ理由。詳細は[tests/README.md](tests/README.md)参照)。
 

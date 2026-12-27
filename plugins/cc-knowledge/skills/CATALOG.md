@@ -341,12 +341,12 @@ meta:
   requires_repo_tools: aim, tav
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv, gh
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm add -g .
   requires_hooks: none
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.8
+  version: 1.2.9
 ---
 
 - writing-subagents

@@ -1,10 +1,10 @@
 ---
 type: Plan
-status: ready
+status: implementing-in-progress
 steps: # 上から実行順
-  scripts: todo # 雛形と、そこから作ったスクリプトの、失敗の案内
-  metadata: todo # 導入コマンドと説明
-  wrap-up: todo
+  scripts: done # 雛形と、そこから作ったスクリプトの、失敗の案内
+  metadata: done # 導入コマンドと説明
+  wrap-up: paused
 ---
 
 # aim の入れ替えに、呼び出す側のスキルを合わせる 実装プラン
@@ -70,4 +70,12 @@ steps: # 上から実行順
 
 ## 報告事項
 
+- [x] `requires_install` の `cd tools/llm/aim && pnpm add -g .` はビルドをしない。新しい clone では先に `pnpm install` と `pnpm build` が要る（metadata） → 親プランの報告事項にある
+- [x] `ai-sdk-docs` と `apify-docs` の `SKILL.md` は、6000 文字を超えると常に要約するように読める所がある。実際は `--summarize` を付けたときだけ。以前からのずれで、直していない（scripts） → 報告のみ
+- [x] `GEMINI_API_KEY` など、OpenRouter 以外のキーが無いときは、`aim` の README を見るよう促す一般的な案内になる（scripts） → 決定どおり。報告のみ
+
 ## 完了記録
+
+- **完了範囲**: 11 本のスクリプトの失敗の案内を新しい aim の文言に合わせ、スキル 8 本の導入コマンドと、`openrouter-docs` の `--web` の実例を直した。
+- **検証結果**: `writing-skill-web` の pytest 103 件が成功。11 本とも、未知の略記・無効な略記・キー無しを本物の aim の出力で見分けた。API を使う成功の経路は動かしていない（親プランの `install` で確かめる）。
+- **計画との差分**: 差分なし。

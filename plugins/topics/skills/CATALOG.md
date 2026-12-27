@@ -11,12 +11,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: stable
   description: Official AI SDK docs snapshot (llms.txt / sitemap.md) plus search-docs and per-page .md fetch from ai-sdk.dev
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - apify-docs
@@ -30,12 +30,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: stable
   description: Apify docs snapshot (docs.apify.com / apify.com llms.txt + curated excerpt) with per-page .md fetch and public Store search
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - ccusage-docs
@@ -55,12 +55,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, PyYAML
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: stable
   description: Official site (llms.txt) plus bundled `ccusage --help` YAML. Former ccusage-cli-docs lives under cli-help.md / output/cli/.
-  version: 1.1.3
+  version: 1.1.4
 ---
 
 - codegraph-docs
@@ -138,12 +138,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: experimental
   description: Linear documentation index snapshot (linear.app/llms.txt) plus per-page .md fetch, on-demand GraphQL schema and changelog fetch
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - litellm-docs
@@ -182,7 +182,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.10
+  version: 1.0.11
 ---
 
 - replit-docs
@@ -214,10 +214,10 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: stable
   description: Vercel documentation snapshot (llms.txt / products.md / sitemap.md / taxonomy.json) plus per-page .md fetch from vercel.com
-  version: 1.0.4
+  version: 1.0.5
 ---
