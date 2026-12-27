@@ -12,7 +12,7 @@ steps: # 上から実行順
 
 Cursor の公式文書は `docs.grok.com/build/` に置き換わった。`cursor.com/docs/*` は転送されるが、端末向けの文書は**新しい `grok` のもの**に転送される。旧 CLI（`agent`・`cursor-agent`）を使う人が `cursor.com/docs/cli/*` を開くと、違う製品の説明を読むことになる。
 
-全体の順序は、アンブレラの `plans/cline-cursor-transition/` にある。`grok` そのもののスキル（`grok-*`）は、そちらの調査の後に別のプランで足す。このプランは、それを待たずに進められる。
+全体の順序は、アンブレラの `plans/cline-cursor-transition/` にある。`grok` そのもののスキル（`grok-*`）は作らない（2026-12-28 に決定）。このプランは、ほかを待たずに進められる。
 
 ## やること
 
