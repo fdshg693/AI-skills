@@ -18,7 +18,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # GitHub Copilot のローカル会話ログ
@@ -62,16 +62,16 @@ Copilot CLI と VS Code の Copilot がローカルに残す会話ログの所�
 
 トップレベルがフラットな `key: value` の YAML。
 
-| キー                       | 意味                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `id`                       | セッション ID（ディレクトリ名と同じ）                                                          |
-| `cwd`                      | 作業ディレクトリ                                                                               |
-| `git_root`・`branch`       | Git のルートとブランチ（無いこともある）                                                       |
-| `client_name`              | **ホスト**。Copilot CLI は `github/cli`、VS Code は `sdk`（`vscode.metadata.json` が隣にある） |
-| `last_client_name`         | 最後に使ったホスト（あるときだけ）                                                             |
-| `name`・`user_named`       | セッション名と、ユーザーが付けたか                                                             |
-| `summary_count`            | 要約（コンパクション）の回数                                                                   |
-| `created_at`・`updated_at` | 作成・更新時刻（ISO 8601）                                                                     |
+| キー                       | 意味                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `id`                       | セッション ID（ディレクトリ名と同じ）                                                                     |
+| `cwd`                      | 作業ディレクトリ                                                                                          |
+| `git_root`・`branch`       | Git のルートとブランチ（無いこともある）                                                                  |
+| `client_name`              | **ホスト**。Copilot CLI は `github/cli`、VS Code は `vscode-agent-host`（古い版は `sdk`）。無いこともある |
+| `last_client_name`         | 最後に使ったホスト（あるときだけ）                                                                        |
+| `name`・`user_named`       | セッション名と、ユーザーが付けたか                                                                        |
+| `summary_count`            | 要約（コンパクション）の回数                                                                              |
+| `created_at`・`updated_at` | 作成・更新時刻（ISO 8601）                                                                                |
 
 ほかに `fork_count`・`remote_steerable`・`mc_*` が付くことがある。未知のキーは無視する。
 
@@ -153,7 +153,11 @@ Copilot CLI 1.0.119〜1.0.129 と VS Code の Copilot ハーネス、macOS、202
 
 - ディレクトリ名がセッション ID。`workspace.yaml` の `id` と `events.jsonl` の `session.start.data.sessionId` も同じ値。
 - プロジェクトは `workspace.yaml` の `cwd`・`git_root` か、`session.start.data.context.cwd`。途中の移動は `session.context_changed`。
-- ホストは `workspace.yaml` の `client_name`（`github/cli` か `sdk`）。`sdk` かつ `vscode.metadata.json` ありを VS Code とみなす。
+- ホストは `workspace.yaml` の `client_name` で見分ける。
+  - `github/cli`: Copilot CLI。
+  - `vscode-agent-host`: VS Code。隣に `vscode.metadata.json` は無い（macOS、2026-12-28 に確認）。
+  - `sdk`: 古い版の VS Code の値（2026-12-04 に確認）。`vscode.metadata.json` が隣にあるものを VS Code とみなす。
+  - 始めたホストと最後に使ったホストは違うことがある。後者は `last_client_name` を見る。
 - C（VS Code の旧チャット）は `workspaceStorage\<hash>\workspace.json` でワークスペースのフォルダーと対応する。
 
 ## C. VS Code の旧チャット（`chatSessions`）
@@ -188,7 +192,7 @@ Copilot CLI 1.0.119〜1.0.129 と VS Code の Copilot ハーネス、macOS、202
 
 - **公式に記載あり**: `$COPILOT_HOME` の役割、`session-state/<session-id>/` に `events.jsonl`・`workspace.yaml`・`plan.md`・`session.db`・`checkpoints/`・`files/` があること、`logs/` の自動削除、`config.json` が認証と信頼済みフォルダーを持つこと（`copilot help config`）。
 - **実データからの推定**: レコードの `type` とキー、`client_name` の値、トークンの所在、VS Code の `chatSessions` の差分形式。
-  - 「スキル・サブエージェント・フックの記録」と「開いているセッションと状態」の節の確認した版は、その節に書いた。ほかは次のとおり。
+  - 「スキル・サブエージェント・フックの記録」と「開いているセッションと状態」の節の確認した版は、その節に書いた。`client_name` の `vscode-agent-host` は、`copilotVersion` が 1.0.116 と 1.0.125 系のセッション（macOS、2026-12-28）で確認した。ほかは次のとおり。
   - 確認した版: **Copilot CLI 1.0.120 と VS Code の Copilot ハーネス、2026-12-04**、Windows 上でキーと件数だけを読み取り専用で確認（本文は見ていない）。
 - 形式は予告なく変わる。読めなくなったら、まず `session.start.data.copilotVersion` で版を確かめる。
 

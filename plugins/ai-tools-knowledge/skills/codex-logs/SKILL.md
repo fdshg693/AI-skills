@@ -17,14 +17,14 @@ meta:
   requires_skills: codex-docs
   status: experimental
   description: Codexのローカルセッションログ（rollout）の所在と形式、開いているスレッドの見分け方。形式は公式とソースが根拠
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # Codex のローカルセッションログ（rollout）
 
 OpenAI Codex がローカルに残すセッションログの所在・形式・読み方の注意をまとめたスキル。CLI・IDE 拡張（VS Code 等）・app-server は同じ `CODEX_HOME` を共有する。
 
-**実データで確かめたのは、「[スキル・サブエージェント・フックの記録](#スキルサブエージェントフックの記録)」と「[開いているスレッドと状態](#開いているスレッドと状態)」の節だけ。** ほかの内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
+**実データで確かめたのは、「[起動元（`originator` と `source`）](#起動元originator-と-source)」と「[スキル・サブエージェント・フックの記録](#スキルサブエージェントフックの記録)」と「[開いているスレッドと状態](#開いているスレッドと状態)」の節だけ。** ほかの内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
 
 ## 所在
 
@@ -152,6 +152,22 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 - **`input_tokens` は `cached_input_tokens` を含む**と推定する（OpenAI API の `prompt_tokens` と同じ数え方）。キャッシュを除いた入力は `input_tokens − cached_input_tokens`。実データでは未確認。
 - **金額（コスト）のフィールドは無い。** 料金表から自分で計算する。
 
+### 起動元（`originator` と `source`）
+
+どこから起動したかは、`session_meta` の `originator` で見分ける。Codex 0.77〜0.180 の実ログ（macOS、2026-12-28）で確認した値:
+
+| `originator`    | 起動元                         | 一緒に付いていた `source` |
+| --------------- | ------------------------------ | ------------------------- |
+| `codex_vscode`  | VS Code 拡張                   | `vscode`                  |
+| `Codex Desktop` | デスクトップアプリ             | `vscode`                  |
+| `codex-tui`     | 対話 CLI                       | `cli` か `vscode`         |
+| `codex_cli_rs`  | 対話 CLI（0.77.0 の 1 件だけ） | `cli`                     |
+| `codex_exec`    | `codex exec`                   | `exec`                    |
+
+- **`source` で VS Code と判断しない**。デスクトップアプリや、対話 CLI の一部（0.167.0 以降で確認）にも `vscode` と付く。
+- サブエージェントの `source` は文字列ではなく、`{"subagent":{"thread_spawn":{…}}}` のオブジェクトになる（中のキーは `parent_thread_id`・`depth`・`agent_path`・`agent_nickname`・`agent_role`）。`originator` には上の表と同じ値が入る。
+- `originator` には、表に無い独自の値が入ることもある。未知の値はそのまま扱う。
+
 ### 架空値の最小例（legacy モード）
 
 ```jsonl
@@ -167,7 +183,7 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 {"timestamp":"2026-01-02T03:04:09.200Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"<text>"}}
 ```
 
-4・5 行目が legacy モードの二重記録の例。`sandbox_policy`・`source`・`originator` の具体的な表現は推定（サブエージェントの `source` は `{"subagent":{"thread_spawn":{"parent_thread_id":"…","depth":1}}}` の形と推定）。
+4・5 行目が legacy モードの二重記録の例。`sandbox_policy` の具体的な表現は推定。
 
 ### 補助ファイル
 
@@ -279,7 +295,7 @@ rollout の最後の `task_started`・`task_complete`・`turn_aborted` で分か
 
 ## 根拠と確認バージョン
 
-- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。例外は「スキル・サブエージェント・フックの記録」の節（2026-12-28）と、「開いているスレッドと状態」の節・`-wal` の記述（2026-12-27）で、どちらも実機で確認した。最小例の値はすべて架空。
+- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。例外は「起動元」と「スキル・サブエージェント・フックの記録」の節（2026-12-28）と、「開いているスレッドと状態」の節・`-wal` の記述（2026-12-27）で、いずれも実機で確認した。最小例の値はすべて架空。
 
 ### 公式ドキュメントに記載あり
 
@@ -314,7 +330,7 @@ openai/codex `main` の `885a1df5ee5f18172233b12d6c94544a24e7b338`（2026-11-17�
 
 - 新規スレッドの既定が legacy か paginated か（feature/config の切り替え条件）と、自動移行がいつ走るか。
 - 圧縮ワーカーが既定で有効か（`compression_enabled` の出どころ）。main とリリース版の差。
-- `SessionSource`・`sandbox_policy`・`originator` の JSON 上の実際の表現（実ログ、または `codex-rs/app-server-protocol/schema/json` の生成スキーマで確かめる）。
+- `sandbox_policy` の JSON 上の実際の表現（実ログ、または `codex-rs/app-server-protocol/schema/json` の生成スキーマで確かめる）。
 - 環境注入用の user メッセージを見分けるタグ名の一覧（`<environment_context>`、`<user_instructions>` 等）。
 - revert の rollout に元の履歴が写されるか（確認した端末に revert の rollout が無かった）。
 - `logs_2.sqlite` の保持期間と剪定の閾値。`log/` 配下に既定で書かれるもの（TUI ログ以外）。

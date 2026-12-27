@@ -427,7 +427,7 @@ meta:
   requires_skills: codex-docs
   status: experimental
   description: Codexのローカルセッションログ（rollout）の所在と形式、開いているスレッドの見分け方。形式は公式とソースが根拠
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - codex-memory
@@ -554,7 +554,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - copilot-writing-plugins
