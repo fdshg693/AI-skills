@@ -255,9 +255,9 @@
 ### ChatGPT agent
 
 - **別名**: agent mode（`/agent`）、旧 Operator を統合したもの
-- **概要**: **提供終了**。記事冒頭に「no longer available」とあり、移行先は [ChatGPT Work](#chatgpt-work)（Web 操作は cloud browser）
-- **公式ページ**: [ChatGPT agent](https://help.openai.com/en/articles/11752874-chatgpt-agent)、[ChatGPT agent - release notes](https://help.openai.com/en/articles/11794368-chatgpt-agent-release-notes)
-- **注意**: 記事の本文は終了前の内容（対応プラン・回数）のまま残っている。終了日はリリースノートに見当たらない
+- **概要**: **提供終了**。公式記事に「no longer available」とあり、移行先は [ChatGPT Work](#chatgpt-work)（Web 操作は cloud browser）
+- **公式ページ**: [Agentic tools in ChatGPT](https://help.openai.com/en/articles/20001275-agentic-tools-in-chatgpt)（「What happened to agent mode?」）
+- **注意**: 専用の記事は上の記事へ転送され、専用のリリースノートは無くなった。終了日は ChatGPT のリリースノートに見当たらない
 
 ### Canvas
 

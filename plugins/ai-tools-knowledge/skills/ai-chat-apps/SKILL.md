@@ -17,7 +17,7 @@ meta:
   requires_skills: web-lookup
   status: experimental
   description: Official-source answers about the ChatGPT, Gemini and Claude web and desktop apps, with a cross-app feature map
-  version: 0.2.2
+  version: 0.2.3
 ---
 
 # ChatGPT・Gemini・Claude アプリの最新情報

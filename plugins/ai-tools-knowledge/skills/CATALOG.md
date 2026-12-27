@@ -42,7 +42,7 @@ meta:
   requires_skills: web-lookup
   status: experimental
   description: Official-source answers about the ChatGPT, Gemini and Claude web and desktop apps, with a cross-app feature map
-  version: 0.2.2
+  version: 0.2.3
 ---
 
 - antigravity-docs
@@ -444,7 +444,7 @@ meta:
   requires_skills: codex-docs, codex-settings, codex-hooks
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - codex-sdk-use
@@ -571,7 +571,7 @@ meta:
   requires_skills: github-copilot-docs, vscode-copilot-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - copilot-writing-skills

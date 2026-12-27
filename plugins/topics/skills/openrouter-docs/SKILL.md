@@ -13,7 +13,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.9
+  version: 1.0.10
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/download_openrouter_reference.py" || echo "起動時の download に失敗しました。output/ に前回取得した内容があればそれを使えます。"`

@@ -182,7 +182,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.9
+  version: 1.0.10
 ---
 
 - replit-docs

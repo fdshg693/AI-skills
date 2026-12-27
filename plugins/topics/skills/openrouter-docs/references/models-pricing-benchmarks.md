@@ -125,7 +125,7 @@ curl "https://openrouter.ai/api/v1/model/openai/gpt-4:free"             # :free�
 }
 ```
 
-- **Design Arena**（[designarena.org](https://designarena.org)）: `arena`（`models`/`builders`/`agents`）×`category`（`website`/`gamedev`等）の組ごとに、OpenRouter掲載モデル内での相対順位（ELO・win_rate・rank）。外部リーダーボード全体ではなくOpenRouter掲載モデル間での順位である点に注意。
+- **Design Arena**（[intelligence.ai](https://intelligence.ai/about)）: `arena`（`models`/`builders`/`agents`）×`category`（`website`/`gamedev`等）の組ごとに、OpenRouter掲載モデル内での相対順位（ELO・win_rate・rank）。外部リーダーボード全体ではなくOpenRouter掲載モデル間での順位である点に注意。
 - **Artificial Analysis**: 当初は`intelligence_index`/`coding_index`/`agentic_index`の3指標だったが、2026-11時点では`coding_index`・`agentic_index`は全件null。代わりに`engineering_index`（intelligenceとの相関0.996）や業務領域別の指数が入っている。`intelligence_index`に値があるのは477件中106件（`:`付きvariantを除くと65件）。`/api/v1/models`の`min_intelligence_index`等のフィルタ・ソートはこの値を参照する（`min_intelligence_index`は実際に効くことを確認）。評価ごとのスコア（Terminal-Bench等）は含まれない。
 
 ベンチマークデータが無いモデルは`benchmarks`フィールドごと省略される。ベンチマークを持つモデルだけ抽出する例:
