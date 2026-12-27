@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs, writing-rules, writing-hooks, claude-settings
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 # Claude Codeのメモリ設計
@@ -50,7 +50,7 @@ CLAUDE.md・`.claude/rules/*.md`・auto memoryの3つのうち**どれに何を�
 - [ ] 複数の`CLAUDE.md`/rulesファイルで矛盾する指示がないか定期的に見直す（矛盾するとClaudeが恣意的にどちらかを選ぶ）
 - [ ] モノレポで他チームの`CLAUDE.md`が無関係なら`claudeMdExcludes`で除外する
 - [ ] auto memoryの保存先変更（`autoMemoryDirectory`）をプロジェクト設定に書く場合、ワークスペース信頼ダイアログの承認が必要な点をユーザーに伝える
-- [ ] Windows環境（このマシン）では`CLAUDE.md`のシンボリックリンク運用（`AGENTS.md`共有等）は管理者権限が要るため、`@AGENTS.md`インポートを使う
+- [ ] `CLAUDE.md`をWindowsでも使う場合、シンボリックリンク運用（`AGENTS.md`共有等）は管理者権限か開発者モードが要るため、`@AGENTS.md`インポートを使う
 
 ## 困ったときは
 

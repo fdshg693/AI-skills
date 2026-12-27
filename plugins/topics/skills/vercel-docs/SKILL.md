@@ -14,7 +14,7 @@ meta:
   requires_skills: aim-cli
   status: stable
   description: Vercel documentation snapshot (llms.txt / products.md / sitemap.md / taxonomy.json) plus per-page .md fetch from vercel.com
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`

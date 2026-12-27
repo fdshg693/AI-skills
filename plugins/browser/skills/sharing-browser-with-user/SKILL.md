@@ -32,7 +32,7 @@ meta:
   requires_skills: using-playwright-cli
   status: experimental
   description: 可視ブラウザでユーザーに認証させ、永続プロファイルでログインを持ち越す手順と禁止事項
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # 実ブラウザをユーザーと共有する（認証はユーザーが行う）

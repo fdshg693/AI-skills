@@ -14,7 +14,7 @@ meta:
   requires_skills: cline-docs, cline-rule-writer
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # Cline Skill Writer

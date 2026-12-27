@@ -50,7 +50,7 @@ hook機構そのもの（`writing-hooks`スキルの`hooks.md`相当）の内容
 2. **マッチャーグループ** (`matcher`) で発火条件を絞り込む
 3. **ハンドラー** (`hooks` 配列の中身) で実際に実行する処理を定義する
 
-> **実地検証**: `.claude/settings.local.json` にhookを追加/変更しても、**セッション再起動なしでhot reloadされ即座に発火する**ことを確認した。デバッグログに `Watching for changes in setting files C:\Users\xingw\.claude\settings.json, C:\CodeRoot\AI\.claude\settings.json, C:\CodeRoot\AI\.claude\settings.local.json...` という監視ログ行が出ており、この3ファイルが常時watchされている。テスト用hookを仕込んですぐ試したい場合、セッションを再起動する必要はない。
+> **実地検証**: `.claude/settings.local.json` にhookを追加/変更しても、**セッション再起動なしでhot reloadされ即座に発火する**ことを確認した。デバッグログに `Watching for changes in setting files C:\Users\<user>\.claude\settings.json, C:\work\demo\.claude\settings.json, C:\work\demo\.claude\settings.local.json...` という監視ログ行が出ており、この3ファイルが常時watchされている。テスト用hookを仕込んですぐ試したい場合、セッションを再起動する必要はない。
 
 ### 定義場所とスコープ
 
@@ -90,7 +90,7 @@ hook機構そのもの（`writing-hooks`スキルの`hooks.md`相当）の内容
 
 > **実地検証**: ログ仕込み用途では、`python -c "..."` のようにコマンド文字列にスクリプトをインラインで書くと、JSON内でのクォートエスケープが破綻しやすい（ダブルクォート・シングルクォート・改行の混在）。
 >
-> **本スキルでは、ログ仕込み用のスクリプトは常にPythonで書き、`"command": "python", "args": ["<script-path>", "<arg>", ...]` という exec form で呼び出す方針に統一する**（シェルスクリプトやshell form文字列コマンドは使わない）。理由:
+> **本スキルでは、ログ仕込み用のスクリプトは常にPythonで書き、`"command": "python", "args": ["<script-path>", "<arg>", ...]` という exec form で呼び出す方針に統一する**（シェルスクリプトやshell form文字列コマンドは使わない）。`python`が無い環境（macOSやLinuxでは`python3`しか無いことがある）では、以降の例の`"python"`を`"python3"`に読み替える。理由:
 >
 > - Pythonはbash/PowerShellのシェルスクリプトより可読性が高く、Windows/POSIX間の差異も吸収しやすい
 > - exec formは`args`を配列でそのままプロセスに渡すため、**コマンドライン上でのシェルクォート処理が一切発生しない**。フックへの入力（stdinのJSON）自体もクォート処理を経由せず渡るため、shell formで起きがちなクォート/エスケープ由来のトラブル（前段落）が構造的に発生しない
@@ -256,9 +256,9 @@ hook機構そのもの（`writing-hooks`スキルの`hooks.md`相当）の内容
   - > **実地検証で相違を確認**: `"command": "npm", "args": ["--version"]`（exec form）を`PreToolUse`+`Glob`マッチャーで実際に試したところ、**失敗せず成功した**。`--debug-file`の出力で `Hook output does not start with {, treating as plain text` に続いて `Hook PreToolUse:Glob (PreToolUse) success:` の後にnpmのバージョン文字列（`11.2.0`）がそのまま出力されているのを確認した。少なくともこの環境（Claude Code v2.1.215、同梱Node.js）では`.cmd`シムの直接起動が失敗しない。Node.jsが2024年のセキュリティ修正以降、`.cmd`/`.bat`拡張子のコマンドをspawn時に自動的に`cmd.exe`でラップするようになった影響と推測されるが断定はできない。**ドキュメント記載のこの制約は古い/Node.jsバージョン依存の可能性がある**ため、「execFormで`.cmd`/`.bat`が動かない」という前提で設計を諦める前に、まず実際に試してみる価値がある。
 - `"shell": "powershell"` を指定した場合、`${CLAUDE_PROJECT_DIR}` はv2.1.198以降 `${env:NAME}` 形式に書き換えられ、ダブルクォート文字列内でのみ展開される（**シングルクォート文字列内では展開されない**）。
   - > **実地検証で完全に再現を確認**。同一コマンド内で4パターンを同時テストした:
-    - 二重引用符内 `"${CLAUDE_PROJECT_DIR}"` → `C:\CodeRoot\AI`（展開成功）
+    - 二重引用符内 `"${CLAUDE_PROJECT_DIR}"` → `C:\work\demo`（展開成功）
     - 単一引用符内 `'${CLAUDE_PROJECT_DIR}'` → `${env:CLAUDE_PROJECT_DIR}`（リテラルのまま。Claude Code側でのテキスト置換は行われるが、PowerShellの単一引用符内では変数展開されないため）
-    - `"$env:CLAUDE_PROJECT_DIR"`（正しい書き方）→ `C:\CodeRoot\AI`（展開成功）
+    - `"$env:CLAUDE_PROJECT_DIR"`（正しい書き方）→ `C:\work\demo`（展開成功）
     - `"$CLAUDE_PROJECT_DIR"`（`$env:`なしの裸の変数）→ 空文字列（未定義のローカル変数として`$null`扱い）
 - PowerShellフックで裸の `$CLAUDE_PROJECT_DIR`（`$env:`なし）と書くと、未定義のローカル変数として`$null`に解決されてしまう。必ず `$env:CLAUDE_PROJECT_DIR` の形式を使うこと。
   - > **実地検証によるボーナスの発見**: 裸の`$CLAUDE_PROJECT_DIR`を検知すると、Claude Code自身がデバッグログに `[WARN] PowerShell hook command references $CLAUDE_PROJECT_DIR, which PowerShell reads as an undefined variable ($null). Use $env:CLAUDE_PROJECT_DIR or ${CLAUDE_PROJECT_DIR} instead.` という具体的な警告を出すことを確認した。ドキュメントには記載がないが、`--debug-file`を見ればこの種の間違いに気付ける。

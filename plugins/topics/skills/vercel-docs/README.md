@@ -45,7 +45,7 @@ uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" check-urls --url https://vercel.com/d
 uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" inspect-markers "${CLAUDE_SKILL_DIR}/output/llms-full.txt"
 ```
 
-スキル起動時の動的コンテキスト注入は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download`（この環境では素の `python` に `requests` / `typer` が入っていないため `uv run` を使う。`meta.requires_repo_tools: uv`）。
+スキル起動時の動的コンテキスト注入は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download`（素の `python` に `requests` / `typer` が入っているとは限らないため `uv run` を使う。`meta.requires_repo_tools: uv`）。
 
 ## 保守時の注意
 

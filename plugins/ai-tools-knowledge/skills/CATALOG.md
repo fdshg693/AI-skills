@@ -334,7 +334,7 @@ meta:
   requires_skills: cline-docs, cline-rule-writer
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - codex-cli-docs
@@ -370,7 +370,7 @@ meta:
   requires_skills: codex-cli-docs, codex-docs
   status: stable
   description: no description
-  version: 1.1.3
+  version: 1.1.4
 ---
 
 - codex-docs
@@ -404,7 +404,7 @@ meta:
   requires_skills: codex-docs, codex-settings
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - codex-logs
@@ -478,7 +478,7 @@ meta:
   requires_skills: codex-docs, codex-cli-docs, codex-hooks, codex-memory, codex-skill-authoring
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 - codex-skill-authoring
@@ -630,7 +630,7 @@ meta:
   requires_skills: cursor-cli-docs, cursor-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - cursor-docs

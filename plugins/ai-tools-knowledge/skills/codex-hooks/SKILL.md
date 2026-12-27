@@ -11,7 +11,7 @@ meta:
   requires_skills: codex-docs, codex-settings
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # Codex Hooks作成のベストプラクティス
@@ -43,7 +43,7 @@ Codex Hooksは強力だが、信頼レビュー・イベントごとに異なる
 - [ ] `SessionEnd`は`async`指定の有無にかかわらず常に同期実行され、MCP tool hookには対応しない。既定タイムアウトも他イベント（600秒）と異なり1秒（最大3秒）と短い
 - [ ] hook出力（特に`additionalContext`）にシークレットや機微情報を含めない。閾値超過分はディスク（`<temp_dir>/hook_outputs/...`）にそのまま保存される（spilling）
 - [ ] リポジトリローカルなscriptパスは`.codex/hooks/...`のような相対パスではなく、`$(git rev-parse --show-toplevel)`等でgitルートから解決する（Codexがサブディレクトリから起動されることがあるため）
-- [ ] Windows向けコマンドは`commandWindows`（TOMLキー: `command_windows`）で上書きする。このマシン（Windows）向けにhookを書く場合は必ず動作確認する
+- [ ] Windows向けコマンドは`commandWindows`（TOMLキー: `command_windows`）で上書きする。Windowsでも使うhookは、Windows上で動作確認する
 - [ ] **Claude Code用の`writing-hooks`スキルの構文をそのまま流用しない**（イベント名・matcherの意味・出力フィールドの構造がCodexとは異なる）
 - [ ] 追加・変更したhookは`/hooks`で信頼するまで実行されない。CI等の一度きりの自動化で信頼の永続化をスキップしたい場合のみ`--dangerously-bypass-hook-trust`を使う（ユーザーに意図を確認してから使う）
 - [ ] managed hooks（`requirements.toml`由来）はユーザーが無効化できない。管理者権限の範囲であることを踏まえて扱う
