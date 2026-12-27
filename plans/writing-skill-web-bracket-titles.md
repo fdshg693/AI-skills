@@ -22,7 +22,7 @@ steps: # 上から実行順
 
 - 読む: `skills/plugins/cc-knowledge/skills/writing-skill-web/scripts/download_url_index.py` の `format_entries` と、`generate_llms_excerpt.py` の `format_entry` — どちらも書く側
 - 読む: 同じフォルダの `select_url_index.py`・`generate_llms_excerpt.py`・`check_llms_excerpt.py`
-- 読む: `skills/plugins/ai-tools-knowledge/skills/ai-chat-apps/search_index.py` — すでに対応している例（下の注意も見る）
+- 読む: `chat-skills/_plugin/chat-apps-knowledge/skills/ai-chat-apps/search_index.py` — すでに対応している例（下の注意も見る）
 
 **コピーの漏れを確かめるため（優先度: 中）**
 

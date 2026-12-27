@@ -13,13 +13,13 @@ git clone --recurse-submodules https://github.com/fdshg693/AI.git
 
 ## プラグイン一覧
 
-- [ai-tools-knowledge](plugins/ai-tools-knowledge/): Knowledge skills about other AI coding tools \(Codex, GitHub Copilot, Cursor, Antigravity, Cline, Kilo Code\): docs, CLIs, SDKs, memory, skills and plugins; plus the ChatGPT, Gemini and Claude chat apps
+- [ai-tools-knowledge](plugins/ai-tools-knowledge/): Knowledge skills about other AI coding tools \(Codex, GitHub Copilot, Cursor, Antigravity, Cline, Kilo Code\): docs, CLIs, SDKs, memory, skills and plugins
 - [browser](plugins/browser/): Browser automation with playwright-cli: driving pages, site recon, handing logins to the user, and Playwright docs / agent definitions grounded in upstream snapshots
 - [cc-knowledge](plugins/cc-knowledge/): Skills about Claude Code itself: docs, settings, and how to write skills, hooks, plugins and subagents
 - [cicd](plugins/cicd/): Skills for GitHub Actions diagnosis, agentic workflows, issue triage and PR-Agent
 - [coding](plugins/coding/): Skills for brainstorming, debugging, code review, pull requests and development workflows
 - [doc-tools](plugins/doc-tools/): Document skills: text extraction from PDF/pptx, Mermaid diagrams, Marp slide decks, and Japanese proofreading
-- [no-code](plugins/no-code/): Skills for non-coding tasks, including French language learning
+- [no-code](plugins/no-code/): Skills for non-coding tasks, including interactive learning from generated lessons
 - [others](plugins/others/): Skills for GitHub content retrieval and VS Code documentation
 - [subagents](plugins/subagents/): Skills for parallel agent dispatch, subagent-driven development and test-driven development
 - [topics](plugins/topics/): Topic-specific documentation skills for AI services and developer tools
