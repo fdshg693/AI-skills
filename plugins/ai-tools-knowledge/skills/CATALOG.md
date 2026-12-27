@@ -673,7 +673,7 @@ meta:
   requires_skills: cursor-docs
   status: experimental
   description: Cursorのローカルログ（3系統）の所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - cursor-memory
