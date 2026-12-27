@@ -142,6 +142,7 @@ Claude Code 2.1.358、macOS、2026-12-28 に、実ログの構造と使い捨て
 
 - 親の `Agent` の `tool_use.id` が、子の `.meta.json` の `toolUseId` と一致する。種類は `input.subagent_type` と `agentType`。孫も同じ方法で結び付き、`parentAgentId` と `spawnDepth: 2` が付く。
 - `toolUseResult` の形は 2 つ。終わるまで待ったときは `totalTokens`・`totalDurationMs`・`totalToolUseCount` があり、background（`isAsync: true`）には無い。どちらにも `agentId` がある。
+- **background の結果は、終了の通知に残る。** `queue-operation`（`operation: "enqueue"`）の `content` が `<task-notification>` で始まり、`<tool-use-id>` が `Agent` の呼び出しを指す。`<status>` は `completed`・`failed`・`killed`、`<usage>` に `<subagent_tokens>`・`<duration_ms>`（無いこともある）。同じ通知が `user` や `attachment`（`queued_command`）にも写る。再開すると同じ子の通知が増える。`<result>` は子の返答そのものなので、中に同じタグが入りうる。`Bash` などの background の通知も同じ形。
 - **再開**: `SendMessage` の `tool_use`（`input.to` が `agentId`）だけが増え、`Agent` は増えない。会話は同じ `agent-<id>.jsonl` に追記される。
 - **Workflow の子**: `.meta.json` に `toolUseId` が無く、`agentType` は `workflow-subagent`、`inWorkflowRun: true`。親の `Workflow` の結果の `toolUseResult.runId` が、フォルダ名 `wf_<id>` と一致する。
 
@@ -157,11 +158,11 @@ Claude Code 2.1.358、macOS、2026-12-28 に、実ログの構造と使い捨て
 | そのほかの終了コード                       | `hook_non_blocking_error`                                             | 同じ                                                        |
 | 時間切れ                                   | `hook_cancelled`（`timedOut: true`・`timeoutMs`）。ツールは実行される | 未確認                                                      |
 
-- **`PreToolUse` が止めた記録**: `tool_result` が `is_error: true` で、本文が `PreToolUse:<ツール> hook error: ` で始まる。レコードの `toolDenialKind` は `permission-rule` だが、権限ルールによる拒否でも同じ値なので、本文の先頭で見分ける。終了コード 2 なら続けて `[<コマンド>]: ` が入る。**JSON で拒否したときはコマンドが入らず、どのフックか分からない。**
+- **`PreToolUse` が止めた記録**: `tool_result` が `is_error: true` で、本文が `PreToolUse:<ツール> hook error: ` で始まる。レコードの `toolDenialKind`（ほかに `user-rejected`・`cancelled`）は `permission-rule` だが、権限ルールによる拒否でも同じ値なので、本文の先頭で見分ける。終了コード 2 なら続けて `[<コマンド>]: ` が入る。**JSON で拒否したときはコマンドが入らず、どのフックか分からない。**
 - `hook_success`・`hook_non_blocking_error`・`hook_cancelled` は、フック 1 個につき 1 件。`command`・`durationMs` がある。同じイベントに複数のフックがあれば、`command` で見分ける。
 - `hook_additional_context`・`hook_system_message` は `hook_success` の中身を写したもので、`command` が無い。複数のフックの文脈は 1 件にまとまる。**実行として数えない。**
 - 鍵は `toolUseID` と `hookEvent` と `command`。
-- **`Stop`** は `system` の `stop_hook_summary` に、出力の有無によらず毎回、全部のフックが載る（`hookInfos[]` の `command`・`durationMs`）。止めた文は `hookErrors`、失敗したフックの番号は `failedHookErrorIndexes`。止めたフックと `async: true` のフックには `durationMs` が無い。
+- **`Stop`** は `system` の `stop_hook_summary` に、出力の有無によらず毎回、全部のフックが載る（`hookInfos[]` の `command`・`durationMs`）。止めた文は `hookErrors`、失敗したフックの番号は `failedHookErrorIndexes`。止めたフックと `async: true` のフックには `durationMs` が無い。`command` に、コマンドではなく表示用の文（`statusMessage` と見られる）が入っていることがある。
 - 出力や失敗のあった `Stop` は、`stop_hook_summary` と `attachment` の両方に、同じ `toolUseID` で残る。足すと二重になる。`SubagentStop` は `attachment` だけ。
 - **止めた文は会話にも写る**: `PreToolUse` は `tool_result`、`Stop` は `isMeta` の `user`（`Stop hook feedback:` で始まる）。`PostToolUse` の文は `attachment` にだけ残る。
 
