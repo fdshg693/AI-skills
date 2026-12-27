@@ -11,7 +11,7 @@ meta:
   requires_skills: codex-cli-docs, codex-docs
   status: stable
   description: no description
-  version: 1.1.4
+  version: 1.1.5
 ---
 
 # Codex CLI 非対話実行
@@ -126,7 +126,9 @@ $prompt | codex -a never exec -C . -m gpt-6.1-terra -s workspace-write -
 codex -a never exec -C . -m gpt-6.1-terra -s read-only --json -o "<一時フォルダ>/codex-last-message.txt" "テスト結果を調査し、失敗原因を報告してください。"
 ```
 
-同一タスクを続きから実行する必要がある場合は `codex exec resume` のヘルプを確認してから使う。単発委譲を繰り返すだけなら、呼び出し元で必要な回数だけ `codex exec` を実行し、プロンプトに入力・出力契約を明示する。
+同一タスクを続きから実行する必要がある場合は `codex exec resume <スレッドID> "<続きの指示>"` を使う（オプションはヘルプで確認する）。ほかの画面で開いているスレッドには「already has an active writer」で断られる。単発委譲を繰り返すだけなら、呼び出し元で必要な回数だけ `codex exec` を実行し、プロンプトに入力・出力契約を明示する。
+
+**`codex exec` で動かしているスレッドや、閉じたスレッドへの追加の指示に `codex queue` を使わない。** どちらも「Queued message」と表示されて終了コードは 0 だが、文が返事の無いまま失われることがある（0.179.0、macOS で確認）。`exec` には終わるのを待ってから `codex exec resume` で送る。`codex queue` が届くのは、端末か VS Code 拡張で開いているスレッドで、いまの応答が終わった後に始まる。
 
 ## 実行時間とバックグラウンド実行
 

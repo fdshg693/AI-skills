@@ -6,7 +6,7 @@ description: >-
   state_5.sqlite の threads 索引）の所在とレコード形式を説明する。「Codex の過去の
   セッションを探したい」「Codex のトークン使用量を集計したい」「rollout ファイルの
   形式・圧縮（.jsonl.zst）を知りたい」「セッションとプロジェクトを対応付けたい」
-  ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
+  「Codex のどのスレッドがいま開いているか・動作中か知りたい」ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
 meta:
   tag: []
   requires_repo_tools: none
@@ -16,15 +16,15 @@ meta:
   requires_hooks: none
   requires_skills: codex-docs
   status: experimental
-  description: Codexのローカルセッションログ（rollout）の所在と形式。実データ未確認、公式とソースが根拠
-  version: 1.0.1
+  description: Codexのローカルセッションログ（rollout）の所在と形式、開いているスレッドの見分け方。形式は公式とソースが根拠
+  version: 1.0.2
 ---
 
 # Codex のローカルセッションログ（rollout）
 
 OpenAI Codex がローカルに残すセッションログの所在・形式・読み方の注意をまとめたスキル。CLI・IDE 拡張（VS Code 等）・app-server は同じ `CODEX_HOME` を共有する。
 
-**このスキルは実データで確かめていない。** 内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
+**「[開いているスレッドと状態](#開いているスレッドと状態)」の節を除き、このスキルは実データで確かめていない。** 内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
 
 ## 所在
 
@@ -41,20 +41,20 @@ OpenAI Codex がローカルに残すセッションログの所在・形式・�
 
 ルート配下の主なファイル（公式文書が挙げるのは `config.toml`・`auth.json`・`history.jsonl` だけで、残りはソース由来）:
 
-| パス                                                                    | 内容                                                                 |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `sessions/YYYY/MM/DD/rollout-YYYY-MM-DDThh-mm-ss-<thread_uuid>.jsonl`   | セッション本体（rollout）                                            |
-| 同上 `rollout-<ts>-<thread_uuid>_<rollout_uuid>.jsonl`                  | revert（巻き戻し）したスレッドの別 rollout                           |
-| 同上 `*.jsonl.zst`                                                      | 7 日以上前の rollout を zstd 圧縮したもの                            |
-| `archived_sessions/rollout-*.jsonl[.zst]`                               | アーカイブ済み。日付ディレクトリは無く平置き                         |
-| `history.jsonl`                                                         | ユーザー入力だけの履歴                                               |
-| `session_index.jsonl`（+`.lock`）                                       | スレッド名の索引                                                     |
-| `state_5.sqlite`                                                        | スレッドのメタデータ索引（`threads` 表）                             |
-| `thread_history_1.sqlite`                                               | paginated モードの turn/item の投影                                  |
-| `logs_2.sqlite`                                                         | 診断ログ（tracing）                                                  |
-| `log/codex-tui.log`                                                     | 平文の TUI ログ。`log_dir` を明示したときだけ書く opt-in（公式記載） |
-| `thread-writer-locks/<thread_id>.lock`、`.tmp/rollout-compression.lock` | ロックファイル                                                       |
-| `auth.json`                                                             | 認証情報。**読まない**                                               |
+| パス                                                                    | 内容                                                                    |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `sessions/YYYY/MM/DD/rollout-YYYY-MM-DDThh-mm-ss-<thread_uuid>.jsonl`   | セッション本体（rollout）                                               |
+| 同上 `rollout-<ts>-<thread_uuid>_<rollout_uuid>.jsonl`                  | revert（巻き戻し）したスレッドの別 rollout                              |
+| 同上 `*.jsonl.zst`                                                      | 7 日以上前の rollout を zstd 圧縮したもの                               |
+| `archived_sessions/rollout-*.jsonl[.zst]`                               | アーカイブ済み。日付ディレクトリは無く平置き                            |
+| `history.jsonl`                                                         | ユーザー入力だけの履歴                                                  |
+| `session_index.jsonl`（+`.lock`）                                       | スレッド名の索引                                                        |
+| `state_5.sqlite`                                                        | スレッドのメタデータ索引（`threads` 表）                                |
+| `thread_history_1.sqlite`                                               | paginated モードの turn/item の投影                                     |
+| `logs_2.sqlite`                                                         | 診断ログ（tracing）                                                     |
+| `log/codex-tui.log`                                                     | 平文の TUI ログ。`log_dir` を明示したときだけ書く opt-in（公式記載）    |
+| `thread-writer-locks/<thread_id>.lock`、`.tmp/rollout-compression.lock` | ロックファイル（[開いているスレッドと状態](#開いているスレッドと状態)） |
+| `auth.json`                                                             | 認証情報。**読まない**                                                  |
 
 `codex exec --ephemeral` で動かしたセッションは rollout を書かない（公式記載）。
 
@@ -188,6 +188,35 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 - 親子関係は `parent_thread_id`、`source.subagent.thread_spawn.parent_thread_id`、`forked_from_id`、または `thread_spawn_edges`。
 - **時刻の注意**: 日付ディレクトリとファイル名の時刻は**ローカル時刻**で、行の `timestamp` は UTC。ソース内のファイル名パーサーは UTC と仮定しているので、ファイル名を開始時刻の正本にせず `session_meta.payload.timestamp` を使う。
 
+## 開いているスレッドと状態
+
+Codex CLI 0.179.0・常駐サーバー 0.180.0・VS Code 拡張 26.1218、macOS、2026-12-27 に使い捨てのスレッドで確認した。公式の記載は無い。
+
+### 開いているか
+
+**`thread-writer-locks/<thread_id>.lock` を、どれかのプロセスがロック（`flock`）している間だけ、そのスレッドは開いている。** 応答を終えて待機中のときも持ち続ける。
+
+- **ファイルの有無では判断できない。** 強制終了や、`SIGTERM` で止めた端末では、ファイルだけが残る。
+- 調べるときにロックを取らない（Codex の書き込みを邪魔する）。macOS では `fcntl(F_GETLK)` で取らずに問い合わせられる。持ち主の PID は `lsof -- <ファイル>` で分かる。Linux の `/proc/locks` は未確認。
+- まだ何も送っていない画面の分もロックがあり、その間は rollout が無い。
+- サブエージェントも自分のロックを持つ。
+
+### どのプロセスが持っているか
+
+| 起動のしかた    | ロックの持ち主                                                                   |
+| --------------- | -------------------------------------------------------------------------------- |
+| `codex exec`    | 自分。1 プロセス 1 スレッド（サブエージェントを除く）                            |
+| 端末（`codex`） | 自分か、**常駐サーバー（app-server）**。常駐サーバーなら複数のスレッドが同居する |
+| VS Code 拡張    | 拡張が起動した app-server。1 つが複数のスレッドを持つ                            |
+
+常駐サーバーが動いているとき、`codex "<文>"`・`codex -m`・`codex -s`・`codex resume` のスレッドはサーバーの中で動き、`-c` を付けた端末だけが自分のプロセスで動いた（各 1 回の確認）。**1 つのプロセスを止めると無関係なスレッドまで止まりうる**ので、PID だけを見て止めない。端末を閉じた後も、しばらくはサーバーがロックを持つ。
+
+### 動作中か待機中か
+
+rollout の最後の `task_started`・`task_complete`・`turn_aborted` で分かる。`task_started` なら動作中、ほかの 2 つなら待機中。強制終了では `task_started` のまま残るので、必ずロックと組み合わせる。
+
+**許可待ちは rollout に出ず、長いコマンドの実行中と見分けられない。**
+
 ## 読み取り安全性・保持期間
 
 - 読むだけにする。rollout・DB を書き換えたり消したりしない。
@@ -196,7 +225,7 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 - **圧縮**: 圧縮ワーカーが 7 日以上前の rollout を `.jsonl.zst` に置き換え、元の `.jsonl` を消す（起動時、6 時間ごとのマーカー付き）。走査中に元ファイルが消えることがあるので、見つからなければ `.zst` 側を開き直す。
 - **zstd の読み込み**: Python の標準ライブラリで zstd が読めるのは 3.14 の `compression.zstd` から。それより前は `zstandard` などの外部パッケージが要る。読めない環境では `.zst` をスキップして警告する。
 - 走査は `sessions/` と `archived_sessions/` の両方。圧縮・移行の一時ファイル（`.tmp`・`.pending`・staged）は除外する。
-- SQLite は Codex 側が WAL・`busy_timeout` 5 秒で開いている。読むときは `mode=ro` の URI で開き、失敗したら `immutable=1`。ただし immutable では WAL 内の未チェックポイント分が見えない。
+- SQLite は Codex 側が WAL・`busy_timeout` 5 秒で開いている。読むときは `mode=ro` の URI で開き、失敗したら `immutable=1`。ただし immutable では WAL 内の未チェックポイント分が見えない。`-wal` が無いときに `mode=ro` で開くと、空の `-wal` と `-shm` が `~/.codex/` にできる（macOS で確認。害は無い）。避けるなら、`-wal` が無いときだけ `immutable=1` で開く。
 - **保持期間**: rollout に自動削除は無く、圧縮されるだけ。削除は app-server の `thread/delete` などの明示操作のみ（公式記載: rollout ファイルと関連メタデータを消す）。`history.jsonl` は `history.max_bytes` を超えると古い行から落とされる（公式記載。ソースでは上限の 80% まで縮める）。`[history] persistence = "none"` で無効化できる。`logs_2.sqlite` には剪定があるが閾値は未確認。
 
 ## 秘密情報
@@ -218,7 +247,7 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 
 ## 根拠と確認バージョン
 
-- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。最小例の値はすべて架空。
+- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。例外は「開いているスレッドと状態」の節と、`-wal` の記述（2026-12-27 に実機で確認）。最小例の値はすべて架空。
 
 ### 公式ドキュメントに記載あり
 

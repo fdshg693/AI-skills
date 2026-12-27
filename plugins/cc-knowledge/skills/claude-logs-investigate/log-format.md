@@ -4,6 +4,7 @@
 
 - 確認バージョン: Claude Code 2.1.325、2026-11-17。実データの `version` は 2.1.301〜2.1.325。
 - 公式に書かれているのは所在・保持・平文保存・ディレクトリ名の規則まで。**レコードの構造は公式に記載が無く、ほぼすべて実データからの推定**（バージョン依存・未保証）。区別は「公式記載／実データ推定の区別」の節にまとめた。
+- 「実行中のセッション」の節だけは 2.1.354〜2.1.358、macOS、2026-12-27 に使い捨てのセッションで確認した。
 - 例の値はすべて架空。
 
 ## 所在
@@ -21,7 +22,7 @@
 | `projects/<enc-cwd>/<sid>.orphaned-<ts>-<suffix>.jsonl`・`<sid>.jsonl.superseded-<ts>` | 退避された旧トランスクリプト。セッション一覧（`/resume`）には出ない                   |
 | `projects/<enc-cwd>/memory/*.md`                                                       | auto memory。ログではない                                                             |
 | `history.jsonl`                                                                        | 入力したプロンプトの履歴（プロジェクト横断）                                          |
-| `sessions/<pid>.json`                                                                  | 実行中セッションの登録簿                                                              |
+| `sessions/<pid>.json`                                                                  | 実行中セッションの登録簿（[実行中のセッション](#実行中のセッション)）                 |
 | `stats-cache.json`                                                                     | `/usage` 用の集計キャッシュ                                                           |
 | `file-history/<sessionId>/<hash>@v<n>`                                                 | 編集前のファイルの写し（チェックポイント用）                                          |
 | `debug/<sessionId>.txt`・`session-env/<sessionId>/`・`shell-snapshots/`                | [SKILL.md](SKILL.md) 参照                                                             |
@@ -117,6 +118,40 @@
 
 時刻の表し方がファイルで違う（トランスクリプトは ISO8601 文字列、`history.jsonl`・`sessions/`・`cost-state.startTime` は epoch ms）。
 
+## 実行中のセッション
+
+`sessions/<pid>.json` は、1 プロセスにつき 1 ファイル。1 プロセスが持つセッションは 1 つ。形式は公式に記載が無い。
+
+| 起動のしかた                | `kind`        | `entrypoint`                                        |
+| --------------------------- | ------------- | --------------------------------------------------- |
+| 端末                        | `interactive` | `cli`                                               |
+| `claude -p`                 | `interactive` | `sdk-cli`                                           |
+| Agent SDK（Python）         | `interactive` | `sdk-py`                                            |
+| VS Code 拡張                | `interactive` | `claude-vscode`                                     |
+| background（`claude --bg`） | `bg`          | `cli`（`jobId` が付く。`jobs/<短い ID>/` ができる） |
+
+- **状態は `status`**: `busy`（動作中）・`waiting`（入力待ち）・`idle`（待機中）。起動直後は空。`waiting` のときは `waitingFor` に理由が入る（許可待ちは `permission prompt`、`AskUserQuestion` は `input needed`）。
+- **ファイルがあるだけでは、開いているとは言えない。** 正常終了では消えるが、強制終了（`SIGKILL`）では `busy` のまま残る。`pid` が生きていて、`procStart`（UTC）がそのプロセスの開始時刻と合うことを確かめる（PID は使い回される）。
+- 逆に、止めるときは記録がプロセスより先に消える。終わったことは PID で確かめる。
+- `claude agents --json`（公式のコマンド）は同じ一覧を返すが、`entrypoint` が出ず、`kind` の `bg` は `background` になる。**死んだプロセスの `.json` を消す副作用がある**（公式に記載なし）。
+- フォルダを信頼するかの確認画面が出ている間は、登録簿に載らない。
+- Claude Code の中から `claude -p` を起動すると、環境変数 `CLAUDE_CODE_ENTRYPOINT` が引き継がれ、`entrypoint` が親のもの（`claude-vscode` など）になることがある。
+- 自分のセッションは、環境変数 `CLAUDE_CODE_SESSION_ID` と比べて見分ける。
+- `sessions/*.key` は認証情報なので開かない。
+- **実行中のサブエージェント**: `subagents/agent-*.meta.json` の `finished` は、実行中は無く、終わると `true` になる。強制終了では無いまま残りうるので、親が動作中のときだけ数える。ファイルの更新時刻は、長いコマンドの間止まるので使えない。
+
+### 外から届いた文の記録
+
+ほかのセッションなどから届いた文は、トランスクリプトに次の順で現れる。
+
+| 起きたこと     | 現れるレコード                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| 受け取った     | `queue-operation` の `enqueue`（`content` に文が入る）                                                   |
+| 待機中に読んだ | `queue-operation` の `dequeue`（文は無い）と `user`。`origin.kind` は `peer`（別のセッション）か `human` |
+| 動作中に読んだ | `queue-operation` の `remove`（文がある）と `attachment`                                                 |
+
+許可の確認を省くモードのセッションでは、届いた文が承認待ちになることがある。VS Code では、その間トランスクリプトにも `status` にも現れず、届かなかった場合と見分けられない。
+
 ## セッション⇔プロジェクト対応
 
 - `<enc-cwd>` は起動時の cwd の英数字以外をすべて `-` に置き換えたもの。例: `C:\Users\alice\proj` → `C--Users-alice-proj`。
@@ -144,7 +179,7 @@
 
 公式に「平文で保存し暗号化しない。`.env` を読めば値がトランスクリプトに残る」とある。
 
-- **読まない**: `~/.claude/.credentials.json`。
+- **読まない**: `~/.claude/.credentials.json`、`~/.claude/sessions/*.key`。
 - **本文として扱い、そのまま出力しない**:
   - 会話・出力: `message.content` の text、`tool_use.input`、`tool_result.content`、`toolUseResult`（`originalFile` はファイル全文）、`tool-results/*.txt`、`api-request-blob`、`api-request-shape`（システムプロンプト・CLAUDE.md の中身）
   - 入力・貼り付け: `attachment`、`queue-operation.content`、`last-prompt`、`history.jsonl` の `display`・`pastedContents`
@@ -174,6 +209,7 @@
 - ドライブレターの大文字小文字によるディレクトリの分裂、`cwd` の途中変更
 - `subagents/workflows/`・`.meta.json`・`journal.jsonl` の構造
 - `.last-cleanup`
+- 「実行中のセッション」の節の全部（`claude agents --json` があることと、`status` の値を除く）
 
 ## 未確認事項
 

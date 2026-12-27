@@ -17,7 +17,7 @@ meta:
   requires_skills: cline-docs
   status: experimental
   description: Clineのローカル履歴（SDKセッション形式・レガシータスク形式）の所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # Cline のローカル履歴（タスク・セッション）
@@ -70,7 +70,7 @@ Cline がローカルに残す会話履歴の所在・形式・読み方の注�
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `session_id`                                                                      | str                                                                         | ディレクトリ名と同じ                                                            |
 | `source`                                                                          | `cli` など                                                                  | SDK の enum: `core/cli/subagent/desktop/kanban/vscode/jetbrains/neovim/unknown` |
-| `started_at`, `ended_at`                                                          | ISO8601（末尾 `Z`）                                                         | 実行中・異常終了では `ended_at` が無いか古い                                    |
+| `started_at`, `ended_at`                                                          | ISO8601（末尾 `Z`）                                                         | 実行中・異常終了では `ended_at` が無い（下記）                                  |
 | `status`, `exit_code`                                                             | `completed` / `failed` / `cancelled` など                                   |                                                                                 |
 | `provider`, `model`                                                               | str                                                                         |                                                                                 |
 | `cwd`, `workspace_root`                                                           | 絶対パス                                                                    | 一致しないことがある                                                            |
@@ -83,6 +83,8 @@ Cline がローカルに残す会話履歴の所在・形式・読み方の注�
 | `metadata.git`                                                                    | `{url, branch}`                                                             |                                                                                 |
 | `metadata.checkpoint`                                                             | `{latest, history[]}`                                                       |                                                                                 |
 | `metadata.systemPrompt`, `metadata.terminal_marker*`, `metadata.mode`             |                                                                             | 一部のレコードにだけある                                                        |
+
+**いま開いているか**（ソースで確認。実機では未確認）: 動作中は `ended_at` が消され、終わると書かれる。異常終了でも無いままなので、`ended_at` が無いことに加えて、`pid` が生きていて、そのプロセスがファイルの更新時刻より前に始まっていることを確かめる。再開しても `started_at` は最初の値のままなので、プロセスの開始時刻との比較には使えない。実行中の `status` の値は未確認。
 
 `metadata` のキー構成は版ごとに大きく違う。どのキーも欠落を許容して読む。
 
@@ -211,7 +213,7 @@ MessageParam の配列（公式: Prompt Storage 文書）。各要素は `{role,
 ## 読み取り安全性・保持期間
 
 - **SQLite は読み取り専用で開く**: `sessions.db` は WAL モード。`file:<path>?mode=ro` の URI で開く。`immutable=1` でも開けるが WAL を読まないので最新を取りこぼす（`cron.db` などは未チェックポイントの WAL が大きいことがある）。`mode=ro` を優先し、失敗したときだけ `immutable=1` に落として「不完全かもしれない」と明示する。書き込み接続は使わない。
-- **JSON は書き込み中に丸ごと書き換わる**（推定）。パースに失敗したら 1 回だけ再試行し、だめならそのファイルを飛ばす。実行中のセッションは `ended_at` が無いか古い。
+- **JSON は書き込み中に丸ごと書き換わる**（推定）。パースに失敗したら 1 回だけ再試行し、だめならそのファイルを飛ばす。実行中のセッションには `ended_at` が無い。
 - **サイズ**: セッション JSON は数百 KB 程度で全体読み込みで足りる。`logs/hub-daemon.log` のような巨大ログは対象にしない。
 - **保持期間**: 自動ローテーション・保持期間の公式記載は見つかっていない。手動の削除は CLI の `cline history`、拡張は UI のタスク削除。SDK にはコンパクション成果物のパス（`sessionCompactionPath`）があるが、ファイルの実物は未確認。
 

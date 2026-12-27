@@ -240,7 +240,7 @@ meta:
   requires_skills: cline-docs
   status: experimental
   description: Clineのローカル履歴（SDKセッション形式・レガシータスク形式）の所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - cline-memory
@@ -370,7 +370,7 @@ meta:
   requires_skills: codex-cli-docs, codex-docs
   status: stable
   description: no description
-  version: 1.1.4
+  version: 1.1.5
 ---
 
 - codex-docs
@@ -416,7 +416,7 @@ description: >-
   state_5.sqlite の threads 索引）の所在とレコード形式を説明する。「Codex の過去の
   セッションを探したい」「Codex のトークン使用量を集計したい」「rollout ファイルの
   形式・圧縮（.jsonl.zst）を知りたい」「セッションとプロジェクトを対応付けたい」
-  ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
+  「Codex のどのスレッドがいま開いているか・動作中か知りたい」ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
 meta:
   tag: []
   requires_repo_tools: none
@@ -426,8 +426,8 @@ meta:
   requires_hooks: none
   requires_skills: codex-docs
   status: experimental
-  description: Codexのローカルセッションログ（rollout）の所在と形式。実データ未確認、公式とソースが根拠
-  version: 1.0.1
+  description: Codexのローカルセッションログ（rollout）の所在と形式、開いているスレッドの見分け方。形式は公式とソースが根拠
+  version: 1.0.2
 ---
 
 - codex-memory
@@ -541,7 +541,7 @@ description: >-
   （~/.copilot/session-state/<id>/ の events.jsonl と workspace.yaml、VS Code の workspaceStorage の
   chatSessions）の所在・保存系統・レコード構造・プロジェクトとの対応・トークンの数え方・安全な読み方・
   秘密情報の扱いを説明する。「Copilot の過去の会話を探したい」「Copilot のログを集計・解析したい」
-  「Copilot CLI と VS Code のセッションを区別したい」「Copilot のトークン使用量をローカルで数えたい」
+  「Copilot CLI と VS Code のセッションを区別したい」「Copilot のどのセッションがいま開いているか知りたい」「Copilot のトークン使用量をローカルで数えたい」
   ときに使う。OpenTelemetry・診断ログ・監査ログ・usage metrics は対象外（github-copilot-observability-docs を使う）。
   hooks の書き方は copilot-hooks を使う。
 meta:
@@ -554,7 +554,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - copilot-writing-plugins
@@ -863,7 +863,7 @@ meta:
 - kilo-logs
 ---
 name: kilo-logs
-description: Kilo Code（CLI/TUI・VS Code 拡張、opencode 由来の v7 系）がローカルに残すセッション履歴（~/.local/share/kilo/kilo.db の session/message/part/project 表）の所在・スキーマ・読み取り時の注意と、読んではいけない秘密情報の表を説明する。「Kilo の過去のセッションを探したい」「Kilo のトークン・コストを集計したい」「kilo.db の中身を知りたい」ときに使う。Kilo の一般的な機能・設定は kilo-code-docs を使う。
+description: Kilo Code（CLI/TUI・VS Code 拡張、opencode 由来の v7 系）がローカルに残すセッション履歴（~/.local/share/kilo/kilo.db の session/message/part/project 表）の所在・スキーマ・読み取り時の注意と、読んではいけない秘密情報の表を説明する。「Kilo の過去のセッションを探したい」「Kilo のトークン・コストを集計したい」「kilo.db の中身を知りたい」「Kilo のどのセッションがいま動いているか知りたい」ときに使う。Kilo の一般的な機能・設定は kilo-code-docs を使う。
 meta:
   tag: []
   requires_repo_tools: none
@@ -874,7 +874,7 @@ meta:
   requires_skills: kilo-code-docs, cline-logs
   status: experimental
   description: Kilo Codeのローカル履歴（kilo.db）の所在とスキーマ
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - kilo-memory-guide

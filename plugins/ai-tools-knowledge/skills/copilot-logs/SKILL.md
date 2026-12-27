@@ -5,7 +5,7 @@ description: >-
   （~/.copilot/session-state/<id>/ の events.jsonl と workspace.yaml、VS Code の workspaceStorage の
   chatSessions）の所在・保存系統・レコード構造・プロジェクトとの対応・トークンの数え方・安全な読み方・
   秘密情報の扱いを説明する。「Copilot の過去の会話を探したい」「Copilot のログを集計・解析したい」
-  「Copilot CLI と VS Code のセッションを区別したい」「Copilot のトークン使用量をローカルで数えたい」
+  「Copilot CLI と VS Code のセッションを区別したい」「Copilot のどのセッションがいま開いているか知りたい」「Copilot のトークン使用量をローカルで数えたい」
   ときに使う。OpenTelemetry・診断ログ・監査ログ・usage metrics は対象外（github-copilot-observability-docs を使う）。
   hooks の書き方は copilot-hooks を使う。
 meta:
@@ -18,7 +18,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # GitHub Copilot のローカル会話ログ
@@ -49,14 +49,14 @@ Copilot CLI と VS Code の Copilot がローカルに残す会話ログの所�
 
 ## A. `session-state/<session-id>/`
 
-| ファイル                                                                   | 中身                                                                           |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `events.jsonl`                                                             | イベントログ（下記）。**無いディレクトリもある**（始めただけのセッション）     |
-| `workspace.yaml`                                                           | セッションのメタデータ（下記）                                                 |
-| `vscode.metadata.json`                                                     | VS Code のセッションだけ。`origin`・`created`・`modified`                      |
-| `session.db`                                                               | SQLite。エージェント間の受け渡し（`inbox_entries`）                            |
-| `plan.md`・`checkpoints/`・`files/`・`research/`・`rewind-file-snapshots/` | 計画・チェックポイント・作業ファイル。会話ログではない                         |
-| `*.lock`・`inuse.<pid>.lock`                                               | ロック。`inuse.<pid>.lock` があるセッションは使用中（`events.jsonl` に追記中） |
+| ファイル                                                                   | 中身                                                                                                                       |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `events.jsonl`                                                             | イベントログ（下記）。**無いディレクトリもある**（始めただけのセッション）                                                 |
+| `workspace.yaml`                                                           | セッションのメタデータ（下記）                                                                                             |
+| `vscode.metadata.json`                                                     | VS Code のセッションだけ。`origin`・`created`・`modified`                                                                  |
+| `session.db`                                                               | SQLite。エージェント間の受け渡し（`inbox_entries`）                                                                        |
+| `plan.md`・`checkpoints/`・`files/`・`research/`・`rewind-file-snapshots/` | 計画・チェックポイント・作業ファイル。会話ログではない                                                                     |
+| `*.lock`・`inuse.<pid>.lock`                                               | ロック。`inuse.<pid>.lock` は使用中の印だが、強制終了では残る（[開いているセッションと状態](#開いているセッションと状態)） |
 
 ### workspace.yaml
 
@@ -105,6 +105,28 @@ Copilot CLI と VS Code の Copilot がローカルに残す会話ログの所�
 
 - サブエージェントのイベントは同じファイルに入る（専用ファイルは無い）。
 - 未知の `type` は版によって増える前提で、読み飛ばす。
+
+### 開いているセッションと状態
+
+Copilot CLI 1.0.119〜1.0.129 と VS Code の Copilot ハーネス、macOS、2026-12-27 に使い捨てのセッションで確認した。
+
+**開いているか**: CLI も VS Code も、使用中のセッションに `inuse.<pid>.lock`（中身は PID）を置く。待機中も残り、正常終了で消える。
+
+- **強制終了では残り続ける。** PID が生きていて、そのプロセスがロックの更新時刻より前に始まっていることを確かめる。
+- **1 つのプロセスが複数のセッションを持つことがある。** CLI で動作中に `/fork` すると、元のセッションが裏で動き続け、同じ PID のロックが 2 つになる。VS Code は複数のチャットで PID が同じ。PID を見て止める前に、同じ PID のロックを数える。
+- まだ何も送っていない画面の分もロックだけができ、`events.jsonl` が無い。
+
+**状態**: `events.jsonl` の並びで分かる。
+
+| 状態     | 見分け方                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| 入力待ち | `permission.requested` に対応する `permission.completed` が無い。または `ask_user` ツールの実行中 |
+| 動作中   | 最後の区切りが `user.message`・`assistant.turn_start`・`tool.execution_start`                     |
+| 待機中   | 最後の区切りが `session.usage_checkpoint`・`session.shutdown`・`abort`                            |
+
+`assistant.turn_end` は 1 つの依頼の途中にも出るので、それだけで待機中としない。行の末尾近くに `agentId` があるものはサブエージェントのターンなので、親の状態の判断から除く。再開したセッションでは、最後の `session.start`・`session.resume` より前の未完了は数えない。強制終了では動作中の並びのまま残るので、必ずロックと組み合わせる。
+
+使用中のセッションへの `copilot --resume=<id>` は `SessionInUseError` で断られる。
 
 ### トークンの数え方
 
@@ -155,6 +177,7 @@ Copilot CLI と VS Code の Copilot がローカルに残す会話ログの所�
 
 - **公式に記載あり**: `$COPILOT_HOME` の役割、`session-state/<session-id>/` に `events.jsonl`・`workspace.yaml`・`plan.md`・`session.db`・`checkpoints/`・`files/` があること、`logs/` の自動削除、`config.json` が認証と信頼済みフォルダーを持つこと（`copilot help config`）。
 - **実データからの推定**: レコードの `type` とキー、`client_name` の値、トークンの所在、VS Code の `chatSessions` の差分形式。
+  - 「開いているセッションと状態」の節の確認した版は、その節に書いた。ほかは次のとおり。
   - 確認した版: **Copilot CLI 1.0.120 と VS Code の Copilot ハーネス、2026-12-04**、Windows 上でキーと件数だけを読み取り専用で確認（本文は見ていない）。
 - 形式は予告なく変わる。読めなくなったら、まず `session.start.data.copilotVersion` で版を確かめる。
 
@@ -163,7 +186,7 @@ Copilot CLI と VS Code の Copilot がローカルに残す会話ログの所�
 - `session.usage_record` が出る条件（CLI でも出ないセッションがある）。
 - `producer` が `copilot-agent` 以外になる場合。
 - cloud agent のセッションがローカルに残るか（残らない想定）。
-- macOS/Linux の実データ（パスは公式の記載どおりの想定）。
+- Linux の実データと、macOS の C（`chatSessions`）の実データ（パスは公式の記載どおりの想定。macOS の A は 2026-12-27 に確認した）。
 - C の `chatSessions` の保持期間と、A への移行の有無。
 
 ## 関連
