@@ -159,6 +159,7 @@ Claude Code 2.1.358、macOS、2026-12-28 に、実ログの構造と使い捨て
 | 時間切れ                                   | `hook_cancelled`（`timedOut: true`・`timeoutMs`）。ツールは実行される | 未確認                                                      |
 
 - **`PreToolUse` が止めた記録**: `tool_result` が `is_error: true` で、本文が `PreToolUse:<ツール> hook error: ` で始まる。レコードの `toolDenialKind`（ほかに `user-rejected`・`cancelled`）は `permission-rule` だが、権限ルールによる拒否でも同じ値なので、本文の先頭で見分ける。終了コード 2 なら続けて `[<コマンド>]: ` が入る。**JSON で拒否したときはコマンドが入らず、どのフックか分からない。**
+- **`toolDenialKind` の無い拒否の記録もある。** その場合は `is_error: true` の本文の先頭（`The user doesn't want to `、`Permission to use `・`Permission for this `）で、実行の失敗と見分ける。
 - `hook_success`・`hook_non_blocking_error`・`hook_cancelled` は、フック 1 個につき 1 件。`command`・`durationMs` がある。同じイベントに複数のフックがあれば、`command` で見分ける。
 - `hook_additional_context`・`hook_system_message` は `hook_success` の中身を写したもので、`command` が無い。複数のフックの文脈は 1 件にまとまる。**実行として数えない。**
 - 鍵は `toolUseID` と `hookEvent` と `command`。

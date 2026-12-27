@@ -874,7 +874,7 @@ meta:
   requires_skills: kilo-code-docs, cline-logs
   status: experimental
   description: Kilo Codeのローカル履歴（kilo.db）の所在とスキーマ
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - kilo-memory-guide

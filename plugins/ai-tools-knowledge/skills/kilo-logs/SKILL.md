@@ -11,7 +11,7 @@ meta:
   requires_skills: kilo-code-docs, cline-logs
   status: experimental
   description: Kilo Codeのローカル履歴（kilo.db）の所在とスキーマ
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # Kilo Code のローカル履歴（kilo.db）
@@ -108,7 +108,7 @@ meta:
 | `file`        | `filename`・`mime`・`url`（data URL がありうる）                                                                                    |
 
 - `tool` part は**呼び出しと結果を 1 レコードに同居**させる（`state.input` と `state.output` が同じ part にある）。呼び出しと結果の別時刻は無く、`state.time.start` / `end` で代用する。
-- `state.status` は `completed` / `error` / `running`。中断されたセッションでは `running` のまま残る。
+- `state.status` は `completed` / `error` / `running`。中断されたセッションでは `running` のまま残る。**`bash` は、コマンドが 0 以外で終わっても `completed`** で、終了コードは `state.metadata.exit` に入る。
 - `task` ツールの `state.metadata.sessionId` は子セッションの ID を指す（子の `session.parent_id` と対応する）。
 - 切り詰めた出力は `state.metadata.outputPath`（`tool-output/` 配下を指すパス）に退避される。
 - part 1 件が 1MB 近くになることがある。本文（`text`・`output`）は必要なときだけ取り出す。
