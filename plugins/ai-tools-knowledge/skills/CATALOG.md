@@ -829,12 +829,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: uv, cd tools/llm/aim && pnpm add -g .
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - kilo-logs
@@ -917,12 +917,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: pyyaml
-  requires_install: uv, cd tools/llm/aim && pnpm add -g .
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: vscode-docs,github-copilot-docs,aim-cli
   status: stable
   description: no description
-  version: 1.0.10
+  version: 1.0.11
 ---
 
 - writing-copilot-instructions

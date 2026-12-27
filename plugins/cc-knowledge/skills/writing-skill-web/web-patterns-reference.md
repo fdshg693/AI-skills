@@ -231,7 +231,7 @@ uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" grep-sections "exact literal string" 
 - 新しいスキルにコピーする際は、ファイル先頭の`SUBCOMMANDS`テーブルを対象スキルに合わせて調整する: コピーしなかったスクリプトの行を削除し、ファイル名を変えた場合はモジュール名を修正する。直接実行される各スクリプトの PEP 723 も残す(`requests` を import するファイルは `requests`、`webref_cli.py` は `requests` と `typer`、標準ライブラリだけのファイルは依存リストを空にする)
 - `uv run webref_cli.py --help`で、そのスキルに実際に配線されているサブコマンド一覧と各サブコマンドの短い説明を確認できる。`uv run webref_cli.py <subcommand> --help`は転送先スクリプト自身のargparseヘルプ(`--url`/`--force`等の詳細な引数)を表示する
 - SKILL.md本文の`` !`command` ``による起動時ダウンロードも`uv run webref_cli.py download`経由にし、`|| echo` で失敗しても本文を残す(1.3節参照)
-- 要約・抜粋を使うコピーは `meta.requires_env: OPENROUTER_API_KEY`、`requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `cd tools/llm/aim && pnpm add -g .`)を宣言する。任意かどうか(キーと aim は要約・抜粋のときだけ)は本文に書く。配布先に `tools/llm/aim` は無い
+- 要約・抜粋を使うコピーは `meta.requires_env: OPENROUTER_API_KEY`、`requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .`)を宣言する。任意かどうか(キーと aim は要約・抜粋のときだけ)は本文に書く。配布先に `tools/llm/aim` は無い
 
 **このテンプレート自体(`writing-skill-web`が同梱する`scripts/*.py`)には、[tests/](tests/README.md)配下にpytestテストが同梱されている。** これは`writing-skill-web`というメタスキル自身の同梱テンプレートを検証するものであり、これらのテンプレートをコピーして作る個別スキル側(`vscode-docs`等)にテストを複製する運用ではない(コピー-適応前提のテンプレートである、という1.1節の設計方針と同じ理由。詳細は[tests/README.md](tests/README.md)参照)。
 

@@ -14,12 +14,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, PyYAML
-  requires_install: uv, cd tools/llm/aim && pnpm add -g .
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: stable
   description: Official site (llms.txt) plus bundled `ccusage --help` YAML. Former ccusage-cli-docs lives under cli-help.md / output/cli/.
-  version: 1.1.4
+  version: 1.1.5
 ---
 
 !`uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" download || echo "起動時の download に失敗しました。スキル本文はこのまま使えます。"`
@@ -35,7 +35,7 @@ ccusage（ccusage.com）に関する質問に、学習データの記憶では�
 
 - 入口は `uv run "${CLAUDE_SKILL_DIR}/webref_cli.py"`。先頭の PEP 723 が `requests` と `typer` を宣言する
 - `--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる
-- `requires_install` の `cd tools/llm/aim && pnpm add -g .` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
+- `requires_install` の `cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
 
 ## 手順
 

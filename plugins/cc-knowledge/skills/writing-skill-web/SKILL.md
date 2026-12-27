@@ -18,12 +18,12 @@ meta:
   requires_repo_tools: aim, tav
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv, gh
-  requires_install: uv, cd tools/llm/aim && pnpm add -g .
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.9
+  version: 1.2.10
 ---
 
 # WEB情報を扱うスキルの作り方
@@ -42,7 +42,7 @@ meta:
 - `generate_llms_excerpt.py` は抜粋を作ることが仕事なので opt-in にはしない。実行すると索引本文を aim 経由で OpenRouter に送る。料金が発生する
 - `--model` は利用者が略記を指定したときだけ aim に渡す。省略時はフラグを付けず、その PC の `models.json` の `default` に任せる。略記をテンプレートやスキル本文に直書きしない
 - `OPENROUTER_API_KEY` が要るのは要約・抜粋のときだけ。`requires_env` に宣言し、本文にもそう書く。aim 不在・略記が未知か無効・キー未設定は、スクリプトが別の1行で次の一手を出す（導入は aim の README、`aim --list-models`、キーの設定）
-- `requires_install` の `cd tools/llm/aim && pnpm add -g .` はこのリポジトリ専用。配布先のスキルに `tools/llm/aim` は無い。導入手順は aim の README を見る
+- `requires_install` の `cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .` はこのリポジトリ専用。配布先のスキルに `tools/llm/aim` は無い。導入手順は aim の README を見る
 - `requires_repo_tools: aim` と `requires_skills: aim-cli` は、要約・抜粋を使うスキルに書く。ページ取得だけのスキルには aim を宣言しない。この雛形自身は抜粋生成を教えるので宣言する
 
 ## 最初の判断: どちらのパターンか
@@ -151,7 +151,7 @@ uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" extract-section some/known/page
 - [ ] (静的の場合、`llms-full.txt`がある場合)`scripts/inspect_section_markers.py`で`(# タイトル / Source: URL)`パターンかどうかを確認し、成立するなら`scripts/extract_doc_section.py`をコピーしてセクション抽出スクリプトを同梱した(全文を毎回Grepしていない)
 - [ ] (上記が成立する場合)要約は opt-in。`extract_doc_section.py` は既定で全文のみとし、`--summarize` を付けて閾値を超えたときだけ `aim` で要約する。要約時も全文ファイルのパスを必ず併記する(要約だけ返して全文への経路を失っていない)。`--no-summarize` は残し、既定と同じ意味にする。全文を `fetched_at` でスキップするコピーは、`--summarize` で要約ファイルが無いとき fresh 扱いにして終わらせない(期限内の全文は再取得せず、要約だけやり直す)
 - [ ] モデル略記をスクリプト・本文・注入コマンドに直書きしていない。`--model` は利用者が指定したときだけ渡す
-- [ ] 要約または抜粋生成で本文・索引を aim 経由で OpenRouter に送ること、そのとき料金が発生すること、`OPENROUTER_API_KEY` が要ることを、`meta.requires_env` と本文に書いた。aim を使うスキルだけ `requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `cd tools/llm/aim && pnpm add -g .`)を宣言した。配布先に `tools/llm/aim` は無いことも本文に書いた
+- [ ] 要約または抜粋生成で本文・索引を aim 経由で OpenRouter に送ること、そのとき料金が発生すること、`OPENROUTER_API_KEY` が要ることを、`meta.requires_env` と本文に書いた。aim を使うスキルだけ `requires_repo_tools: aim`、`requires_skills: aim-cli`、`requires_install`(uv と、このリポジトリでは `cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .`)を宣言した。配布先に `tools/llm/aim` は無いことも本文に書いた
 - [ ] (上記が成立し、キーワードでGrepする必要がある場合)`scripts/grep_doc_sections.py`をコピーして、該当行と所属URLを紐付けて返すようにした(行番号だけ返してどのURL由来か分からない状態にしていない)
 - [ ] (静的の場合)索引が200行以上、または目的のパスが索引のごく一部しかないなら、`scripts/generate_llms_excerpt.py`+`scripts/prompt_generate_excerpt.template.md`をコピーしてAI生成の抜粋ファイルを作った。プロンプトの構造化出力指示(URL/titleを元索引から文字単位でコピー)を保っている(自由文要約にしていない)
 - [ ] (静的の場合、抜粋を生成した場合)`scripts/check_llms_excerpt.py`をコピー・適応して形式・元索引との一致を検証し、スキルに同梱した。検証エラーはAIモデルの再呼び出しではなく、抜粋ファイルの直接編集で修正した
