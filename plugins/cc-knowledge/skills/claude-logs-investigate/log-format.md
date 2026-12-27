@@ -4,7 +4,7 @@
 
 - 確認バージョン: Claude Code 2.1.325、2026-11-17。実データの `version` は 2.1.301〜2.1.325。
 - 公式に書かれているのは所在・保持・平文保存・ディレクトリ名の規則まで。**レコードの構造は公式に記載が無く、ほぼすべて実データからの推定**（バージョン依存・未保証）。区別は「公式記載／実データ推定の区別」の節にまとめた。
-- 「実行中のセッション」の節だけは 2.1.354〜2.1.358、macOS、2026-12-27 に使い捨てのセッションで確認した。
+- 「実行中のセッション」の節は 2.1.354〜2.1.358（2026-12-27）、「スキル・サブエージェント・フックの記録」の節は 2.1.358（2026-12-28）、どちらも macOS で確認した。
 - 例の値はすべて架空。
 
 ## 所在
@@ -118,6 +118,64 @@
 
 時刻の表し方がファイルで違う（トランスクリプトは ISO8601 文字列、`history.jsonl`・`sessions/`・`cost-state.startTime` は epoch ms）。
 
+## スキル・サブエージェント・フックの記録
+
+Claude Code 2.1.358、macOS、2026-12-28 に、実ログの構造と使い捨てのセッションで確認した。すべて推定（公式の記載なし）。
+
+### スキル
+
+| 使われ方                                     | 残る記録                                                                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| モデルが呼んだ                               | `Skill` の `tool_use`（`input.skill`）。結果の `toolUseResult` は `commandName`・`success`                                                                                            |
+| 人がスラッシュで呼んだ                       | `user` の文字列が **`<command-message>` で始まり**、`<command-name>/名前</command-name>` が続く。次の行は `isMeta` の `user`（スキルの本文）。`Skill` の呼び出しは残らない            |
+| `context: fork` のスキルをモデルが呼んだ     | `Skill` の `tool_use` と、`subagents/` の子。`toolUseResult` に `status: "forked"`・`agentId`。子の `.meta.json` の `toolUseId` は `Skill` の呼び出しを指す                           |
+| `context: fork` のスキルをスラッシュで呼んだ | 親には `/名前` という素の `user` だけで、`<command-name>` が無い。子の `.meta.json` に `isWholeTurn: true` があり、`toolUseId` と `description` は無い。名前は子の `attributionSkill` |
+| サブエージェント定義の `skills:`（事前読込） | 子の先頭近くの **`isMeta`** の `user` に、`<command-name>名前</command-name>`（`/` なし）と `<skill-format>true</skill-format>`                                                       |
+
+- 組み込みのコマンド（`/clear`・`/compact`・`/model` など）は **`<command-name>` で始まる**。先頭のタグでスキルと見分けられる。
+- 候補の一覧（`skill_listing.names`）との照合では見分けられない。`disable-model-invocation: true` のスキルは候補に出ないが、スラッシュで使える。
+- **`skill_listing`**: `isInitial: true` が全件、`false` は差分（新しい名前か、出たことのある名前の一部）。そのセッションの候補は、全部の `names` の和集合で求める。サブエージェントのファイルにも出る。
+- 1 つのセッションの候補に、`plugin:名前` と `名前` の両方が並ぶことがある。
+- **`attributionSkill`**（`assistant`）: スキルが読み込まれた次の応答から付き、**そのターンの終わりまで付いたまま**になる。スキルの手順が終わった後の作業も含む。次の人の入力で外れ、途中で別のスキルを呼べばそちらに変わる。サブエージェントにも引き継がれることがある（Workflow の子で確認）。合計は「スキルを使った後の、同じターンのトークン」で、スキル自体の費用ではない。`Skill` を呼んだ応答そのものには付かない。
+
+### サブエージェント
+
+- 親の `Agent` の `tool_use.id` が、子の `.meta.json` の `toolUseId` と一致する。種類は `input.subagent_type` と `agentType`。孫も同じ方法で結び付き、`parentAgentId` と `spawnDepth: 2` が付く。
+- `toolUseResult` の形は 2 つ。終わるまで待ったときは `totalTokens`・`totalDurationMs`・`totalToolUseCount` があり、background（`isAsync: true`）には無い。どちらにも `agentId` がある。
+- **再開**: `SendMessage` の `tool_use`（`input.to` が `agentId`）だけが増え、`Agent` は増えない。会話は同じ `agent-<id>.jsonl` に追記される。
+- **Workflow の子**: `.meta.json` に `toolUseId` が無く、`agentType` は `workflow-subagent`、`inWorkflowRun: true`。親の `Workflow` の結果の `toolUseResult.runId` が、フォルダ名 `wf_<id>` と一致する。
+
+### フック
+
+**何も出力せずに成功したフックは、`Stop` を除いて記録されない。** 実行回数や「止めた割合」は、トランスクリプトからは出せない。
+
+| フックの終わり方                           | `PreToolUse`                                                          | `PostToolUse`                                               |
+| ------------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 終了コード 0、出力なし                     | 記録なし                                                              | 記録なし                                                    |
+| 終了コード 0、出力あり                     | `hook_success`                                                        | `hook_success`                                              |
+| 止めた（JSON の拒否・block、終了コード 2） | **`attachment` は無い。** `tool_result` にだけ残る（下記）            | `hook_blocking_error`（`blockingError.command` にコマンド） |
+| そのほかの終了コード                       | `hook_non_blocking_error`                                             | 同じ                                                        |
+| 時間切れ                                   | `hook_cancelled`（`timedOut: true`・`timeoutMs`）。ツールは実行される | 未確認                                                      |
+
+- **`PreToolUse` が止めた記録**: `tool_result` が `is_error: true` で、本文が `PreToolUse:<ツール> hook error: ` で始まる。レコードの `toolDenialKind` は `permission-rule` だが、権限ルールによる拒否でも同じ値なので、本文の先頭で見分ける。終了コード 2 なら続けて `[<コマンド>]: ` が入る。**JSON で拒否したときはコマンドが入らず、どのフックか分からない。**
+- `hook_success`・`hook_non_blocking_error`・`hook_cancelled` は、フック 1 個につき 1 件。`command`・`durationMs` がある。同じイベントに複数のフックがあれば、`command` で見分ける。
+- `hook_additional_context`・`hook_system_message` は `hook_success` の中身を写したもので、`command` が無い。複数のフックの文脈は 1 件にまとまる。**実行として数えない。**
+- 鍵は `toolUseID` と `hookEvent` と `command`。
+- **`Stop`** は `system` の `stop_hook_summary` に、出力の有無によらず毎回、全部のフックが載る（`hookInfos[]` の `command`・`durationMs`）。止めた文は `hookErrors`、失敗したフックの番号は `failedHookErrorIndexes`。止めたフックと `async: true` のフックには `durationMs` が無い。
+- 出力や失敗のあった `Stop` は、`stop_hook_summary` と `attachment` の両方に、同じ `toolUseID` で残る。足すと二重になる。`SubagentStop` は `attachment` だけ。
+- **止めた文は会話にも写る**: `PreToolUse` は `tool_result`、`Stop` は `isMeta` の `user`（`Stop hook feedback:` で始まる）。`PostToolUse` の文は `attachment` にだけ残る。
+
+### 写された記録（二重に数えないために）
+
+| 原因                                                  | 写しの見分け方                                                                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| VS Code の fork                                       | `forkedFrom`（`sessionId`・`messageUuid`）が付く。`uuid` は新しく、`messageUuid` が元の `uuid`  |
+| `claude -p -r <id> --fork-session`                    | **印が無い。** `uuid` と `timestamp` は元と同じで、`sessionId` だけが新しい                     |
+| fork したセッションなどの `subagents/`                | 印が無い。`uuid`・`timestamp`・`sessionId` とも元と同じ記録が、別のセッションのフォルダにもある |
+| fork 型のサブエージェント（`.meta.json` の `isFork`） | 自分を起動した親の `Agent` の `tool_use` が、子のファイルにも別の `uuid` で入る                 |
+
+`tool_use.id` はどの写しでも変わらない。ツール呼び出しは `tool_use.id`、ほかの記録は `forkedFrom.messageUuid`（無ければ `uuid`）で重複を除ける。
+
 ## 実行中のセッション
 
 `sessions/<pid>.json` は、1 プロセスにつき 1 ファイル。1 プロセスが持つセッションは 1 つ。形式は公式に記載が無い。
@@ -161,7 +219,7 @@
 - `cwd` はセッションの途中で変わりうる（サブディレクトリへの移動など）。プロジェクトは最初の `user` か `attachment` の `cwd` で決めるとよい。
 - サブエージェントとの対応:
   - ファイルは親セッションのフォルダ `<sessionId>/subagents/` の下にあり、レコードの `sessionId` は親（Workflow 配下では祖先）のもの、`isSidechain` は true。
-  - `.meta.json` の `toolUseId` が、親トランスクリプトの Agent 呼び出し（`tool_use.id`）を指す。
+  - `.meta.json` の `toolUseId` が、親トランスクリプトの Agent 呼び出し（`tool_use.id`）を指す（無い場合は[サブエージェント](#サブエージェント)）。
   - `projects/<enc-cwd>/*.jsonl` を列挙するときは直下だけを見る。再帰するとサブエージェントを別セッションとして数えてしまう。
 - 公式 Agent SDK の `listSessions({dir})`（TS）／`list_sessions`（Python）は git worktree の別パスもまとめて返す（`includeWorktrees`）。`getSessionMessages` と合わせて、形式の参照先として使える。
 
@@ -209,6 +267,7 @@
 - ドライブレターの大文字小文字によるディレクトリの分裂、`cwd` の途中変更
 - `subagents/workflows/`・`.meta.json`・`journal.jsonl` の構造
 - `.last-cleanup`
+- 「スキル・サブエージェント・フックの記録」の節の全部
 - 「実行中のセッション」の節の全部（`claude agents --json` があることと、`status` の値を除く）
 
 ## 未確認事項
@@ -216,6 +275,7 @@
 - compact の記録のされ方。SDK のストリームでは `system` / `compact_boundary` と `compact_metadata{trigger, pre_tokens}` だが、トランスクリプト側が同じ形か（`compactMetadata`・`logicalParentUuid`・`isCompactSummary` の有無）は未確認。
 - 旧形式の `summary`・`progress` レコードが今の版で出るか。古いファイルに残っている可能性はあるので、未知の種別として読み飛ばせるようにしておく。
 - サブエージェントのトークン・コストが親の `cost-state` に含まれるか。対話の `/resume` で再開したときも、`claude -p -r` と同じく `cost-state` の累積が続くか。
+- `PostToolUse` のフックの時間切れと、フックが起動できなかったときの記録。
 - 同じ `message.id` で `usage` の値が違うレコードがまれにある理由（ストリーミング途中の値か）。
 - 長いパス（200 文字超など）でディレクトリ名が切り詰め・ハッシュ化されるか。
 - CLI 単体で起動したときのドライブレターの大文字小文字。

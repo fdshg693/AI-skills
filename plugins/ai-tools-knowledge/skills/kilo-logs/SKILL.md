@@ -11,7 +11,7 @@ meta:
   requires_skills: kilo-code-docs, cline-logs
   status: experimental
   description: Kilo Codeのローカル履歴（kilo.db）の所在とスキーマ
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # Kilo Code のローカル履歴（kilo.db）
@@ -113,6 +113,16 @@ meta:
 - 切り詰めた出力は `state.metadata.outputPath`（`tool-output/` 配下を指すパス）に退避される。
 - part 1 件が 1MB 近くになることがある。本文（`text`・`output`）は必要なときだけ取り出す。
 
+### スキル・サブエージェント・フックの記録
+
+Kilo 7.8〜7.11.3、macOS、2026-12-28 に実データの構造で確認した。
+
+- **スキル**: `skill` ツールの `state.input.name`。無いスキルを呼ぶと `status` が `error` になる。
+- **サブエージェント**: `task` ツールの `state.input.subagent_type`。子の ID は `state.metadata.sessionId` で、確認した全件で、子の `parent_id` が呼び出し元のセッション、子の `agent` が `subagent_type` と一致した。中断した `task` は `status: "error"` で、`metadata.interrupted` が付く。
+- **再開**: `state.input.task_id` のある `task` が新しく増え、同じ `metadata.sessionId` を指す。子ごとの合計を呼び出しごとに足すと二重になる。
+- background の `task`（`input.background`）は、子が終わる前に `completed` になる（`metadata.jobId` が付く）。`state.time` を子の実行時間とみなさない。
+- **フック（プラグイン）の実行の記録は無い。**
+
 ### 最小の例（値はすべて架空）
 
 ```json
@@ -201,7 +211,7 @@ FROM part WHERE session_id = 'ses_0000example' ORDER BY message_id, id;
 
 ## 公式記載と推定の区別
 
-確認したバージョン: Kilo 7.8（VS Code 拡張 7.8.27、CLI 7.6.2、DB 内の `session.version` は 7.5〜7.8 系が混在）、2026-11-17。「動作中のセッション」の節と、macOS での `kilo.db` の所在は 7.11.3、2026-12-27。
+確認したバージョン: Kilo 7.8（VS Code 拡張 7.8.27、CLI 7.6.2、DB 内の `session.version` は 7.5〜7.8 系が混在）、2026-11-17。「スキル・サブエージェント・フックの記録」の節は 2026-12-28、「動作中のセッション」の節と、macOS での `kilo.db` の所在は 7.11.3、2026-12-27。
 
 ### 公式に記載あり（kilo.ai/docs）
 

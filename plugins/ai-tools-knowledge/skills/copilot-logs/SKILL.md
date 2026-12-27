@@ -18,7 +18,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # GitHub Copilot のローカル会話ログ
@@ -106,6 +106,17 @@ Copilot CLI と VS Code の Copilot がローカルに残す会話ログの所�
 - サブエージェントのイベントは同じファイルに入る（専用ファイルは無い）。
 - 未知の `type` は版によって増える前提で、読み飛ばす。
 
+### スキル・サブエージェント・フックの記録
+
+Copilot CLI 1.0.116〜1.0.129、macOS、2026-12-28 に実ログの構造で確認した。
+
+- **スキル**: `skill.invoked`（`name`・`trigger`・`source`・`path`・`content`）。サブエージェントの中では、本文の代わりに `contentId` を持つ `skill.invoked_ref` になることがある。どちらも `skill` ツールの呼び出しと 1 対 1 で対になるので、片方だけを数える。確認した `trigger` は `agent-invoked` だけ。`skill.context_delivered_ref` は本文を渡した記録で、利用ではない。
+- **サブエージェント**: `subagent.started` と `subagent.completed`（`agentName`・`toolCallId`・`durationMs`・`totalTokens`・`totalToolCalls`）。`toolCallId` は `task` ツールの呼び出しを指す。`subagent.selected`・`deselected`・`configured` は、使うエージェントの切り替えと設定で、起動ではない。
+- **フック**: `hook.start` と `hook.end` を `hookInvocationId` で対にする。成功も含めて毎回残るので、実行回数を数えられる。時間は 2 つの `timestamp` の差で求める。**どのスクリプトかは記録されない**（`error.source` に設定の出どころだけが出る）。
+- フックの対象のツールは `hook.start` の `input` にある。`postToolUse` 系と `permissionRequest` は `toolName`、**`preToolUse` は `toolCalls[]`**（`toolName` は無い）。
+- **`hook.end` の `success: true` は「許可した」ではない。** `preToolUse` の拒否は `output` に、ツール呼び出しの ID をキー、`Denied by preToolUse hook` で始まる文を値として入る。終了コード 2 の拒否は `success: true`、**フックが異常終了したときの拒否は `success: false` で、これもツールを止める**。`agentStop`・`subagentStop` が止めたときは `output.decision`・`reason`。
+- **ツールの成否**は `tool.execution_complete` の `success`。拒否は `error.code` が `denied`（フックと人の拒否の両方）、実行の失敗は `failure`。
+
 ### 開いているセッションと状態
 
 Copilot CLI 1.0.119〜1.0.129 と VS Code の Copilot ハーネス、macOS、2026-12-27 に使い捨てのセッションで確認した。
@@ -177,13 +188,14 @@ Copilot CLI 1.0.119〜1.0.129 と VS Code の Copilot ハーネス、macOS、202
 
 - **公式に記載あり**: `$COPILOT_HOME` の役割、`session-state/<session-id>/` に `events.jsonl`・`workspace.yaml`・`plan.md`・`session.db`・`checkpoints/`・`files/` があること、`logs/` の自動削除、`config.json` が認証と信頼済みフォルダーを持つこと（`copilot help config`）。
 - **実データからの推定**: レコードの `type` とキー、`client_name` の値、トークンの所在、VS Code の `chatSessions` の差分形式。
-  - 「開いているセッションと状態」の節の確認した版は、その節に書いた。ほかは次のとおり。
+  - 「スキル・サブエージェント・フックの記録」と「開いているセッションと状態」の節の確認した版は、その節に書いた。ほかは次のとおり。
   - 確認した版: **Copilot CLI 1.0.120 と VS Code の Copilot ハーネス、2026-12-04**、Windows 上でキーと件数だけを読み取り専用で確認（本文は見ていない）。
 - 形式は予告なく変わる。読めなくなったら、まず `session.start.data.copilotVersion` で版を確かめる。
 
 ## 未確認事項
 
 - `session.usage_record` が出る条件（CLI でも出ないセッションがある）。
+- 人がスラッシュで使ったスキルの `trigger` の値。
 - `producer` が `copilot-agent` 以外になる場合。
 - cloud agent のセッションがローカルに残るか（残らない想定）。
 - Linux の実データと、macOS の C（`chatSessions`）の実データ（パスは公式の記載どおりの想定。macOS の A は 2026-12-27 に確認した）。

@@ -17,14 +17,14 @@ meta:
   requires_skills: codex-docs
   status: experimental
   description: Codexのローカルセッションログ（rollout）の所在と形式、開いているスレッドの見分け方。形式は公式とソースが根拠
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # Codex のローカルセッションログ（rollout）
 
 OpenAI Codex がローカルに残すセッションログの所在・形式・読み方の注意をまとめたスキル。CLI・IDE 拡張（VS Code 等）・app-server は同じ `CODEX_HOME` を共有する。
 
-**「[開いているスレッドと状態](#開いているスレッドと状態)」の節を除き、このスキルは実データで確かめていない。** 内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
+**実データで確かめたのは、「[スキル・サブエージェント・フックの記録](#スキルサブエージェントフックの記録)」と「[開いているスレッドと状態](#開いているスレッドと状態)」の節だけ。** ほかの内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
 
 ## 所在
 
@@ -188,6 +188,38 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 - 親子関係は `parent_thread_id`、`source.subagent.thread_spawn.parent_thread_id`、`forked_from_id`、または `thread_spawn_edges`。
 - **時刻の注意**: 日付ディレクトリとファイル名の時刻は**ローカル時刻**で、行の `timestamp` は UTC。ソース内のファイル名パーサーは UTC と仮定しているので、ファイル名を開始時刻の正本にせず `session_meta.payload.timestamp` を使う。
 
+## スキル・サブエージェント・フックの記録
+
+Codex 0.77〜0.180 の実ログ（macOS）の構造を、2026-12-28 に確認した。
+
+### スキル
+
+- **人が明示して使ったとき**: `role=user` の `message` に、`<skill>` で始まり `<name>`・`<path>` が続くブロックが入る。
+- **モデルが自分で使ったとき**: 専用の記録は無い。`SKILL.md` を読むコマンドから推定するしかない。0.180 系では、ほとんどが `custom_tool_call` の `exec`（入力は JavaScript で、中から `tools.exec_command` を呼ぶ）に入り、1 回の `exec` に検索や一覧のコマンドが混ざる。`SKILL.md` という文字列だけで数えると、編集（`apply_patch`）や検索（`rg`）も入る。
+- 候補の一覧は、`role=developer` の `<skills_instructions>` にある。
+
+### サブエージェント
+
+- 起動は `function_call` の `spawn_agent`。種類の `agent_type` は古い版の呼び出しにだけあり、新しい版は `task_name` と `message` だけ。`task_name` は作業の名前で、種類ではない。
+- 呼び出しと子の結び付け方（この順に試す）:
+  1. `item_completed` の `SubAgentActivity`（`kind: "started"`）。`id` が `spawn_agent` の `call_id`、`agent_thread_id` が子の ID
+  2. 古い版は、`function_call_output` の JSON の `agent_id`
+  3. 親に `spawn_agent` の呼び出しが無い子もある（`exec` の中から起動したためと推定。`SubAgentActivity` だけが残ることもある）。子の `session_meta` の `parent_thread_id` か `source.subagent.thread_spawn.parent_thread_id` で親だけが分かる
+- `SubAgentActivity` の `kind` は `started`・`interacted`・`completed`・`interrupted`。再開や追加の指示（`followup_task`・`send_message`）は `interacted` になり、`spawn_agent` は増えない。
+
+### 写された履歴
+
+`forked_from_id` のある rollout（fork と、親の文脈を引き継いだサブエージェント）は、**先頭に元の履歴が写される**。`spawn_agent` を含む呼び出しがそのまま入るので、足すと何倍にもなる。
+
+- `call_id` は元と同じ。`timestamp` は写した時刻に書き換わり、ほとんどのファイルでは全部が作成と同じ秒になる。
+- 重複は `call_id` で除く。`session_meta.subagent_history_start_ordinal` は写しの終わりと一致しないファイルが多く、境界に使えない。
+- 写しに `spawn_agent` の結果が `You are the newly spawned agent.` で始まる文で入ることがある。子から見た自分の起動で、別の起動ではない。
+
+### フックとツールの成否
+
+- **フックの実行の記録は無い。** まれに `item_completed` の `HookPrompt`（`fragments[]` の `hookRunId`・`text`）があるだけで、イベント名・成否・時間は分からない。
+- 成否の専用フィールドは無く、出力の文字列で判断する。`exec_command` は `Process exited with code <n>`、`exec` は先頭の `Script completed`・`Script failed`。`exec` の `completed` は、中のコマンドの成功を意味しない。
+
 ## 開いているスレッドと状態
 
 Codex CLI 0.179.0・常駐サーバー 0.180.0・VS Code 拡張 26.1218、macOS、2026-12-27 に使い捨てのスレッドで確認した。公式の記載は無い。
@@ -247,7 +279,7 @@ rollout の最後の `task_started`・`task_complete`・`turn_aborted` で分か
 
 ## 根拠と確認バージョン
 
-- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。例外は「開いているスレッドと状態」の節と、`-wal` の記述（2026-12-27 に実機で確認）。最小例の値はすべて架空。
+- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。例外は「スキル・サブエージェント・フックの記録」の節（2026-12-28）と、「開いているスレッドと状態」の節・`-wal` の記述（2026-12-27）で、どちらも実機で確認した。最小例の値はすべて架空。
 
 ### 公式ドキュメントに記載あり
 
@@ -284,6 +316,7 @@ openai/codex `main` の `885a1df5ee5f18172233b12d6c94544a24e7b338`（2026-11-17�
 - 圧縮ワーカーが既定で有効か（`compression_enabled` の出どころ）。main とリリース版の差。
 - `SessionSource`・`sandbox_policy`・`originator` の JSON 上の実際の表現（実ログ、または `codex-rs/app-server-protocol/schema/json` の生成スキーマで確かめる）。
 - 環境注入用の user メッセージを見分けるタグ名の一覧（`<environment_context>`、`<user_instructions>` 等）。
+- revert の rollout に元の履歴が写されるか（確認した端末に revert の rollout が無かった）。
 - `logs_2.sqlite` の保持期間と剪定の閾値。`log/` 配下に既定で書かれるもの（TUI ログ以外）。
 - WSL 上で IDE 拡張が動く場合の所在（Linux 側の `~/.codex` か）。
 - rollout ファイルが作られるタイミング（最初のユーザー入力まで遅延するか）。
