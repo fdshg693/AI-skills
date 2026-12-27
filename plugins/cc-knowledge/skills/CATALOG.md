@@ -217,7 +217,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.10
+  version: 1.0.11
 ---
 
 - writing-output-styles
