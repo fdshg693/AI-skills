@@ -1,9 +1,9 @@
 ---
 type: Plan
-status: ready
+status: implementing-in-progress
 steps: # 上から実行順
-  update-cursor-docs: todo # 取得元と cursor-docs の説明を、今の公式文書に合わせる
-  update-cursor-skills: todo # 残りの cursor-* を、Agents Window と旧 CLI の説明に直す
+  update-cursor-docs: done # 取得元と cursor-docs の説明を、今の公式文書に合わせる
+  update-cursor-skills: in-progress # 残りの cursor-* を、Agents Window と旧 CLI の説明に直す
   refresh-memory-references: todo # 公式文書の写しを取り直す
   wrap-up: todo
 ---

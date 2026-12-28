@@ -613,7 +613,7 @@ meta:
 - cursor-docs
 ---
 name: cursor-docs
-description: Use when answering questions about Cursor (the AI code editor) — features, settings, Agent mode, Plan mode, rules, skills, subagents, hooks, MCP, cloud agents, models & pricing, integrations, etc. Grounds answers in the latest official docs (cursor.com/docs) instead of training-data memory, which may be stale.
+description: Use when answering questions about Cursor, now called Grok Build — the desktop Agents Window (`.cursor/`) and what its official docs say about features, settings, Agent mode, Plan mode, rules, skills, subagents, hooks, MCP, cloud agents, SDK, models & pricing, integrations, etc. Grounds answers in the latest official docs (docs.grok.com/build, formerly cursor.com/docs) instead of training-data memory, which may be stale. Not for the flags of the legacy CLI (`agent` / `cursor-agent`; use cursor-cli-docs).
 allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
@@ -626,7 +626,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 - cursor-logs
