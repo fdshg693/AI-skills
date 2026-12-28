@@ -11,7 +11,7 @@ meta:
   requires_skills: codex-docs, codex-settings, codex-hooks
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 # Codexのメモリ機構（AGENTS.md discovery / 生成メモリ）
@@ -59,7 +59,7 @@ Claude Codeのユーザーは「関連ファイルを触ったら自動でCLAUDE
 - **globパスでの絞り込みルールが無い**: Claude Codeの`.claude/rules/*.md`（frontmatterのglobパターンでファイル種別ごとに条件付き注入する仕組み）に相当する機能はCodexに存在しない。ファイル名は固定候補（`AGENTS.override.md` → `AGENTS.md` → `project_doc_fallback_filenames`）のみで、拡張子やパスパターンによる出し分けはできない。
 - **1ディレクトリ1ファイルまで**: 同じディレクトリに複数の指示ファイルを置いても1つしか採用されない。
 
-これらはバグではなく仕様であり、公式ドキュメント（[Custom instructions with AGENTS.md](https://developers.openai.com/codex/agents-md)）に明記されている。**ただ置くだけ**のベストプラクティスは「初期CWDから見える経路にしかAGENTS.mdを置けない」場合にしか成立しない。経路外のディレクトリを横断編集する運用（モノレポでのマルチサービス作業など）では、以下のいずれかで補う。
+これらはバグではなく仕様であり、公式ドキュメント（[Custom instructions with AGENTS.md](https://developers.openai.com/codex/guides/agents-md)）に明記されている。**ただ置くだけ**のベストプラクティスは「初期CWDから見える経路にしかAGENTS.mdを置けない」場合にしか成立しない。経路外のディレクトリを横断編集する運用（モノレポでのマルチサービス作業など）では、以下のいずれかで補う。
 
 ## 3. 経路外AGENTS.mdを補うベストプラクティス
 
@@ -148,6 +148,6 @@ AGENTS.mdとの使い分け: **常に守ってほしいルール・手順はAGEN
 ## 困ったときは
 
 1. AGENTS.md discoveryの詳細・トラブルシュートは同梱の [references/agents-md-and-memories.md](references/agents-md-and-memories.md)（公式ドキュメントからの抜粋: discoveryアルゴリズム全文、設定キー表、memories設定キー表、トラブルシュート項目）を確認する。
-2. 仕様が変わっている可能性がある、または載っていない設定キーを使いたい場合は **codex-docsスキル** で最新の公式ドキュメント（`developers.openai.com/codex/agents-md`、`developers.openai.com/codex/customization/memories`）を確認する。
+2. 仕様が変わっている可能性がある、または載っていない設定キーを使いたい場合は **codex-docsスキル** で最新の公式ドキュメント（`developers.openai.com/codex/guides/agents-md`、`developers.openai.com/codex/customization/memories`）を確認する。
 3. `config.toml`のスコープ・優先順位・置き場所全般は **codex-settingsスキル** を使う。
 4. hookの中身（イベント別スキーマ・matcher・trust・非同期制約）を詳しく扱う場合は **codex-hooksスキル** を使う。

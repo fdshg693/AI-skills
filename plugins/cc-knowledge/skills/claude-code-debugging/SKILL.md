@@ -16,7 +16,7 @@ meta:
   requires_skills: claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.8
 ---
 
 # Claude Codeデバッグ包括スキル
@@ -39,7 +39,7 @@ Claude Code自体（CLIツール）の挙動を調査・検証するための情
 ## 前提として知っておくこと
 
 - ここでの「デバッグ」対象は常に **Claude Code自体（CLIツール）の挙動** であり、ユーザーのプロジェクトコードのデバッグではない
-- 各ファイルの記述は実際にこの環境（Windows）で動かして検証した結果を含む。ドキュメント上の記載と実際の挙動が食い違っていた点は各ファイル内に明記してある（バージョンが進むと再度乖離する可能性があるため、致命的に見える相違は `claude-code-docs` / `claude-cli-docs` で最新化されていないか確認すること）
+- 各ファイルの記述はWindowsで実際に動かして検証した結果を含む（macOS・Linuxでは未検証の項目がある）。ドキュメント上の記載と実際の挙動が食い違っていた点は各ファイル内に明記してある（バージョンが進むと再度乖離する可能性があるため、致命的に見える相違は `claude-code-docs` / `claude-cli-docs` で最新化されていないか確認すること）
 - `claude-logs-investigate` ・ `claude-settings` ・ `writing-hooks` スキルは本スキルの作成時に参考にしたが、内容は独立して重複保持している。あちらを更新しても本スキルには自動反映されない
 
 ## 参照

@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "requests",
+# ]
+# ///
 """Download the OpenRouter docs reference (llms.txt / llms-full.txt).
 
 Output files are written to output/ next to this script, with a YAML

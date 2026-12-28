@@ -65,7 +65,7 @@ my-plugin/
 └── mcp.json
 ```
 
-- **ローカルテスト**: `~/.cursor/plugins/local/<plugin-name>/` に配置（シンボリックリンク可）してCursorを再起動、または **Developer: Reload Window** を実行し、Customizeでルール・スキル等の読み込みを確認する
+- **ローカルテスト**: `~/.cursor/plugins/local/<plugin-name>/` に**コピーして**Cursorを再起動、または **Developer: Reload Window** を実行し、Customizeでルール・スキル等の読み込みを確認する。このフォルダの外を指すシンボリックリンクは読み飛ばされる
 - **公開**: https://cursor.com/marketplace/publish から審査に提出する（全プラグインが手動レビュー対象・オープンソース必須）。マルチプラグインリポジトリは `.cursor-plugin/marketplace.json` を置く
 
 ## レビュー時のチェックリスト

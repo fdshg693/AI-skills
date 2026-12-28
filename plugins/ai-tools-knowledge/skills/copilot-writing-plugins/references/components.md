@@ -63,7 +63,7 @@ hook command はインストール先が workspace 外でも動くよう、Plugi
 
 hooks の書式・イベントごとの入出力・終了コード・読み込み元の詳細は [copilot-hooks](../../copilot-hooks/SKILL.md) スキルにある。
 
-公式: [About hooks for GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-hooks-for-github-copilot)、[GitHub Copilot CLI hooks reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-hooks-reference)
+公式: [Hooks for GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/hooks)、[GitHub Copilot CLI hooks reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-hooks-reference)
 
 ## MCP
 

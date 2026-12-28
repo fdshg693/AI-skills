@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "pyyaml",
+# ]
+# ///
 """Generate a YAML summary of `agent --help` output.
 
 Cursor CLI's `agent --help` (formerly `cursor-agent --help`; `cursor-agent`

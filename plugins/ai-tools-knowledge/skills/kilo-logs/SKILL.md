@@ -1,6 +1,6 @@
 ---
 name: kilo-logs
-description: Kilo Code（CLI/TUI・VS Code 拡張、opencode 由来の v7 系）がローカルに残すセッション履歴（~/.local/share/kilo/kilo.db の session/message/part/project 表）の所在・スキーマ・読み取り時の注意と、読んではいけない秘密情報の表を説明する。「Kilo の過去のセッションを探したい」「Kilo のトークン・コストを集計したい」「kilo.db の中身を知りたい」ときに使う。Kilo の一般的な機能・設定は kilo-code-docs を使う。
+description: Kilo Code（CLI/TUI・VS Code 拡張、opencode 由来の v7 系）がローカルに残すセッション履歴（~/.local/share/kilo/kilo.db の session/message/part/project 表）の所在・スキーマ・読み取り時の注意と、読んではいけない秘密情報の表を説明する。「Kilo の過去のセッションを探したい」「Kilo のトークン・コストを集計したい」「kilo.db の中身を知りたい」「Kilo のどのセッションがいま動いているか知りたい」ときに使う。Kilo の一般的な機能・設定は kilo-code-docs を使う。
 meta:
   tag: []
   requires_repo_tools: none
@@ -11,7 +11,7 @@ meta:
   requires_skills: kilo-code-docs, cline-logs
   status: experimental
   description: Kilo Codeのローカル履歴（kilo.db）の所在とスキーマ
-  version: 1.0.1
+  version: 1.0.4
 ---
 
 # Kilo Code のローカル履歴（kilo.db）
@@ -108,10 +108,20 @@ meta:
 | `file`        | `filename`・`mime`・`url`（data URL がありうる）                                                                                    |
 
 - `tool` part は**呼び出しと結果を 1 レコードに同居**させる（`state.input` と `state.output` が同じ part にある）。呼び出しと結果の別時刻は無く、`state.time.start` / `end` で代用する。
-- `state.status` は `completed` / `error` / `running`。中断されたセッションでは `running` のまま残る。
+- `state.status` は `completed` / `error` / `running`。中断されたセッションでは `running` のまま残る。**`bash` は、コマンドが 0 以外で終わっても `completed`** で、終了コードは `state.metadata.exit` に入る。
 - `task` ツールの `state.metadata.sessionId` は子セッションの ID を指す（子の `session.parent_id` と対応する）。
 - 切り詰めた出力は `state.metadata.outputPath`（`tool-output/` 配下を指すパス）に退避される。
 - part 1 件が 1MB 近くになることがある。本文（`text`・`output`）は必要なときだけ取り出す。
+
+### スキル・サブエージェント・フックの記録
+
+Kilo 7.8〜7.11.3、macOS、2026-12-28 に実データの構造で確認した。
+
+- **スキル**: `skill` ツールの `state.input.name`。無いスキルを呼ぶと `status` が `error` になる。
+- **サブエージェント**: `task` ツールの `state.input.subagent_type`。子の ID は `state.metadata.sessionId` で、確認した全件で、子の `parent_id` が呼び出し元のセッション、子の `agent` が `subagent_type` と一致した。中断した `task` は `status: "error"` で、`metadata.interrupted` が付く。
+- **再開**: `state.input.task_id` のある `task` が新しく増え、同じ `metadata.sessionId` を指す。子ごとの合計を呼び出しごとに足すと二重になる。
+- background の `task`（`input.background`）は、子が終わる前に `completed` になる（`metadata.jobId` が付く）。`state.time` を子の実行時間とみなさない。
+- **フック（プラグイン）の実行の記録は無い。**
 
 ### 最小の例（値はすべて架空）
 
@@ -124,12 +134,24 @@ meta:
 {"type":"step-finish","reason":"stop","cost":0.0012,"tokens":{"input":1000,"output":50,"reasoning":0,"total":1050,"cache":{"read":800,"write":0}},"time":{"start":1790000000000,"end":1790000005000,"elapsed":5000}}
 ```
 
+## 動作中のセッション
+
+Kilo 7.11.3、macOS、2026-12-27 に使い捨てのセッションで確認した。公式の記載は無い。
+
+- **応答している間だけ `~/.local/state/kilo/session-turn/<セッション ID>.<PID>` がある**（`XDG_STATE_HOME` で変わる）。中身はホスト名。`kilo run`、`kilo serve`、サブエージェント（親と同じ PID で別ファイル）で確かめた。VS Code 拡張の画面からは試していない（実行ファイルは同じ）。
+- 強制終了では残る。PID が生きていて、そのプロセスがファイルの更新時刻より前に始まっていることを確かめる。
+- **許可待ちの間も残り、動作中と見分けられない。**
+- **待機中のセッションは、開いているものと閉じたものを見分けられない。** `kilo.db` にも違いが無い。
+- `kilo.db` の「`time.completed` の無い assistant メッセージ」は手がかりに使えない。強制終了したセッションにも残る。
+- `kilo serve` は 1 つのプロセスで複数のセッションを動かす。API（`/session/status` など）は、確認した 3 つとも認証なしでは 401 だった。
+- **ほかのプロセスが動かしているセッションに `kilo run --session <id>` すると、警告なしに書き込み、会話が混ざる。**
+
 ## セッション⇔プロジェクト対応
 
 - `session.project_id` → `project.id`。
   - git 管理下では `project.id` が 40 桁の hex（opencode の実装ではルートコミットの SHA と推定）。
   - git 管理外では `id='global'`、`worktree='/'`。
-- `project.worktree` はリポジトリのルート。実際の cwd は **`session.directory`** を使う（サブディレクトリや global の場合に worktree と一致しない）。`message.data.path.cwd` / `path.root` でも取れる。
+- `project.worktree` はリポジトリのルート。実際の cwd は **`session.directory`** を使う（サブディレクトリや global の場合に worktree と一致しない）。ただし `kilo run` では、実際の作業フォルダではなく環境変数 `PWD` の値が入る（7.11.3、macOS で確認）。`message.data.path.cwd` / `path.root` でも取れる。
 - `project_directory(project_id, directory, strategy)` には worktree の別ディレクトリが入る（読む必要があるのは対応づけのときだけ）。
 - パスはエンコードやハッシュ化をされず生で入る。区切りは `/`、ドライブ文字付き。照合するときは大文字小文字と区切りを正規化する。
 - **session の ID は降順**なので、ID でソートすると新しい順になる。時系列で並べるときは `time_created` / `time_updated` を使う。
@@ -189,7 +211,7 @@ FROM part WHERE session_id = 'ses_0000example' ORDER BY message_id, id;
 
 ## 公式記載と推定の区別
 
-確認したバージョン: Kilo 7.8（VS Code 拡張 7.8.27、CLI 7.6.2、DB 内の `session.version` は 7.5〜7.8 系が混在）、2026-11-17。
+確認したバージョン: Kilo 7.8（VS Code 拡張 7.8.27、CLI 7.6.2、DB 内の `session.version` は 7.5〜7.8 系が混在）、2026-11-17。「スキル・サブエージェント・フックの記録」の節は 2026-12-28、「動作中のセッション」の節と、macOS での `kilo.db` の所在は 7.11.3、2026-12-27。
 
 ### 公式に記載あり（kilo.ai/docs）
 
@@ -215,5 +237,4 @@ FROM part WHERE session_id = 'ses_0000example' ORDER BY message_id, id;
 - DB 本体の保持期間、自動 prune・アーカイブ（`time_archived`）の動作。
 - `reasoning` part の `metadata` に暗号化された推論が入っているか（キー名だけ確認）。
 - `session_message` / `session_input` 表（確認時は 0 件）が今後の正本に変わる可能性。
-- macOS で `XDG_DATA_HOME` を設定しない場合に本当に `~/.local/share/kilo` になるか（公式記載はあるが実機未確認）。
 - 旧 Kilo Code 拡張（v4 系）の tasks 形式が残っている環境での実データ（`cline-logs` 側を参照）。

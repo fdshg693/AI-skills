@@ -12,7 +12,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.1.3
+  version: 1.2.1
 ---
 
 # gh-pr
@@ -21,21 +21,14 @@ meta:
 
 ## 対象リポジトリ
 
-スクリプトはカレントディレクトリの git remote から対象リポジトリを決める。サブモジュールやスキルのフォルダの中で実行すると別のリポジトリを見て `HTTP 404` になるので、次のどちらかにする。
+スクリプトは `GH_REPO`、`gh repo set-default` の設定、カレントディレクトリの git remote の順で対象リポジトリを決める。サブモジュールやスキルのフォルダの中で実行すると別のリポジトリを見て `HTTP 404` になるので、次のどちらかにする。
 
 - 対象リポジトリのルートで実行する
-- `-R OWNER/REPO` を付ける（`pr-list.py`・`pr-detail.py`・`pr-actions.py`）。`pr-actions.py` に Actions の URL を渡したときは URL のリポジトリが使われる
+- `-R OWNER/REPO` を付ける（`pr-detail.py`・`pr-actions.py`）。`pr-actions.py` に Actions の URL を渡したときは URL のリポジトリが使われる
 
 ## 現在の状態
 
-- ブランチ: !`git branch --show-current || echo "取得できませんでした"`
-- リポジトリ: !`gh repo view --json nameWithOwner --jq .nameWithOwner || echo "取得できませんでした"`
-
-### PR一覧（現在のブランチから）
-
-!`python "${CLAUDE_SKILL_DIR}/pr-list.py" || echo "取得できませんでした"`
-
-「取得できませんでした」と出たら、GitHub の remote が無い・未認証・`gh` が無いなどの可能性がある。対象リポジトリのルートへ移るか `-R OWNER/REPO` を付けて取り直す。GitHub に無いリポジトリでは、このスキルを使わない。
+!`python "${CLAUDE_SKILL_DIR}/pr-status.py" || echo "状態を取得できませんでした。git と gh で直接確認してください。"`
 
 ## 対象PRの特定
 
@@ -63,8 +56,6 @@ meta:
 
 `pr-create.py` を使う。事前に未コミット変更・既存PR・リモートpush状態をチェックし、ブランチが未pushまたは `origin/<branch>` より先行していれば push してから作る。
 
-fork からの PR 作成は対象外。`gh pr create` を直接使う。
-
 | 目的                                 | コマンド                                                                                 |
 | ------------------------------------ | ---------------------------------------------------------------------------------------- |
 | PR作成（既定: コミットから自動生成） | `python "${CLAUDE_SKILL_DIR}/pr-create.py"`                                              |
@@ -80,6 +71,20 @@ fork からの PR 作成は対象外。`gh pr create` を直接使う。
 - スクリプトの事前チェック:
   - ポインタが変わったサブモジュールの commit が、そのサブモジュールのリモートのどのブランチにも無ければ中断する。先にサブモジュールを push する。確認を飛ばすのは `--skip-submodule-check`
   - `origin/<branch>` にローカルに無い commit があれば中断する
+
+### fork からの PR
+
+`origin` が自分の fork のときは、PR の宛先を `gh repo set-default` で決めておく。未設定なら `pr-create.py` は push の前に中断し、設定方法を出す。宛先は公開先が変わる選択なので、推測せずユーザーに確認してから設定する。
+
+```text
+git remote add upstream https://github.com/OWNER/REPO.git   # 宛先の remote が無いとき
+gh repo set-default OWNER/REPO
+```
+
+- 宛先が `origin` と違えば、`origin` に push し、宛先のリポジトリに PR を作る
+- fork の中だけで PR を作るなら、`gh repo set-default` に fork 自身を指定する
+- organization が持つ fork は `gh pr create` が対応していないので中断する。Web で作る
+- GitHub Enterprise の fork と、`origin` が本家で別の remote が自分の fork の構成には対応しない
 
 ## GitHub Actions
 

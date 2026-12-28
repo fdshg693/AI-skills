@@ -87,8 +87,8 @@ Google は webdriver 以外の複数シグナルで判定しており A が弾�
 
 - **`run-code --filename=` が既定で、独立した `@playwright/test` ファイルは CI 向けだけ。**
   `run-code` は `open --profile` で開いた既存セッションの**同じタブ**で動くのでログイン状態をそのまま使える。
-  独立スクリプトは (a) この環境に `playwright` モジュールが無く追加インストールが要る、
-  (b) 同じ `--profile` を別プロセスで掴むと「1 プロファイル = 1 インスタンス」に当たる、の 2 点で採らない
+  独立スクリプトは (a) 同じ `--profile` を別プロセスで掴むと「1 プロファイル = 1 インスタンス」に当たる、
+  (b) `playwright-cli` とは別に `@playwright/test` のインストールが要る、の 2 点で採らない
 - **通知は別プロセス（`scripts/notify-user.ps1`）。**`run-code` のサンドボックスには `process` / `require` が
   無く、**スクリプトからは OS 通知を撃てない**。別プロセス化は設計の好みではなく唯一の選択肢。
   `PushNotification` は「ユーザーが端末を見ているときは送信をスキップする」仕様で、

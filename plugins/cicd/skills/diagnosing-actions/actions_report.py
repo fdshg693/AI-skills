@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """GitHub Actions の失敗を gh CLI で取得し、temp/actions/ に INDEX 付きで書き出す。
 
-読み取り専用。使うのは gh pr view / gh run view / gh api (GET) のみ。
+読み取り専用。使うのは gh pr view / gh run list / gh run view / gh api (GET) のみ。
 ワークフローの再実行、watch、コメント投稿、merge は行わない。
 
 使い方:
     python actions_report.py [TARGET] [--gh-repo OWNER/REPO]
                              [--repo PATH] [--output-dir DIR]
+                             [--runs N] [--branch NAME]
 
     TARGET:
       - Actions の run URL（.../actions/runs/ID、attempts や job 付きも可）
       - PR の URL、または PR 番号（123 / #123）
+      - ワークフローの URL（.../actions/workflows/FILE.yml）。直近の run を比べ、
+        最新の失敗 run のログを取る。--runs / --branch はこのときだけ使う
       - run:ID / run/ID（リポジトリは URL か --gh-repo、なければカレント）
       - 省略時はカレントブランチの PR
 
 出力:
     temp/actions/<timestamp>_<label>/INDEX.md
     temp/actions/<timestamp>_<label>/jobs/001_<job>.md
+    temp/actions/<timestamp>_<label>/COMPARE.md（ワークフローの URL のときだけ）
     標準出力には INDEX.md のパスと、失敗ジョブごとの先頭エラーだけを出す。
 """
 
@@ -45,6 +49,9 @@ MAX_EXCERPT_LINES = 220
 MAX_WARNING_ANNOTATIONS = 8
 # 失敗ログのダウンロードが止まったときに待つ上限（秒）。
 GH_TIMEOUT_SECONDS = 180
+# ワークフローの URL で比べる run の数。run ごとに gh を1回呼ぶので上限を置く。
+DEFAULT_COMPARE_RUNS = 20
+MAX_COMPARE_RUNS = 50
 
 # ログを取りに行く conclusion。cancelled は他ジョブ失敗の巻き添えであることが多い。
 LOG_CONCLUSIONS = frozenset({"failure", "timed_out", "startup_failure", "action_required"})
@@ -55,6 +62,9 @@ RUN_JSON_FIELDS = (
     "attempt,conclusion,databaseId,displayTitle,event,headBranch,headSha,"
     "jobs,name,status,url,workflowName"
 )
+RUN_LIST_FIELDS = (
+    "attempt,conclusion,createdAt,databaseId,event,headBranch,headSha,status,url,workflowName"
+)
 
 _HOST = r"https?://[^/\s]+"
 _RUN_URL = re.compile(
@@ -62,6 +72,10 @@ _RUN_URL = re.compile(
     r"(?:/attempts/(?P<attempt>\d+))?(?:/job/(?P<job>\d+))?"
 )
 _LEGACY_JOB_URL = re.compile(_HOST + r"/(?P<owner>[^/\s]+)/(?P<repo>[^/\s]+)/runs/(?P<job>\d+)\b")
+_WORKFLOW_URL = re.compile(
+    _HOST + r"/(?P<owner>[^/\s]+)/(?P<repo>[^/\s]+)/actions/workflows/"
+    r"(?P<workflow>[^/\s?#]+\.ya?ml)(?![^/\s?#])"
+)
 _PR_URL = re.compile(_HOST + r"/(?P<owner>[^/\s]+)/(?P<repo>[^/\s]+)/pull/(?P<pr>\d+)")
 _CHECK_RUN_QUERY = re.compile(r"[?&]check_run_id=(\d+)")
 _TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\s?")
@@ -92,6 +106,7 @@ class Target:
     run_id: str | None = None
     job_id: str | None = None
     attempt: str | None = None
+    workflow: str | None = None
 
 
 @dataclass
@@ -150,6 +165,7 @@ class ReportNotes:
     success_count: int = 0
     skipped_count: int = 0
     unfetched_failures: list[str] = field(default_factory=list)
+    comparison: str = ""
 
 
 @dataclass
@@ -271,6 +287,13 @@ def parse_url(text: str) -> Target | None:
             repo=f"{legacy.group('owner')}/{legacy.group('repo')}",
             job_id=legacy.group("job"),
         )
+    workflow = _WORKFLOW_URL.search(text)
+    if workflow:
+        return Target(
+            kind="workflow",
+            repo=f"{workflow.group('owner')}/{workflow.group('repo')}",
+            workflow=workflow.group("workflow"),
+        )
     pr = _PR_URL.search(text)
     if pr:
         check = _CHECK_RUN_QUERY.search(text)
@@ -313,6 +336,7 @@ def with_repo(target: Target, gh_repo: str | None) -> Target:
         run_id=target.run_id,
         job_id=target.job_id,
         attempt=target.attempt,
+        workflow=target.workflow,
     )
 
 
@@ -678,6 +702,8 @@ def build_index(
         f"未完了: {len(notes.pending)} / cancelled（ログ未取得）: {len(notes.cancelled)} / "
         f"Actions以外の失敗: {len(notes.external_failures)}"
     )
+    if notes.comparison:
+        lines.append("- run 間の比較: COMPARE.md")
     lines.append("")
     lines.append(
         "失敗ジョブは下の表のファイルだけを開く。先頭列で足りなければ、そのファイルのエラー周辺を読む。"
@@ -741,6 +767,8 @@ def write_report(
 ) -> tuple[Path, list[WrittenJob]]:
     output_dir.mkdir(parents=True, exist_ok=True)
     written = write_jobs(output_dir, docs)
+    if notes.comparison:
+        (output_dir / "COMPARE.md").write_text(notes.comparison, encoding="utf-8", newline="\n")
     index_path = output_dir / "INDEX.md"
     index_path.write_text(
         build_index(subject, written, notes, output_dir),
@@ -882,6 +910,12 @@ class GhClient:
         if attempt:
             args += ["--attempt", str(attempt)]
         return json.loads(self.gh(args))
+
+    def list_runs(self, repo: str, workflow: str, limit: int, branch: str | None) -> list[dict]:
+        args = ["run", "list", *repo_args(repo), "--workflow", workflow, "--limit", str(limit)]
+        if branch:
+            args += ["--branch", branch]
+        return json.loads(self.gh([*args, "--json", RUN_LIST_FIELDS]))
 
     def actions_job(self, repo: str, job_id: str) -> dict:
         raw = self.gh(["api", f"repos/{repo}/actions/jobs/{job_id}"])
@@ -1132,7 +1166,133 @@ def collect_pr_target(
     return subject_from_pr(pr, repo), deduped, notes_from_rollup(summary)
 
 
-def collect(client: GhClient, target: Target) -> tuple[Subject, list[JobDocument], ReportNotes]:
+def step_conclusions(run: dict) -> dict[tuple[str, str], str]:
+    """(job, step) ごとの conclusion。job 自体は step を空文字にして先に置く。"""
+    found: dict[tuple[str, str], str] = {}
+    for job in run.get("jobs") or []:
+        job_name = str(job.get("name") or "(無名)")
+        found[(job_name, "")] = normalize_conclusion(job.get("conclusion"))
+        seen: dict[str, int] = {}
+        for step in job.get("steps") or []:
+            name = str(step.get("name") or "(無名step)")
+            seen[name] = seen.get(name, 0) + 1
+            # 同じ名前の step が上書きし合わないように、2つ目以降へ番号を付ける。
+            label = name if seen[name] == 1 else f"{name} ({seen[name]})"
+            found[(job_name, label)] = normalize_conclusion(step.get("conclusion"))
+    return found
+
+
+def render_comparison(runs: list[dict]) -> str:
+    """完了した run（新しい順）の一覧と、結果が揃わない job / step の表を作る。"""
+    lines = ["# run 間の比較", "", "## run（新しい順）", ""]
+    lines += [
+        "| 列 | run | conclusion | attempt | event | branch | head | 作成 |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for index, run in enumerate(runs, start=1):
+        cells = [
+            f"R{index}",
+            str(run.get("url") or run.get("databaseId") or ""),
+            normalize_conclusion(run.get("conclusion")),
+            str(run.get("attempt") or ""),
+            str(run.get("event") or ""),
+            table_cell(str(run.get("headBranch") or "")),
+            str(run.get("headSha") or "")[:7],
+            str(run.get("createdAt") or ""),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "attempt が 2 以上の run は再実行されている。表の結果は最後の attempt のもので、"
+        "前の失敗は run URL に `/attempts/<n>` を付けて調べる。",
+        "",
+        "## 結果が揃わない、または失敗した job / step",
+        "",
+    ]
+
+    per_run = [step_conclusions(run) for run in runs]
+    keys = list(dict.fromkeys(key for found in per_run for key in found))
+    problems = LOG_CONCLUSIONS | {CANCELLED}
+    rows: list[tuple[str, str]] = []
+    for job_name in dict.fromkeys(job for job, _step in keys):
+        job_keys = [key for key in keys if key[0] == job_name]
+        selected = []
+        for key in job_keys:
+            values = {found[key] for found in per_run if key in found}
+            if len(values) > 1 or values & problems:
+                selected.append(key)
+        if selected and (job_name, "") not in selected:
+            selected.insert(0, (job_name, ""))
+        rows.extend(selected)
+    if not rows:
+        lines.append("比べた run の間で、job / step の結果に差はありません。")
+        return "\n".join(lines) + "\n"
+
+    symbols = {"success": "ok", "failure": "**FAIL**", "skipped": "skip"}
+    lines += [
+        "ok=success / FAIL=failure / skip=skipped / ·=その run に無い。ほかは conclusion のまま。",
+        "",
+        "| job | step | " + " | ".join(f"R{i}" for i in range(1, len(runs) + 1)) + " |",
+        "|---|---|" + "---|" * len(runs),
+    ]
+    for key in rows:
+        cells = [
+            symbols.get(found[key], found[key] or "?") if key in found else "·" for found in per_run
+        ]
+        step = table_cell(key[1]) if key[1] else "（job 全体）"
+        lines.append(f"| {table_cell(key[0])} | {step} | " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def collect_workflow_target(
+    client: GhClient, target: Target, limit: int, branch: str | None
+) -> tuple[Subject, list[JobDocument], ReportNotes]:
+    repo = target.repo or client.current_repo()
+    workflow = str(target.workflow)
+    listed = client.list_runs(repo, workflow, limit, branch)
+    if not listed:
+        raise RuntimeError(f"{repo} の {workflow} に、条件に合う run がありません。")
+    completed = [run for run in listed if normalize_conclusion(run.get("status")) == "completed"]
+    detailed = [{**run, **client.view_run(repo, str(run["databaseId"]), None)} for run in completed]
+    failed = [
+        run for run in detailed if normalize_conclusion(run.get("conclusion")) in LOG_CONCLUSIONS
+    ]
+    succeeded = sum(normalize_conclusion(run.get("conclusion")) == "success" for run in detailed)
+
+    docs: list[JobDocument] = []
+    notes = ReportNotes()
+    lines = [
+        f"対象: workflow {workflow}",
+        f"リポジトリ: {repo}",
+        f"branch: {branch or '（すべて）'}",
+        f"比べた run: {len(detailed)}（失敗 {len(failed)} / 成功 {succeeded} / "
+        f"その他 {len(detailed) - len(failed) - succeeded}）。未完了で除いた run: "
+        f"{len(listed) - len(completed)}",
+    ]
+    if failed:
+        latest = failed[0]
+        docs = documents_for_run(client, repo, latest, None)
+        notes = notes_for_other_jobs(latest.get("jobs") or [], {doc.job_id for doc in docs})
+        lines.append(f"ログと下の件数の対象（最新の失敗 run）: {latest.get('url') or ''}")
+        lines += [f"ログ未取得の失敗 run: {run.get('url') or ''}" for run in failed[1:]]
+    if detailed:
+        notes.comparison = render_comparison(detailed)
+    subject = Subject(
+        title=f"GitHub Actions 失敗 INDEX: {workflow}",
+        label=f"workflow_{slugify(workflow)}",
+        lines=lines,
+    )
+    return subject, docs, notes
+
+
+def collect(
+    client: GhClient,
+    target: Target,
+    compare_runs: int = DEFAULT_COMPARE_RUNS,
+    branch: str | None = None,
+) -> tuple[Subject, list[JobDocument], ReportNotes]:
+    if target.kind == "workflow":
+        return collect_workflow_target(client, target, compare_runs, branch)
     if target.kind == "pr":
         return collect_pr_target(client, target)
     return collect_run_target(client, target)
@@ -1152,7 +1312,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         "target",
         nargs="?",
         default=None,
-        help="ActionsのURL、PRのURL、PR番号(123 / #123)、run:ID。省略時はカレントブランチのPR",
+        help="ActionsのURL（run / job / ワークフロー）、PRのURL、PR番号(123 / #123)、run:ID。省略時はカレントブランチのPR",
     )
     parser.add_argument(
         "--gh-repo",
@@ -1169,7 +1329,22 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         default=None,
         help="出力先。省略時は temp/actions/<timestamp>_<label>/",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--runs",
+        type=int,
+        default=None,
+        help=f"ワークフローのURLのとき、比べる直近のrun数（1〜{MAX_COMPARE_RUNS}、"
+        f"既定 {DEFAULT_COMPARE_RUNS}）",
+    )
+    parser.add_argument(
+        "--branch",
+        default=None,
+        help="ワークフローのURLのとき、このブランチのrunだけを比べる",
+    )
+    args = parser.parse_args(argv)
+    if args.runs is not None and not 1 <= args.runs <= MAX_COMPARE_RUNS:
+        parser.error(f"--runs は 1〜{MAX_COMPARE_RUNS} で指定してください")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1178,9 +1353,13 @@ def main(argv: list[str] | None = None) -> int:
     ensure_gh_available()
     base_dir = find_base_dir(Path(args.repo))
     target = with_repo(parse_target(args.target), args.gh_repo)
+    if target.kind != "workflow" and (args.runs is not None or args.branch):
+        raise SystemExit("エラー: --runs と --branch はワークフローの URL のときだけ使えます。")
     client = GhClient(base_dir)
     try:
-        subject, docs, notes = collect(client, target)
+        subject, docs, notes = collect(
+            client, target, args.runs or DEFAULT_COMPARE_RUNS, args.branch
+        )
         output_dir = build_output_dir(base_dir, subject.label, args.output_dir)
         index_path, written = write_report(output_dir, subject, docs, notes)
     except RuntimeError as exc:
@@ -1190,6 +1369,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"エラー: gh のJSONを解釈できませんでした: {exc}", file=sys.stderr)
         return 1
     emit_summary(index_path, written)
+    if notes.comparison:
+        print(f"run 間の比較: {index_path.with_name('COMPARE.md').as_posix()}")
     return 0
 
 

@@ -40,17 +40,17 @@ meta:
 ---
 name: vscode-docs
 description: Use when answering questions about Visual Studio Code (the editor) features, settings, keybindings, extensions, tasks, debugging, source control, Copilot Chat/Agent mode in VS Code, etc. Grounds answers in the latest official docs (code.visualstudio.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python skills/plugins/others/skills/vscode-docs/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: python
-  requires_install: none
+  dependencies: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---

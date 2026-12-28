@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Extract one official GAW prompt/reference section by file name or URL."""
 
 from __future__ import annotations

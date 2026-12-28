@@ -1,22 +1,22 @@
 ---
 name: vscode-docs
 description: Use when answering questions about Visual Studio Code (the editor) features, settings, keybindings, extensions, tasks, debugging, source control, Copilot Chat/Agent mode in VS Code, etc. Grounds answers in the latest official docs (code.visualstudio.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python skills/plugins/others/skills/vscode-docs/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: python
-  requires_install: none
+  dependencies: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
-!`python skills/plugins/others/skills/vscode-docs/download_vscode_reference.py`
+!`uv run "${CLAUDE_SKILL_DIR}/download_vscode_reference.py" || echo "起動時の download に失敗しました。output/llms.txt に前回取得した内容があればそれを使えます。"`
 
 # VS Code 最新ドキュメント参照
 
@@ -45,6 +45,6 @@ Visual Studio Code に関する質問に、学習データの記憶ではなく 
 
 ## 補足
 
-- スクリプトはこのディレクトリ（`skills/plugins/others/skills/vscode-docs/`）を基準に `./output/` を読み書きする
+- スクリプトはこのスキルのディレクトリを基準に `./output/` を読み書きする
 - `download_vscode_reference.py` は writing-skill-web の `download_web_reference.py` テンプレートを標準ライブラリだけで動くように写したもの（github-copilot-docs の `download_copilot_reference.py` も同じ形）
 - ダウンロードは 24 時間以内に取得済みならスキップされる（`--force` で強制再取得）

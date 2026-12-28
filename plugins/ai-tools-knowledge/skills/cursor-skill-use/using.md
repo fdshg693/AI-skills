@@ -11,14 +11,16 @@ Cursorでスキルを**利用する側**の知識。作り方は [authoring.md](
 
 `disable-model-invocation: true` が設定されたスキルは自動発動せず、`/skill-name` で明示呼び出ししたときだけコンテキストに含まれる（従来のスラッシュコマンド相当の挙動）。
 
+`/` で呼んだスキルは、そのメッセージ 1 回にだけ付く。セッションの間ずっと効かせるには、`Option+Enter`（Windows は `Alt+Enter`）で **Custom Mode** として使う。
+
 ## 組み込みスキル
 
-Cursor標準搭載のスキル（Cursorが管理し、自作スキルと並んで表示される）:
+標準搭載のスキル（2026-12-28 時点の公式一覧。Cursorが管理し、自作スキルと並んで表示される）:
 
 | スキル                    | 概要                                                                                |
 | ------------------------- | ----------------------------------------------------------------------------------- |
 | `/automate`               | スケジュール・Slackメッセージ・GitHubイベント等をトリガーにCursor Automationsを作成 |
-| `/babysit`                | PRを監視し、フィードバック・コンフリクト・失敗したチェック・フォローアップに対応    |
+| `/autopilot`              | PRを監視し、フィードバック・コンフリクト・失敗したチェック・フォローアップに対応    |
 | `/canvas`                 | 会話の横にレンダリングされる対話的Reactアーティファクトを作成                       |
 | `/create-hook`            | Cursor hooksを作成し `hooks.json` を更新                                            |
 | `/create-rule`            | 適切なスコープと指示を持つCursorルールを作成                                        |
@@ -33,8 +35,6 @@ Cursor標準搭載のスキル（Cursorが管理し、自作スキルと並ん�
 | `/sdk`                    | Cursor SDKでアプリケーション・統合を構築                                            |
 | `/shell`                  | 与えたテキストをリテラルなシェルコマンドとして実行                                  |
 | `/split-to-prs`           | 大きな変更を小さなPRに分割                                                          |
-| `/statusline`             | Cursor CLIのステータスラインを設定                                                  |
-| `/update-cli-config`      | `~/.cursor/cli-config.json` のCursor CLI設定を更新                                  |
 | `/update-cursor-settings` | 適切なCursor/VS Code設定を特定して更新                                              |
 
 `/` で名前を選べばどれでも実行できる。リクエストが明確に一致する場合はAgentが自動で使うものもある。
@@ -45,12 +45,15 @@ Cursor標準搭載のスキル（Cursorが管理し、自作スキルと並ん�
 - プラグインやプロジェクトからインストールされたスキルは、ルールと並んで **Agent Decides** セクションに表示される
 - ルールは **Always** / **Agent Decides** / **Manual** を切り替えられる。スキルは `/skill-name` で手動呼び出しも可能
 
-## GitHubからインストール
+## リポジトリからインストール
 
-1. サイドバーの **Customize** を開く
-2. **Rules** に移動し **Add Rule** をクリック
-3. **Remote Rule (GitHub)** を選択
-4. GitHubリポジトリのURLを入力
+スキルだけを GitHub から直接取り込む機能（旧 Remote Rule）は無い。スキルをプラグインに入れ、マーケットプレイス経由でインストールする。
+
+1. スキルを含むリポジトリに `.cursor-plugin/marketplace.json` を置く
+2. **Customize** の **From GitHub Repository** でリポジトリを取り込む（または、チームマーケットプレイスに追加する）
+3. プラグインを **Install** する。スキルは Customize にほかのスキルと並んで出る
+
+プラグインの作り方と配布は **cursor-plugin-useスキル**。
 
 ## ルール・スラッシュコマンドからの移行（`/migrate-to-skills`）
 

@@ -28,18 +28,18 @@ meta:
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 name: claude-cli-docs
 description: Use when answering questions about the `claude` command's CLI interface — options, flags, and subcommands (e.g. -p/--print, --dangerously-skip-permissions, mcp, plugin, agents, doctor) — or about how `claude -p` behaves when launched from a program or script (exit codes, JSON/stream-json results, --resume, permission modes, --restricted, stdin). Grounds answers in the CLI's own `claude --help` output instead of training-data memory, which may be stale. For Claude Code feature/settings concepts documented on the official site (hooks, skills, settings.json), use claude-code-docs instead.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
   dependencies: claude
-  requires_install: none
+  requires_install: uv
   requires_hooks: none
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.9
+  version: 1.0.10
 ---
 
 - claude-cli-use
@@ -62,7 +62,7 @@ meta:
   requires_skills: claude-cli-docs, claude-code-docs
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 - claude-code-debugging
@@ -84,26 +84,26 @@ meta:
   requires_skills: claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.8
 ---
 
 - claude-code-docs
 ---
 name: claude-code-docs
 description: Use when answering questions about Claude Code (CLI) features, settings, hooks, skills, slash commands, subagents, MCP, memory, etc. Grounds answers in the latest official docs (code.claude.com) instead of training-data memory, which may be stale.
-allowed-tools: Bash(python ${CLAUDE_SKILL_DIR}/*.py *) PowerShell(python ${CLAUDE_SKILL_DIR}/*.py *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、動的にコマンド結果を注入できるようにする。
 meta:
   tag: []
   requires_repo_tools: none
   requires_env: none
-  dependencies: none
-  requires_install: none
+  dependencies: requests
+  requires_install: uv
   requires_hooks: none
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - claude-code-memory
@@ -121,7 +121,7 @@ meta:
   requires_skills: claude-code-docs, writing-rules, writing-hooks, claude-settings
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.6
 ---
 
 - claude-code-openai-gateway
@@ -162,7 +162,7 @@ meta:
   requires_skills: writing-hooks, claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.10
 ---
 
 - claude-mechanisms
@@ -199,7 +199,7 @@ meta:
   requires_skills: claude-code-docs, writing-hooks, writing-skill
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - writing-hooks
@@ -217,7 +217,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.10
+  version: 1.0.11
 ---
 
 - writing-output-styles
@@ -341,12 +341,12 @@ meta:
   requires_repo_tools: aim, tav
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv, gh
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.7
+  version: 1.2.10
 ---
 
 - writing-subagents

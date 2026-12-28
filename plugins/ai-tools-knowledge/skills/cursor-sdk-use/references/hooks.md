@@ -1,6 +1,6 @@
 # Hooks — excerpt (SDK / Cloud agents)
 
-<!-- Snapshot date: 2026-07-29. Source: https://cursor.com/docs/hooks.md -->
+<!-- Snapshot date: 2026-12-28. Source: https://docs.grok.com/build/agents-window/hooks.md -->
 <!-- Curated for cursor-sdk-use. Prefer cursor-docs for freshness and full event schemas. -->
 
 ## Overview
@@ -63,7 +63,11 @@ Cloud agents sometimes begin in a read-only environment for early exploratory tu
 - **Team hooks** (Enterprise, dashboard)
 - **Enterprise hooks** (Enterprise, managed)
 
-User-level hooks (`~/.cursor/hooks.json`) are **not** available in cloud agents.
+User-level hooks (`~/.cursor/hooks.json`) are **not** available in cloud agents. Self-hosted workers do run user hooks from the worker machine's own home folder.
+
+### HTTP MCP servers (cloud)
+
+HTTP MCP servers run on Grok Build's backend instead of the agent's VM. `preToolUse` can deny the call, but `updated_input` is ignored. `postToolUse` receives `{"redacted": true}` instead of the tool result, and can't replace the result.
 
 ### Execution type limits (cloud)
 
@@ -93,9 +97,9 @@ Cloud agents run **command-based hooks only**. Prompt-based hooks are not availa
 
 Exit code behavior:
 
-- `0` — Hook succeeded; use JSON stdout
+- `0` — Hook succeeded; use JSON stdout. For permission hooks (`beforeShellExecution`, `beforeMCPExecution`, `beforeReadFile`, `beforeTabFileRead`, `subagentStart`, `preToolUse`), invalid JSON or a response that doesn't match the schema blocks the action
 - `2` — Block the action (equivalent to `permission: "deny"`)
-- Other — Hook failed; action proceeds (fail-open by default)
+- Other — Hook failed; action proceeds (fail-open by default). With `failClosed: true`, crashes, timeouts, non-zero exits and no output block the action
 
 ## Relation to the Python SDK
 

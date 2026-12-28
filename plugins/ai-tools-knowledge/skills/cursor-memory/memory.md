@@ -1,6 +1,6 @@
 # Cursorのメモリ（Rules / AGENTS.md）詳細
 
-<!-- 2026-11-19 時点の https://cursor.com/docs/rules.md および https://cursor.com/help/customization/rules.md に基づく。更新時は references/ のスナップショットも差し替え、cursor-docs で最新を確認すること -->
+<!-- 2026-12-28 時点の https://docs.grok.com/build/agents-window/rules.md および https://docs.grok.com/build/agents-window/help/customization/rules.md に基づく。更新時は references/ のスナップショットも差し替え、cursor-docs で最新を確認すること -->
 
 LLMは補完間で記憶を持たない。Rules / `AGENTS.md` はプロンプト先頭に注入される**永続・再利用可能なコンテキスト**である。強制力のある設定ではない。
 
@@ -16,14 +16,14 @@ LLMは補完間で記憶を持たない。Rules / `AGENTS.md` はプロンプト
 
 優先順位（衝突時）: **Team Rules → Project Rules → User Rules**。適用されるものはマージされ、先のソースが優先される。
 
-CLI（`agent`）もエディタと同じ rules システムを使う。CLIはプロジェクトルートの `AGENTS.md` と `CLAUDE.md` も `.cursor/rules` と併せて読む。
+旧 CLI（`agent`）もエディタと同じ rules システムを使う。旧 CLI はプロジェクトルートの `AGENTS.md` と `CLAUDE.md` も `.cursor/rules` と併せて読む。
 
 ## Project Rules（`.cursor/rules/*.mdc`）
 
-- 拡張子は **`.mdc` 必須**。`.cursor/rules/` 内の素の `.md` は rules システムに無視される（メタデータがないため）
+- 拡張子は **`.mdc` 必須**。`.cursor/rules/` 内の素の `.md` は rules システムに無視される（メタデータがないため）。ただし `grok` は読む（下の「`grok` で開いたときの違い」）
 - サブフォルダで整理可能（例: `frontend/components.mdc`）。発見はフォルダ走査。同名ファイルが別フォルダにあってもパス全体で識別され、条件が合えば両方適用される
-- UI: `/create-rule`、または Customize → Rules → Add Rule。コマンドパレットの "New Cursor Rule" でも可
-- GitHub リポジトリから rules だけを取り込む機能（旧 Remote Rule）は無くなった。共有したい rules はプラグインに入れ、マーケットプレイス経由でインストールする（https://cursor.com/docs/plugins.md）
+- UI: `/create-rule`、または Customize → Rules でプロジェクトの横の **New**。コマンドパレットの "Open Rules" からも開ける
+- GitHub リポジトリから rules だけを取り込む機能（旧 Remote Rule）は無い。共有したい rules はプラグインに入れ、マーケットプレイス経由でインストールする（https://docs.grok.com/build/agents-window/plugins.md）
 
 ### Frontmatter と適用タイプ
 
@@ -58,6 +58,20 @@ alwaysApply: false
 
 `globs` はカンマ区切りで複数可（例: `docs/**/*.md, docs/**/*.mdx`）。
 
+### `grok` で開いたときの違い
+
+`grok`（Terminal UI）も互換のために `.cursor/rules/` を読むが、扱いが違う。公式文書の「How rules differ on the two surfaces」による。
+
+| `.cursor/rules/` の中身                        | Agents Window            | `grok`                                   |
+| ---------------------------------------------- | ------------------------ | ---------------------------------------- |
+| 直下の `.md`                                   | 無視                     | 毎回全文を読む（frontmatter は使わない） |
+| 直下の `.mdc`（`alwaysApply: true`）           | 毎回読む                 | 毎回全文を読む                           |
+| 直下の `.mdc`（`globs` か `description` あり） | 一致・判断したときに読む | ファイルへの参照だけを載せる             |
+| 直下の `.mdc`（手動）                          | `@` 言及時に読む         | 読まない                                 |
+| サブフォルダの中                               | 読む                     | 読まない                                 |
+
+どちらでも同じに効かせたい指示は `AGENTS.md` に書く。`.cursor/rules/` に説明用の `.md` を置かない。
+
 ### ルール本文の書き方
 
 - 500行未満。大きいルールは関心ごとに分割
@@ -71,7 +85,7 @@ alwaysApply: false
 ### 効く範囲・効かない範囲
 
 - **効く**: Agent（Chat）
-- **効かない**: Cursor Tab、Bugbot の PR レビュー（Bugbot は別の rules を持つ: https://cursor.com/docs/bugbot.md#rules）
+- **効かない**: Cursor Tab、Bugbot の PR レビュー（Bugbot は別の rules を持つ: https://docs.grok.com/build/agents-window/bugbot.md#rules）
 - Inline Edit（Ctrl+K）に効くかは、現行の公式ドキュメントに記載が無い（旧版の「効かない」という記述は削除された）。断定せず、必要なら実機か cursor-docs で確かめる
 
 ## AGENTS.md
@@ -109,7 +123,7 @@ Cursorは `CLAUDE.md` を `AGENTS.md` と同じように読む。ルートに置
 
 ## Team Rules
 
-- Team / Enterprise。ダッシュボード（https://cursor.com/dashboard/team-content）で管理
+- Team / Enterprise。ダッシュボード（https://grok.com/dashboard/rules）で管理
 - 自由形式テキスト（Project Rulesのフォルダ構造は使わない）。glob でファイルスコープ可
 - **Enforce** するとメンバーが Customize でオフにできない
 - AIガイダンスだけを唯一のセキュリティコントロールにしない
@@ -118,7 +132,7 @@ Cursorは `CLAUDE.md` を `AGENTS.md` と同じように読む。ルートに置
 
 ルートの `.cursorrules` はレガシーで非推奨予定。移行:
 
-1. New Cursor Rule で `.mdc` を作る
+1. Customize → Rules の **New** で `.mdc` を作る
 2. 内容をコピーし **Always Apply** にする
 3. `.cursorrules` を削除する
 
@@ -137,7 +151,7 @@ Skillsの作成・配置は **cursor-skill-use**。Rules に長い手順やス�
 | 症状                              | 確認すること                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | ルールが効かない                  | 適用タイプ。Intelligent なら description。Specific Files なら globs が参照ファイルにマッチするか |
-| `.md` を `.cursor/rules` に置いた | 無視される。`.mdc` にするか `AGENTS.md` を使う                                                   |
+| `.md` を `.cursor/rules` に置いた | Agents Window では無視、`grok` では毎回読まれる。`.mdc` にするか `AGENTS.md` を使う              |
 | Tab で効かない                    | 仕様。Rulesは Agent のみ（Ctrl+K は公式に記載なし）                                              |
 | 同名ルールが複数                  | フルパスで別物。条件が合えば両方適用                                                             |
 | TeamとProjectが矛盾               | Teamが優先                                                                                       |
@@ -151,6 +165,6 @@ Skillsの作成・配置は **cursor-skill-use**。Rules に長い手順やス�
 
 ## 一次情報
 
-- [references/rules.md](references/rules.md) — https://cursor.com/docs/rules.md
-- [references/help-rules.md](references/help-rules.md) — https://cursor.com/help/customization/rules.md
+- [references/rules.md](references/rules.md) — https://docs.grok.com/build/agents-window/rules.md
+- [references/help-rules.md](references/help-rules.md) — https://docs.grok.com/build/agents-window/help/customization/rules.md
 - 最新確認は **cursor-docs** スキル経由で同URLを再取得

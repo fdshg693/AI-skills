@@ -2,7 +2,7 @@
 # 同梱ファイル: format.md（B: CLI store.db と C: IDE state.vscdb の詳細）
 name: cursor-logs
 description: >-
-  Cursor（IDE と CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
+  Cursor（現 Grok Build の Agents Window・IDE と、旧 CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
   （projects/*/agent-transcripts の JSONL、CLI の chats/store.db、IDE の state.vscdb）の
   所在・保存系統・レコード構造・プロジェクトとの対応・安全な読み方・秘密情報の扱いを説明する。
   「Cursor の過去の会話を探したい」「Cursor のログを集計・解析したい」「Cursor の会話履歴が
@@ -18,23 +18,23 @@ meta:
   requires_skills: cursor-docs
   status: experimental
   description: Cursorのローカルログ（3系統）の所在と形式
-  version: 1.0.1
+  version: 1.0.3
 ---
 
 # Cursor のローカルログ（3 系統）
 
-Cursor IDE と CLI（`cursor-agent`／`agent`）がローカルに残す会話ログの所在と形式をまとめる。保存先は 3 系統あり、**A（agent-transcripts の JSONL）を正本**、B（CLI の `store.db`）と C（IDE の `state.vscdb`）を補完として扱う。B・C の内部構造は同梱の [format.md](format.md) にある。
+Cursor IDE（現 Grok Build の Agents Window）と旧 CLI（`cursor-agent`／`agent`）がローカルに残す会話ログの所在と形式をまとめる。新しい端末版の `grok` のログ（`~/.grok/`）は対象外。保存先は 3 系統あり、**A（agent-transcripts の JSONL）を正本**、B（CLI の `store.db`）と C（IDE の `state.vscdb`）を補完として扱う。B・C の内部構造は同梱の [format.md](format.md) にある。
 
 > Cursor の公式文書にはローカル保存形式の記載が見つからない。本スキルの内容は**ほぼすべて実データからの推定で、バージョン依存・未保証**（確認した版と日付は「公式記載と推定の区別」を参照）。
 
 ## 所在
 
-| 系統                           | Windows                                                                                                       | macOS / Linux                                                                            |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| A. transcript（IDE・CLI 共通） | `%USERPROFILE%\.cursor\projects\<enc-cwd>\agent-transcripts\<sessionId>\<sessionId>.jsonl`                    | `${CURSOR_CONFIG_DIR:-~/.cursor}/projects/<enc-cwd>/agent-transcripts/...`               |
-| A'. サブエージェント           | 同じ `<sessionId>\` の下の `subagents\<id>.jsonl`                                                             | 同左                                                                                     |
-| B. CLI chats                   | `%USERPROFILE%\.cursor\chats\<md5(cwd)>\<chatId>\{meta.json, store.db[-wal,-shm], prompt_history.json}`       | `~/.cursor/chats/`（新しい版では `~/.config/cursor/chats/` という報告もある）            |
-| C. IDE SQLite                  | `%APPDATA%\Cursor\User\globalStorage\state.vscdb` と `workspaceStorage\<32hex>\{state.vscdb, workspace.json}` | mac: `~/Library/Application Support/Cursor/User/...`、Linux: `~/.config/Cursor/User/...` |
+| 系統                           | Windows                                                                                                       | macOS / Linux                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A. transcript（IDE・CLI 共通） | `%USERPROFILE%\.cursor\projects\<enc-cwd>\agent-transcripts\<sessionId>\<sessionId>.jsonl`                    | `${CURSOR_CONFIG_DIR:-~/.cursor}/projects/<enc-cwd>/agent-transcripts/...`                       |
+| A'. サブエージェント           | 同じ `<sessionId>\` の下の `subagents\<id>.jsonl`                                                             | 同左                                                                                             |
+| B. CLI chats                   | `%USERPROFILE%\.cursor\chats\<md5(cwd)>\<chatId>\{meta.json, store.db[-wal,-shm], prompt_history.json}`       | `~/.cursor/chats/`（macOS の CLI 2026.12.23 で確認。`~/.config/cursor/chats/` という報告もある） |
+| C. IDE SQLite                  | `%APPDATA%\Cursor\User\globalStorage\state.vscdb` と `workspaceStorage\<32hex>\{state.vscdb, workspace.json}` | mac: `~/Library/Application Support/Cursor/User/...`、Linux: `~/.config/Cursor/User/...`         |
 
 - 環境変数 `CURSOR_CONFIG_DIR` で `~/.cursor` を上書きできるという情報がある（サードパーティ文書。未検証）。探索時は既定パスと併せて候補に入れる。
 - `projects\<enc-cwd>\` の下にはほかに `terminals/`、`agent-tools/*.txt`、`uploads/`、`canvases/`、`mcps/`、`repo.json`（`{id}`）がある。
@@ -84,7 +84,46 @@ Cursor IDE と CLI（`cursor-agent`／`agent`）がローカルに残す会話�
 ### tool_use
 
 - `name` の例: `Read`、`Grep`、`Glob`、`StrReplace`、`Write`、`ApplyPatch`、`Shell`、`ReadFile`、`CallDynamicTool`（MCP）、`Task`、`Subagent`、`TodoWrite`、`WebFetch`、`CreatePlan`。版によって増減する前提で、未知の名前を許容する。
-- サブエージェントは `Task`／`Subagent` の input `{description, prompt, subagent_type, model?, readonly?, run_in_background?}` で起動される。子の transcript は `subagents/<id>.jsonl` に出るが、**どの呼び出しがどの子かは A だけでは対応付けられない**（`input.model` が A で唯一取れるモデル情報）。
+- サブエージェントは `Task`／`Subagent` の input `{description, prompt, subagent_type, model?, readonly?, run_in_background?, resume?}` で起動される。CLI 2026.12.23 では `Task` が `CallDynamicTool` に包まれる（次の節）。子の transcript は `subagents/<id>.jsonl` に出るが、**どの呼び出しがどの子かは A だけでは対応付けられない**（`input.model` が A で唯一取れるモデル情報）。
+
+### スキル・サブエージェント・フックの記録
+
+CLI 2026.12.23、macOS、`agent -p`（単発実行）、2026-12-28 に確認した。IDE と対話モードは未確認。**A に残るのは呼び出しだけで、フック・成否・子の ID は B にしかない。**
+
+**スキル**
+
+- モデルが選んだとき: 専用の記録は無い。`Read` の `input.path` が `…/<名前>/SKILL.md` になることから推定する。依頼と関係の無いスキルを読んだ例もあったので、読んだことは使ったことの証拠としては弱い。
+- 人が `/<名前>` で始めたとき: `user` の本文に `<manually_attached_skills>` が入り、`Skill Name: <名前>`・`Path:`・`SKILL.md content:` が続く。`Read` は出ない。
+- 候補の一覧: A には無い。B の最初の `user` メッセージに `<agent_skill fullPath="…/SKILL.md">説明</agent_skill>` で並ぶ。`fullPath` の先頭は `$3` のような略号になることがある。
+
+**サブエージェント**
+
+- A・B とも、`CallDynamicTool` の `input` が `{namespace: "cursor", toolName: "Task", arguments: {description, subagent_type, prompt, run_in_background?, resume?}}` になる。種類は `arguments.subagent_type`。直前に出る `GetDynamicTools`（`toolName: "Task"`）は定義の取得で、起動ではない。
+- 子との対応は B で取れる。子の `store.db` の `subagentInfo.toolCallId` が、親の `tool-call` の `toolCallId` と完全に一致する（値は途中に改行を含む）。親の結果の `highLevelToolCallResult.output.success` にも `agentId`（子の ID）と `durationMs`（文字列）がある。トークンは無い。
+- 子の B には `meta.json` が無い。`subagentInfo` の `parentAgentId` は直接の親、`rootParentAgentId` は一番上の親。
+- 孫の A は、一番上の親ではなく `<直接の親の ID>/subagents/<孫の ID>.jsonl` に出る。このフォルダには、親自身の `<ID>.jsonl` が無い。
+- `resume` で再開すると、同じ子のファイルに続く。`subagentInfo.toolCallId` は最初の呼び出しのままなので、2 回目以降は `arguments.resume` か結果の `agentId` で対応させる。
+- 無い種類を指定すると、`output.error` に `Invalid arguments: subagent_type: …` が入り、子はできない。
+
+**フック**（`.cursor/hooks.json` の `preToolUse`）
+
+| 終わり方                                  | 記録（B の `tool-result`）                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| 出力なし・`allow`・2 以外の非 0・時間切れ | 無い。ツールはそのまま動く                                                     |
+| JSON の `permission: "deny"`              | `Rejected: <user_message>`。`output.rejected.reason` に同じ文、`isError: true` |
+| 終了コード 2                              | `Rejected: Hook blocked with message: <stderr>`。ほかは同じ                    |
+| `sessionStart` の `additional_context`    | 最初の `user` メッセージの `<hooks_context description="…">`                   |
+
+- どの記録にも、スクリプト名・イベント名・時間が無い。A には拒否も注入も残らない。
+- 終了コード 2 は `Hook blocked with message:` で見分けられる。JSON の拒否には決まった文が無く、`reason` があることだけが手がかりになる（承認が要る操作の拒否には `reason` が無い）。
+- `agent -p` では `stop` と `subagentStop` のフックは呼ばれなかった。
+
+**ツールの成否**（B の `highLevelToolCallResult`）
+
+- `isError` は、拒否と引数の誤りでは `true`。コマンドの失敗では `output` が `success` ではなく `failure` になり、`exitCode` が入る。`output` のキー（`success`・`failure`・`rejected`・`error`）で見分けるのが確実。
+- 承認が要る操作の拒否（`--force` なしの単発実行）は `Rejected: ` の後が空で、`output.rejected` に `reason` が無い。
+
+**再開**（`--resume`）: 同じファイルに続き、写しはできない。CLI のヘルプに fork は無い。
 
 ## セッション⇔プロジェクト対応
 
@@ -121,18 +160,20 @@ A の本文自体も機密を含みうる。会話本文をそのまま外部へ
 
 ## 公式記載と推定の区別
 
-- **公式に記載あり**: なし。cursor.com/docs にはローカル保存先・形式の記述が見つからない（関連は shared transcripts と privacy のページ程度）。CLI の help に `--resume [chatId]`・`ls`・`resume`・`create-chat` があることだけは確認できる（保存先の記述は無い）。
+- **公式に記載あり**: なし。docs.grok.com/build（旧 cursor.com/docs）にはローカル保存先・形式の記述が見つからない（関連は shared transcripts と privacy のページ程度）。CLI の help に `--resume [chatId]`・`ls`・`resume`・`create-chat` があることだけは確認できる（保存先の記述は無い）。
 - **実データからの推定（バージョン依存・未保証）**: 本スキルのパス・フィールド・エンコード規則・ID の対応・件数に関する記述すべて。
-  - 確認した版: **Cursor IDE 3.30 系 / CLI（cursor-agent）2026.10 系、2026-11-17**、Windows 上で読み取り専用で確認。
-  - macOS/Linux のパスと `CURSOR_CONFIG_DIR`、`~/.config/cursor/chats` は forum とサードパーティ文書による傍証のみ。
+  - 確認した版: **Cursor IDE 3.30 系 / CLI（cursor-agent）2026.10 系、2026-11-17**、Windows 上で読み取り専用で確認。**CLI 2026.12.23、2026-12-28**、macOS で A と B の場所と「スキル・サブエージェント・フックの記録」を確認。
+  - Linux のパス、macOS の C のパスの細部、`CURSOR_CONFIG_DIR`、`~/.config/cursor/chats` は forum とサードパーティ文書による傍証のみ。
 - 形式は予告なく変わる。読み取りが壊れたら、まず版の違い（C の `composerData._v`、B の `meta.json.schemaVersion`）を確認する。
 
 ## 未確認事項
 
 - 自動クリーンアップ（`.agent-data-cleanup-*`）の基準・日数・対象系統（A/B/C）。
-- A の `subagents/<id>` と親の `Task`／`Subagent` 呼び出しの対応付け（B の `subagentInfo.toolCallId`、C の `subagentComposerIds` で取れる見込みだが未検証）。
+- IDE での、`subagents/<id>` と親の呼び出しの対応付け（C の `subagentComposerIds` で取れる見込みだが未検証。CLI は B で確認済み）。
+- IDE と CLI の対話モードでの、フックとスキルの記録。
 - C の `tokenCount` が常に 0 なのは仕様か。ローカルで usage・cost を取れる場所は ai-tracking.db の model 列以外に見つかっていない。
-- macOS/Linux での実パス（`~/.cursor` か `~/.config/cursor` か）と、CLI の版ごとの移行。
+- Linux での実パス（`~/.cursor` か `~/.config/cursor` か）と、CLI の版ごとの移行。
+- Agents Window に変わった後の版で、C の場所と形式が同じか（確認した版は IDE 3.30 系まで）。
 - `blobEncryptionKey` がある `store.db` で一部の blob が暗号化されるか（確認範囲ではメッセージは平文 JSON）。
 - C の `agentKv:blob:*` の中身と、4 分割 `bubbleId` キーの第 3 要素の意味（[format.md](format.md)）。
 

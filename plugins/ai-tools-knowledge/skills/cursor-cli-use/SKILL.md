@@ -1,11 +1,11 @@
 ---
 name: cursor-cli-use
-description: Use when delegating a coding or analysis task to the Cursor CLI (`agent`, formerly `cursor-agent`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
+description: Use when delegating a coding or analysis task to the legacy Cursor CLI (`agent`, also `cursor-agent`; not the newer `grok`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
 argument-hint: <agentに委譲したいタスクの説明>
 disable-model-invocation: true
 allowed-tools: Bash(agent *), PowerShell(agent *), Write, Agent
 # 前提: Cursor CLI（`agent`コマンド）がインストール・認証済みであること。`agent status` で確認し、未認証なら `agent login` または `CURSOR_API_KEY` 環境変数を設定する
-# 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（cursor.com/docs最新情報）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
+# 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（docs.grok.com/build の最新情報。旧 CLI のページは無い）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
 # disable-model-invocation: --force による書き込み・シェル実行や外部API課金という副作用があるため、Claudeの自動判断ではなくユーザーの明示呼び出し（/cursor-cli-use）に限定する
 meta:
   tag: []
@@ -17,12 +17,12 @@ meta:
   requires_skills: cursor-cli-docs, cursor-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.4
 ---
 
-# Cursor CLI 非対話実行
+# 旧 Cursor CLI 非対話実行
 
-Cursor CLI（`agent` コマンド）を**非対話（`-p`/`--print`）の単発実行**でのみ使う。対話的なREPLセッションやスラッシュコマンド操作はこのスキルの対象外（必要ならユーザーに直接ターミナルでの対話利用を案内する）。
+旧 Cursor CLI（`agent` コマンド）を**非対話（`-p`/`--print`）の単発実行**でのみ使う。対話的なREPLセッションやスラッシュコマンド操作はこのスキルの対象外（必要ならユーザーに直接ターミナルでの対話利用を案内する）。
 
 ## 前提条件（自動チェック）
 
@@ -30,6 +30,10 @@ Cursor CLI（`agent` コマンド）を**非対話（`-p`/`--print`）の単発�
 
 上記が「コマンドが見つかりません」の場合は、Cursor CLI（`agent`）のインストールをユーザーに案内する（未インストールの環境ではこのスキルは使えない）。
 上記が未認証・エラーを示している場合は、`agent -p`を実行する前にユーザーへ`agent login`（対話認証）または`CURSOR_API_KEY`環境変数の設定を促す。
+
+`agent`の版: !`command -v agent >/dev/null 2>&1 && agent --version 2>&1 || echo "確認できません"`
+
+版が日付の形（`2026.12.23-…`）ではなく `2.0.25` のような形の場合は、`agent` が新しい `grok` に切り替わっている。このスキルのフラグとモデル ID は旧 CLI のものなので実行せず、ユーザーに知らせる（戻し方は **cursor-cli-docsスキル**）。
 
 ## 注意: 委譲先も作業ディレクトリのCLAUDE.md/プロジェクトルールを自動的に読み込む
 
@@ -85,4 +89,4 @@ agent -p --force --model composer-2.5 "<prompt>"
 - [README.md](README.md) — モデル選択の理由（コストプール構造）、このスキルの設計判断の背景（スキルのメンテナ向け）
 - [memos/](memos/) — Cursor CLI全般の一次調査メモ（料金・権限・デバッグ・subagent仕様など）
 - [eval-logs/README.md](eval-logs/README.md) — モデル性能ログのフォーマット
-- CLIフラグの網羅的なリファレンスは **cursor-cli-docsスキル**、`cursor.com/docs` 全般の最新情報は **cursor-docsスキル** を使う
+- CLIフラグの網羅的なリファレンスは **cursor-cli-docsスキル**、Agents Window と料金の最新情報は **cursor-docsスキル** を使う（旧 CLI のページは公式文書に無い）

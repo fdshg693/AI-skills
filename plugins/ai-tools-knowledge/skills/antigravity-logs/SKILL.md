@@ -18,7 +18,7 @@ meta:
   requires_skills: antigravity-docs, agy-cli-docs
   status: experimental
   description: Antigravityのローカル会話ログ（3ルート）の所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # Antigravity のローカル会話ログ
@@ -35,13 +35,13 @@ Google Antigravity（IDE と CLI `agy`）は、会話を `~/.gemini/` の下に�
 
 ## 所在
 
-ルートは 3 つある。Windows では `C:\Users\<user>\.gemini\...`、POSIX/macOS も `~/.gemini/...` に同じ構造があると推定する（未確認）。保存先を変える環境変数は見つかっていない。
+ルートは 3 つある。Windows では `C:\Users\<user>\.gemini\...`、macOS も `~/.gemini/...` で同じ構造（CLI のルートで確認。Linux は未確認）。保存先を変える環境変数は見つかっていない。
 
-| ルート                       | 状態                                                                                                                         |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `~/.gemini/antigravity/`     | 現行のメイン。Antigravity 2.0（エージェントマネージャ）、IDE（2026-10-29 に移行）、CLI が共用                                |
-| `~/.gemini/antigravity-cli/` | 旧 CLI。構成はメインと同じ。2026-10-28 以降は更新されていない                                                                |
-| `~/.gemini/antigravity-ide/` | 旧 IDE。`.ide_migration`（2026-10-29）があり凍結状態。多くの会話がメインへコピー済み。**`conversation_summaries.db` が無い** |
+| ルート                       | 状態                                                                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `~/.gemini/antigravity/`     | 現行のメイン。Antigravity 2.0（エージェントマネージャ）、IDE（2026-10-29 に移行）、CLI が共用                                                 |
+| `~/.gemini/antigravity-cli/` | CLI。構成はメインと同じ。公式のフック文書も CLI の置き場とし、1.6.4（macOS）はここに書く。1.5.9 の Windows では 2026-10-28 以降更新が無かった |
+| `~/.gemini/antigravity-ide/` | 旧 IDE。`.ide_migration`（2026-10-29）があり凍結状態。多くの会話がメインへコピー済み。**`conversation_summaries.db` が無い**                  |
 
 各ルートの主なファイル：
 
@@ -98,6 +98,46 @@ Google Antigravity（IDE と CLI `agy`）は、会話を `~/.gemini/` の下に�
 - **ツール結果の `type` は `GENERIC` だけではない**。ツールごとの種別名（[format.md](format.md) の step 種別 enum の名前）で出ることが多い。`type` で列挙せず、「`USER_INPUT`・`PLANNER_RESPONSE`・システム系（`SYSTEM_MESSAGE`・`EPHEMERAL_MESSAGE`・`KNOWLEDGE_ARTIFACTS`・`ERROR_MESSAGE`、または `source` が `SYSTEM`）・要約系（`CHECKPOINT`・`CONVERSATION_HISTORY`）以外で `source` が `MODEL`」をツール結果とみなす。
 - ツール結果には tool 名も呼び出し ID も無い。直前の `PLANNER_RESPONSE.tool_calls` と出現順で対応付ける（推定）。
 - ツール出力の全文は `brain/<id>/.system_generated/steps/<idx>/output.txt` にもある。
+
+### スキル・サブエージェント・フックの記録
+
+`agy` 1.6.4、macOS、2026-12-28 に、使い捨てのセッション（`-p` と TUI）で確認した。IDE は未確認。
+
+**スキル**（専用の記録は無い）
+
+- モデルが選んだとき: `read_file` の `args.Path` が `…/<スキル名>/SKILL.md` になる。普通のファイル読み取りと同じ形なので、利用は推定になる。
+- 人が `/<スキル名>` で使ったとき: `USER_INPUT` の `content` に、`/<名前> is a [Slash Command]:` と `<SKILL>The user has explicitly invoked the (<名前>) skill. …</SKILL>` が入る。パスと本文も入る。`read_file` は起きない。
+- 候補の一覧は transcript に無い。会話 db の `gen_metadata`・`executor_metadata` の blob に名前が含まれるが、取り出し方は未確認。
+
+**サブエージェント**
+
+- 呼び出しは `invoke_subagent`。`args` は `{Prompt, Role, TypeName}` で、種類は `TypeName`（`Role` は作業ごとの自由な名前）。公式文書は `Subagents`（配列）の形も示す。
+- 結果の行（`type` は `INVOKE_SUBAGENT` ではなく `GENERIC`）の `content` に、`Created the following subagent:` に続く JSON で子の `conversationId` が入る。子は別の会話で、`conversation_summaries` の `agent_name` が `TypeName`、`parent_conversation_id` が直接の親、`nesting_depth` が深さ（孫は 2）。
+- **結果の `DONE` は起動できたことだけを示す。** 子は非同期に動き、終わりは親の `SYSTEM_MESSAGE`（`[Message] … sender=<子の ID>`）で届く。時間とトークンは子の会話から求める。無い種類を指定すると `status: "ERROR"`。
+- 再開は `send_message`（`Recipient` が子の ID）で、`invoke_subagent` は増えない。子の記録は同じファイルに続く。
+
+**フック**
+
+| 終わり方（`PreToolUse`）               | transcript の記録                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 出力なし・`allow`                      | 無い（`allow` の `reason` は会話 db の step にだけ残る）                                                                   |
+| JSON で `deny`                         | 結果の行が `status: "ERROR"`、`error` が `tool call denied by pre-tool hook: <reason>`                                     |
+| 終了コード 2・そのほかの非 0・時間切れ | 無い。ツールはそのまま動く（公式: fail open）。`log/cli-*.log` にだけ `pre-tool hook "jsonhook__<定義名>_…" failed` が出る |
+
+- `SessionStart`・`PreInvocation` の `injectSteps` は、`SYSTEM_MESSAGE` に `injected by a <イベント名> hook:` と本文が残る。
+- `Stop` の `continue` は、`SYSTEM_MESSAGE` に `Stop hook blocked termination: <reason>` が残る。
+- `PostToolUse` の実行と、`Stop` の異常終了は、transcript に残らない。
+- **どの記録にもスクリプト名と時間が無い。** 静かに成功した実行も残らないので、実行回数は出せない。`log/cli-*.log` は会話 ID で引けず、並列に起動した実行の分が見つからないこともあったので、集計には使わない。
+
+**ツールの成否**
+
+- コマンドの失敗は `status: "DONE"` のまま、`exit_code` が 0 以外になる。`exit_code` は `run_command` の結果にだけある。
+- `status: "ERROR"` は、実行できなかったとき。`error` の先頭で分ける: フックの拒否は `tool call denied by pre-tool hook:`、権限の拒否は `permission check failed for`、ほかは失敗。
+
+**fork**（`/fork`）
+
+- 新しい会話 ID になり、transcript には**写しが無く**、fork の後の step だけが、元の続きの `step_index` で入る。会話 db には元の step が同じ呼び出し ID で写り、`parent_references` に元の会話 ID が入る。
+- `conversation_summaries` の `parent_conversation_id` は空のままなので、索引だけでは fork と分からない。
 
 ### conversation_summaries.db
 
@@ -188,7 +228,7 @@ Google Antigravity（IDE と CLI `agy`）は、会話を `~/.gemini/` の下に�
 - `gen_metadata` のトークン値の正確な意味と、transcript の `input_tokens`/`output_tokens` との一致
 - 会話を削除したとき db・brain・summaries・annotations のどれが消えるか。自動削除やサイズ上限の有無
 - `project_id` からプロジェクト名を引ける場所
-- macOS/Linux での実際のパス
+- Linux での実際のパス
 - 旧 IDE の brain にある `*.resolved.<n>` の形式
 - コンテキスト圧縮（compact）の表し方（`CHECKPOINT` step が候補）
 - `mode=ro` で開いたあとにできた `-wal`/`-shm` が読み取り側の副作用か

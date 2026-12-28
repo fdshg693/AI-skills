@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Check the section markers used by the GAW llms-full.txt export."""
 
 from __future__ import annotations

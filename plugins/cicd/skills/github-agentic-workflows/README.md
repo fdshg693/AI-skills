@@ -17,14 +17,14 @@ The source of truth for GAW behavior is the official documentation. The local re
 From any working directory, run:
 
 ```text
-python "${CLAUDE_SKILL_DIR}/download_gaw_reference.py" --force
-python "${CLAUDE_SKILL_DIR}/inspect_section_markers.py" "${CLAUDE_SKILL_DIR}/output/llms-full.txt"
+uv run "${CLAUDE_SKILL_DIR}/download_gaw_reference.py" --force
+uv run "${CLAUDE_SKILL_DIR}/inspect_section_markers.py" "${CLAUDE_SKILL_DIR}/output/llms-full.txt"
 ```
 
 If the marker check is consistent, extract a page by its source URL:
 
 ```text
-python "${CLAUDE_SKILL_DIR}/extract_doc_section.py" https://raw.githubusercontent.com/github/gh-aw/main/.github/aw/create-agentic-workflow.md
+uv run "${CLAUDE_SKILL_DIR}/extract_doc_section.py" https://raw.githubusercontent.com/github/gh-aw/main/.github/aw/create-agentic-workflow.md
 ```
 
 Keep generated outputs out of manual patches. When an excerpt validator reports drift, update the excerpt from the current index and rerun validation rather than regenerating unrelated content.

@@ -1,7 +1,7 @@
 ---
 name: codegraph-docs
 description: Use when exploring a codebase with CodeGraph (colbymchenry/codegraph) via MCP codegraph_explore or CLI `codegraph explore` — symbols, callers, callees, impact, or how code flows — before falling back to grep/Read, or when answering questions about CodeGraph itself (install, MCP, CLI flags and subcommands such as --max-files / --json / serve --mcp, indexing, languages, agent integrations). Grounds product answers in the local official-docs snapshot from colbymchenry/codegraph site/src/content/docs, and CLI interface answers in the bundled `codegraph --help` YAML.
-allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/*.py" *) Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(python "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
+allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # 同梱ファイル: using-codegraph.md（地図は files/status、流れは explore）/ cli-help.md（フラグ一次情報）/ output/（公式docs）/ output/cli/（--help YAML）
 # 前提:
 #   - コード探索には `codegraph` が PATH にあり、対象プロジェクトに `.codegraph/` 索引があること
@@ -14,16 +14,16 @@ meta:
   requires_repo_tools: none
   requires_env: none
   dependencies: PyYAML, gh
-  requires_install: npm i -g @colbymchenry/codegraph
+  requires_install: uv, npm i -g @colbymchenry/codegraph
   requires_hooks: none
   requires_skills: none
   status: stable
   description: CodeGraph 公式docsミラー、CLI --help YAML、MCP/CLI 実行時判断
-  version: 1.0.5
+  version: 1.0.6
 ---
 
-!`python "${CLAUDE_SKILL_DIR}/download_codegraph_docs.py"`
-!`uv run "${CLAUDE_SKILL_DIR}/generate_codegraph_help_yaml.py"`
+!`uv run "${CLAUDE_SKILL_DIR}/download_codegraph_docs.py" || echo "起動時の download に失敗しました。output/ に前回取得した内容があればそれを使えます。"`
+!`uv run "${CLAUDE_SKILL_DIR}/generate_codegraph_help_yaml.py" || echo "起動時の help YAML 生成に失敗しました。同梱の output/cli/help_result.yaml を使えます。"`
 
 # CodeGraph
 
@@ -45,4 +45,4 @@ meta:
    - 公開サイト: `https://colbymchenry.github.io/codegraph/<slug>/`（`.md` を除き末尾スラッシュ。例: `reference/cli.md` → `.../reference/cli/`）
    - `summary.md` に無い話題なら、その旨を伝え、必要なら上流を別途確認する
 
-強制再取得: docs は `python "${CLAUDE_SKILL_DIR}/download_codegraph_docs.py" --force`（メタは `output/_meta.json`）。CLI ヘルプは `uv run "${CLAUDE_SKILL_DIR}/generate_codegraph_help_yaml.py" --force`。
+強制再取得: docs は `uv run "${CLAUDE_SKILL_DIR}/download_codegraph_docs.py" --force`（メタは `output/_meta.json`）。CLI ヘルプは `uv run "${CLAUDE_SKILL_DIR}/generate_codegraph_help_yaml.py" --force`。

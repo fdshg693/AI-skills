@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """Download CodeGraph docs (site/src/content/docs/**/*.md) into output/ via `gh api`.
 
 Enumerates every Markdown file under the docs root recursively (the upstream

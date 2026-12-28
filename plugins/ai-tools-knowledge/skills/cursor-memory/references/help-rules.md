@@ -1,4 +1,11 @@
-# Rules
+---
+source: https://docs.grok.com/build/agents-window/help/customization/rules.md
+fetched_at: 2026-12-28
+---
+
+#### Customization
+
+# How do I write rules for agent?
 
 Rules give Agent persistent instructions for your project. They help Agent follow your coding style, patterns, and workflows every time, without you repeating yourself in chat.
 
@@ -10,13 +17,11 @@ A rule is a persistent set of instructions Agent follows while working in your p
 
 Project rules live in your codebase and are version-controlled. Your whole team benefits when you check them into git.
 
-1. Open the command palette:
-   - **Mac**: Press Cmd + Shift + P
-   - **Windows/Linux**: Press Ctrl + Shift + P
-2. Type "New Cursor Rule" and select it
-3. Give your rule a name (e.g., `react-patterns`)
+1. Open the command palette with `Cmd+Shift+P` / `Ctrl+Shift+P`, then type "Open Rules" and select it. Customize opens on Rules.
+2. Click **New** next to your project
+3. Give your rule a name in lowercase letters, numbers, and hyphens (e.g., `react-patterns`). Grok Build creates `.cursor/rules/react-patterns.mdc` and opens it.
 4. Write your instructions in markdown. For example:
-   ```md
+   ```text
    - Use TypeScript for all new files
    - Prefer functional components in React
    - Use snake_case for database columns
@@ -30,7 +35,7 @@ Project rules live in your codebase and are version-controlled. Your whole team 
 
 ## How do I set up user rules?
 
-User rules are global preferences that apply across all your projects. They sync with your Cursor account across devices.
+User rules are global preferences that apply across all your projects. They sync with your Grok Build account across devices.
 
 1. Open **Customize** in the sidebar
 2. Click **Rules**
@@ -38,9 +43,9 @@ User rules are global preferences that apply across all your projects. They sync
 
 ## How do I use AGENTS.md?
 
-Create an `AGENTS.md` file in your project root. Write instructions in plain markdown. Cursor picks it up automatically.
+Create an `AGENTS.md` file in your project root. Write instructions in plain markdown. Grok Build picks it up automatically.
 
-```md
+```text
 # Project instructions
 
 - Use TypeScript for all new files
@@ -59,22 +64,22 @@ For more control over when rules apply, use project rules in `.cursor/rules/` in
 
 ## How do I organize rule files?
 
-Keep all rules in a flat `.cursor/rules/` directory. Cursor discovers rules by scanning this folder, so nested subfolders work but a flat structure is simpler and easier to manage. Name files descriptively (e.g., `react-patterns.mdc`, `api-validation.mdc`).
+Keep all rules in a flat `.cursor/rules/` directory. Grok Build discovers rules by scanning this folder, so nested subfolders work but a flat structure is simpler and easier to manage. Name files descriptively (e.g., `react-patterns.mdc`, `api-validation.mdc`).
 
 For large projects, split rules into focused files instead of one long rule. Each file should cover a single concern, such as styling conventions, testing patterns, or API guidelines.
 
 ## Where are rules stored?
 
 - **Project rules** are stored in `.cursor/rules/` inside your project folder. They're version-controlled with git.
-- **User rules** in Cursor Settings are stored on your Cursor account. They apply across all your projects and sync when you sign in on another machine.
+- **User rules** in Grok Build Settings are stored on your Grok Build account. They apply across all your projects and sync when you sign in on another machine.
 - **User rule files** in `~/.cursor/rules` (Windows: `%USERPROFILE%\.cursor\rules`) stay on the machine and do not sync.
-- **Team rules** are stored on Cursor's servers and managed from the team dashboard. They sync automatically to all team members. Team rules support glob patterns, so you can scope a rule to specific file types (e.g., `**/*.py`).
+- **Team rules** are stored on Grok Build's servers and managed from the team dashboard. They sync automatically to all team members. Team rules support glob patterns, so you can scope a rule to specific file types (e.g., `**/*.py`).
 
 User rules and team rules are not included in profile exports. Signing in on a new machine syncs your account user rules.
 
 ## How do team rules work?
 
-Team and [Enterprise](https://cursor.com/docs/enterprise.md) plans can create and enforce rules across the entire organization from the [Cursor dashboard](https://cursor.com/dashboard/team-content).
+Team and [Enterprise](/build/agents-window/enterprise) plans can create and enforce rules across the entire organization from the [Grok Dashboard](https://grok.com/dashboard/rules).
 
 - **Enforced rules** are required for all members and can't be turned off in their settings.
 - **Optional rules** are enabled by default but members can disable them in **Customize** > **Rules**.
@@ -87,35 +92,29 @@ Team rules are free-form text. They don't use the folder structure of project ru
 
 The `.cursorrules` file in your project root is legacy and will be deprecated. To migrate:
 
-1. Create a new rule using the command palette: search for "New Cursor Rule"
+1. Create a new rule: run "Open Rules" from the command palette, then click **New** next to your project
 2. Copy your `.cursorrules` content into the new rule file
 3. Set the rule type to **Always Apply** (this matches the old behavior)
 4. Delete the `.cursorrules` file from your project root
 
-## How does CLAUDE.md work in Cursor?
+## How does CLAUDE.md work in Grok Build?
 
-Cursor reads `CLAUDE.md` files the same way it reads `AGENTS.md`. Place a `CLAUDE.md` file in your project root and Cursor picks it up automatically.
+Grok Build reads `CLAUDE.md` files the same way it reads `AGENTS.md`. Place a `CLAUDE.md` file in your project root and Grok Build picks it up automatically.
 
 `CLAUDE.md` files are always applied to every conversation, regardless of any `alwaysApply` frontmatter setting. This ensures compatibility with projects that also use Claude Code. If you need conditional rules, use project rules in `.cursor/rules/` instead.
 
 ## How do rules with the same name in different folders work?
 
-Cursor identifies rules by their full file path, not their name alone. Two rules with the same filename in different folders both apply if their conditions match. There are no conflicts or overrides based on filename.
+Grok Build identifies rules by their full file path, not their name alone. Two rules with the same filename in different folders both apply if their conditions match. There are no conflicts or overrides based on filename.
 
 ## What if a rule doesn't seem to apply?
 
 Check the rule type. For `Apply Intelligently`, make sure you've added a description so Agent knows when it's relevant. For `Apply to Specific Files`, verify the file pattern matches the files you're working with.
 
-Rules only apply to Agent (Chat). They do not apply to Tab completion or [Bugbot](https://cursor.com/docs/bugbot.md#rules) PR reviews.
+Rules only apply to Agent (Chat). They do not apply to Tab completion or [Bugbot](/build/agents-window/bugbot#rules) PR reviews.
 
 ## Related
 
-- [Rules reference](https://cursor.com/docs/rules.md)
-- [Skills](https://cursor.com/help/customization/skills.md)
-- [Ignore files](https://cursor.com/help/customization/ignore-files.md)
-
----
-
-## Sitemap
-
-[Overview of all docs pages](/llms.txt)
+- [Rules reference](/build/agents-window/rules)
+- [Skills](/build/agents-window/help/customization/skills)
+- [Ignore files](/build/agents-window/help/customization/ignore-files)

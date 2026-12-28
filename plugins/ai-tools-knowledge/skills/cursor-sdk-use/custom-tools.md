@@ -1,6 +1,6 @@
 # Custom tools を Python SDK から使う
 
-<!-- 2026-07-29 時点の https://cursor.com/docs/sdk/python.md#custom-tools に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
+<!-- 2026-12-28 時点の https://docs.grok.com/build/agents-window/sdk/python.md#custom-tools に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
 
 Custom tools は、**呼び出し元 Python プロセス上の関数**を local Agent にツールとして公開する仕組み。別途 MCP サーバーを立てずに、社内 API やローカル状態を Agent に渡せる。
 
@@ -61,6 +61,7 @@ class CustomTool:
     execute: Callable[[Mapping[str, Any], CustomToolContext], Any]
     description: str | None = None
     input_schema: Mapping[str, Any] | None = None
+    output_schema: Mapping[str, Any] | None = None  # モデルに見せるだけ。結果の検証はされない
 
 class CustomToolContext:
     tool_call_id: str | None = None

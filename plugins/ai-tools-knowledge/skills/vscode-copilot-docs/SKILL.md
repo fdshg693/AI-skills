@@ -6,12 +6,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: pyyaml
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: vscode-docs,github-copilot-docs,aim-cli
   status: stable
   description: no description
-  version: 1.0.9
+  version: 1.0.11
 ---
 
 # VS Code 内の GitHub Copilot 最新ドキュメント参照（抜粋版）
@@ -23,7 +23,7 @@ VS Code エディタに統合された GitHub Copilot 機能（Chat, Agent mode,
 ページ本文はこのスキルでは取らない（抜粋の URL を WebFetch する）。`generate_copilot_excerpt.py` と `verify_agent_relevance.py` は判定が目的で、実行すると索引や抜粋を aim 経由で OpenRouter に送る。料金が発生する。`OPENROUTER_API_KEY` が要る。
 
 - `--model` は利用者が略記を指定したときだけ渡す。省略時はその PC の aim の default に任せる。略記の choices は固定しない
-- `requires_install` の `uv tool install --editable tools/llm/aim` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
+- `requires_install` の `cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .` はこのリポジトリ専用。配布先に `tools/llm/aim` は無い。導入は aim の README を見る
 
 ## 手順
 

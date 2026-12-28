@@ -11,7 +11,7 @@ meta:
   requires_skills: claude-code-docs, writing-hooks, writing-skill
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 # Claude Code設定ファイルの編集
@@ -34,7 +34,7 @@ meta:
 - [ ] `defaultMode: "auto"`はProject/Local設定から書いても無視される（User設定`~/.claude/settings.json`に置く必要がある）
 - [ ] permissionsルールは複数スコープに書くと**マージされる**（他の設定キーのような上書きではない）
 - [ ] 秘密情報（APIキー・トークン）は`env`に直書きせず、`apiKeyHelper`等のヘルパースクリプト経由か、シェル側の環境変数を使う
-- [ ] Windows環境（このマシン）でシェル系フックやコマンドを設定に書く場合、パスの区切りやクオートに注意（詳細は writing-hooksスキルのWindows注意点を参照）
+- [ ] Windowsで使うシェル系フックやコマンドを設定に書く場合、パスの区切りやクオートに注意（詳細は writing-hooksスキルのWindows注意点を参照）
 - [ ] `.claude/settings.local.json`を手動で作成した場合は、自分で`.gitignore`に追加する（Claude Codeが自動作成した場合は自動でgitignoreされる）
 - [ ] サンドボックス（`sandbox.*`）や`disableBypassPermissionsMode`などセキュリティに関わる設定は、変更前にユーザーに意図を確認する
 

@@ -128,13 +128,15 @@ def aim_invocation_label(model: str | None) -> str:
 
 
 def aim_failure_line(stderr: str) -> str:
-    """One next step. Do not paste aim's usage text into the warning."""
+    """One next step. Do not paste aim's own message into the warning."""
     text = stderr or ""
     if "OPENROUTER_API_KEY" in text:
         return "OPENROUTER_API_KEY is missing or empty. Set it, then retry."
-    if "invalid choice" in text and "--model" in text:
+    if "未知のモデル略記です" in text or (
+        "モデル略記 '" in text and "は無効化 (enable: false) されています" in text
+    ):
         return (
-            "aim rejected --model as an invalid choice. "
+            "aim rejected --model: that nickname is unknown or disabled. "
             "Run `aim --list-models` and pass one of those nicknames."
         )
     return "aim failed. See the aim README, then retry."

@@ -4,8 +4,11 @@
 使い方:
   python pr-create.py [--draft] [--base <branch>] [--title <title>] [--body <body>|--body-file <path>]
                       [--skip-submodule-check]
+宛先:
+  GH_REPO か `gh repo set-default` の設定。origin と違えば fork からの PR として作る。
+  origin が fork で宛先が未設定なら、推測せずに中断する
 省略時:
-  base   : デフォルトブランチ（gh repo view から取得）
+  base   : 宛先リポジトリのデフォルトブランチ
   title  : base との差分が 1 コミットならその件名。2 コミット以上なら --title 必須
   body   : 空（gh がコミット履歴から生成）
 事前チェック:
@@ -26,7 +29,18 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pr_common import run, run_json, current_branch, default_branch, run_cli
+from pr_common import (
+    PrCheckError,
+    configured_repo,
+    current_branch,
+    default_branch,
+    open_prs,
+    remote_repo,
+    repo_info,
+    run,
+    run_cli,
+    run_json,
+)
 
 
 def changed_submodules(base_ref: str) -> list[tuple[str, str]]:
@@ -62,6 +76,63 @@ def unpushed_submodules(base_ref: str) -> list[str]:
     return problems
 
 
+def resolve_target() -> tuple[dict | None, dict | None]:
+    """(origin の情報, 宛先の情報)。宛先は origin と違うリポジトリのときだけ返す。
+
+    origin を gh で調べられなければ (None, None)。呼び出し側は宛先の解決を gh に任せる。
+    """
+    name = remote_repo("origin")
+    origin = repo_info(name) if name else None
+    if not origin:
+        return None, None
+
+    configured = configured_repo()
+    if not configured:
+        if not origin["isFork"]:
+            return origin, None
+        parent = origin.get("parent") or {}
+        parent_name = f"{parent['owner']['login']}/{parent['name']}" if parent else "OWNER/REPO"
+        raise PrCheckError(
+            f"origin（{origin['nameWithOwner']}）は fork ですが、PR の宛先が決まっていません。"
+            "宛先をユーザーに確認し、次のどちらかを設定してから再実行してください:\n"
+            f"  本家宛て: gh repo set-default {parent_name}\n"
+            "    （remote が無ければ先に git remote add upstream "
+            f"https://github.com/{parent_name}.git）\n"
+            f"  fork 内: gh repo set-default {origin['nameWithOwner']}"
+        )
+
+    target = repo_info(configured)
+    if not target:
+        raise PrCheckError(f"PR の宛先 {configured} を gh で確認できません")
+    if target["nameWithOwner"] == origin["nameWithOwner"]:
+        return origin, None
+    if origin["isInOrganization"]:
+        raise PrCheckError(
+            f"organization が持つ fork（{origin['nameWithOwner']}）からの PR は "
+            "gh pr create が対応していません。Web で作成してください"
+        )
+    return origin, target
+
+
+def find_remote(target: dict) -> str:
+    """宛先リポジトリを指す remote の名前。"""
+    names = [n for n in run(["git", "remote"]).stdout.split() if n != "origin"]
+    repos = {n: remote_repo(n) for n in names}
+    wanted = target["nameWithOwner"]
+    for name, repo in repos.items():
+        if repo and repo.lower() == wanted.lower():
+            return name
+    # URL に改名前の名前が残っている場合
+    for name, repo in repos.items():
+        info = repo_info(repo) if repo else None
+        if info and info["nameWithOwner"] == wanted:
+            return name
+    raise PrCheckError(
+        f"PR の宛先 {wanted} を指す remote がありません。追加してから再実行してください:\n"
+        f"  git remote add upstream https://github.com/{wanted}.git"
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="pr-create.py")
     parser.add_argument("--draft", action="store_true")
@@ -81,8 +152,11 @@ def main() -> int:
         print("現在のブランチを特定できません（detached HEAD?）", file=sys.stderr)
         return 1
 
-    default = default_branch()
-    if branch == default:
+    origin, target = resolve_target()
+    info = target or origin
+    default = info["defaultBranchRef"]["name"] if info else default_branch()
+    # fork からは、既定ブランチと同名のブランチでも宛先が別なので PR を作れる
+    if branch == default and not target:
         print(f"デフォルトブランチ({default})からはPRを作れません", file=sys.stderr)
         return 1
 
@@ -93,32 +167,42 @@ def main() -> int:
             file=sys.stderr,
         )
 
-    existing = run_json(
-        ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number,url"]
-    )
+    owner = origin["nameWithOwner"].split("/")[0] if origin else ""
+    if info:
+        existing = [
+            {"number": pr["number"], "url": pr["html_url"]}
+            for pr in open_prs(info["nameWithOwner"], owner, branch)
+        ]
+    else:
+        existing = run_json(
+            ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number,url"]
+        )
     if existing:
         print(f"既にオープンなPRが存在します: {json.dumps(existing[0])}", file=sys.stderr)
         return 1
 
     base = args.base or default
     run(["git", "fetch", "--quiet", "origin"], check=False)
+    base_remote = "origin"
+    if target:
+        base_remote = find_remote(target)
+        run(["git", "fetch", "--quiet", base_remote])
+    base_ref = f"{base_remote}/{base}"
 
-    commits = run(
-        ["git", "log", "--oneline", f"origin/{base}..HEAD"], check=False
-    ).stdout.splitlines()
+    commits = run(["git", "log", "--oneline", f"{base_ref}..HEAD"], check=False).stdout.splitlines()
     if not commits:
-        print(f"origin/{base} との差分コミットがありません", file=sys.stderr)
+        print(f"{base_ref} との差分コミットがありません", file=sys.stderr)
         return 1
     if len(commits) > 1 and not args.title:
         print(
-            f"origin/{base} との差分が {len(commits)} コミットあります。"
+            f"{base_ref} との差分が {len(commits)} コミットあります。"
             "全体を表す --title を指定してください:\n" + "\n".join(commits),
             file=sys.stderr,
         )
         return 1
 
     if not args.skip_submodule_check:
-        problems = unpushed_submodules(f"origin/{base}")
+        problems = unpushed_submodules(base_ref)
         if problems:
             print(
                 "サブモジュールのポインタ先がリモートにありません。先にサブモジュール側を push してください:\n"
@@ -144,7 +228,14 @@ def main() -> int:
             print(f"ローカルが origin/{branch} より {ahead} コミット先行。push します...")
             subprocess.run(["git", "push", "origin", branch], check=True)
 
-    gh_args = ["gh", "pr", "create", "--head", branch, "--base", base]
+    head = f"{owner}:{branch}" if target else branch
+    gh_args = ["gh", "pr", "create", "--head", head, "--base", base]
+    if target:
+        gh_args += ["-R", target["nameWithOwner"]]
+        print(f"fork からの PR: {origin['nameWithOwner']} → {target['nameWithOwner']}")
+    elif origin and not configured_repo() and len(run(["git", "remote"]).stdout.split()) > 1:
+        # remote が複数あると gh が origin 以外を宛先に選ぶことがある
+        gh_args += ["-R", remote_repo("origin")]
     if args.draft:
         gh_args.append("--draft")
 
