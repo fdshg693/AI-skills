@@ -17,7 +17,7 @@ meta:
   requires_skills: claude-cli-docs, claude-code-docs
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 # Claude CLI 非対話実行
@@ -28,7 +28,7 @@ Claude Code CLI（`claude`）を、`-p`/`--print`による単発の非対話実�
 
 実行前に`claude --version`でCLIが使えることを確認する。コマンドが見つからない場合は、インストール・PATH設定・認証をユーザーに案内し、未認証のまま実行しない。
 
-CLIのオプションや現在のモデルIDに不確実さがある場合は、[claude-cli-docs](../claude-cli-docs/SKILL.md)を使って`claude --help`の実出力を確認する。Claude Codeの設定・機能の仕様確認には[claude-code-docs](../claude-code-docs/SKILL.md)を使う。
+CLIのオプションや現在のモデルIDに不確実さがある場合は、[claude-cli-docs](../claude-cli-docs/SKILL.md)を使って`claude --help`の実出力を確認する。終了コード・`--resume`・権限モードごとに通る操作など、`claude -p`の実際の挙動は[headless-findings.md](../claude-cli-docs/headless-findings.md)にある。Claude Codeの設定・機能の仕様確認には[claude-code-docs](../claude-code-docs/SKILL.md)を使う。
 
 ## モデル選択
 

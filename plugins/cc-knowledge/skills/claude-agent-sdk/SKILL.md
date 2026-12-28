@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.8
 ---
 
 # Claude Agent SDK
@@ -21,6 +21,7 @@ Claude Agent SDKを使う案件では、まず対象言語を判定し、対応�
 
 - Python: `${CLAUDE_SKILL_DIR}/python.md`
 - Node.js / TypeScript: `${CLAUDE_SKILL_DIR}/node.md`
+- Python で権限の関門・再開・割り込み・費用を扱うとき: `${CLAUDE_SKILL_DIR}/python-findings.md`（公式に無い、または読み落としやすい挙動の実測。版と条件付き）
 
 起動時に次のコマンドが自動実行され、`llms.txt` 索引だけが24時間キャッシュ付きで更新される。`scripts/webref_cli.py` は標準ライブラリだけなので PEP 723 は付けない。取得に失敗しても、この本文はそのまま使える。
 

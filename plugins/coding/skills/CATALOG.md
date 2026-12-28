@@ -59,7 +59,7 @@ meta:
   requires_skills: none
   status: stable
   description: 現在のブランチのPR作成・状態確認・マージとGitHub Actionsのrun一覧・詳細・手動実行
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 - learning-codebase
