@@ -1,6 +1,6 @@
-# Cursor Python SDK — excerpt (MCP / Subagents / Custom tools / Hooks / config)
+# Grok Build Python SDK — excerpt (MCP / Subagents / Custom tools / Hooks / config)
 
-<!-- Snapshot date: 2026-07-29. Source: https://cursor.com/docs/sdk/python.md -->
+<!-- Snapshot date: 2026-12-28. Source: https://docs.grok.com/build/agents-window/sdk/python.md -->
 <!-- This is a curated excerpt for cursor-sdk-use companions. Prefer cursor-docs for freshness. -->
 
 ## MCP servers
@@ -47,15 +47,15 @@ Flat dictionaries (`{"type": "http", "url": ...}` and `{"type": "stdio", "comman
 4. Project servers from `.cursor/mcp.json`, if `local.setting_sources` includes `"project"`.
 5. User servers from `~/.cursor/mcp.json`, if `local.setting_sources` includes `"user"`.
 
-Without `local.setting_sources`, only inline servers are loaded. If a local MCP server requires OAuth login, the SDK can reuse a saved login from the Cursor app, but it cannot open a browser to sign you in.
+Without `local.setting_sources`, only inline servers are loaded. If a local MCP server requires OAuth login, the SDK can reuse a saved login from the Grok Build app, but it cannot open a browser to sign you in.
 
 **Cloud agents** load servers from:
 
 1. `mcp_servers` on `agent.send()`. Fully replaces creation-time servers for that run (not merged).
 2. `mcp_servers` on `Agent.create()`. Used when no per-send override is provided.
-3. Your user and team MCP servers from [cursor.com/agents](https://cursor.com/agents).
+3. Your user and team MCP servers from [the Grok Build web app](https://cursor.com/agents).
 
-If an inline server doesn't include `auth` or `headers` and you've previously authorized that server URL on cursor.com/agents, runs authenticated with a personal API token reuse those OAuth tokens automatically. Service account API keys cannot fall back to user auth as they are not associated with a user.
+If an inline server doesn't include `auth` or `headers` and you've previously authorized that server URL in the web app, runs authenticated with a personal API token reuse those OAuth tokens automatically. Service account API keys cannot fall back to user auth as they are not associated with a user.
 
 `local.setting_sources` does not apply to cloud agents.
 
@@ -63,9 +63,9 @@ If an inline server doesn't include `auth` or `headers` and you've previously au
 
 Cloud agents accept authenticated MCP configs inline too. Cloud MCP supports HTTP and stdio transports. Use HTTP `headers` for static API keys or Bearer tokens. Use HTTP `auth` for OAuth-protected servers. Use stdio `env` when the server runs inside the cloud VM and reads credentials from environment variables.
 
-- HTTP `headers` and `auth` are handled by Cursor's backend. Sensitive fields are redacted and do not enter the VM.
+- HTTP `headers` and `auth` are handled by Grok Build's backend. Sensitive fields are redacted and do not enter the VM.
 - Stdio `env` values are passed into the VM because the server runs there. Treat them like any other runtime secret.
-- OAuth for MCP servers configured on cursor.com/agents stays per-user, even for team-level servers.
+- OAuth for MCP servers configured in the web app stays per-user, even for team-level servers.
 
 ## Subagents
 
@@ -98,6 +98,19 @@ Subagents committed to the repo at `.cursor/agents/*.md` (with `name`, `descript
 ### Nested subagents
 
 Subagents can spawn their own subagents, within a nesting limit. When a subagent uses the `Agent` tool, it reaches the same subagent executor the parent has, so a parent can delegate to a subagent that delegates further. Each level sees the same set of named subagents. The top-level agent and its direct subagents can launch subagents, but a subagent launched by another subagent can't launch further ones.
+
+### Background subagents
+
+When the agent runs a subagent in the background, the subagent's result returns to the parent as a follow-up turn on the same run instead of being dropped when the parent turn ends. `run.messages()` keeps yielding through those turns, and `run.wait()` returns after them. Local agents only.
+
+## Restricting the toolset
+
+`tools` allowlists the built-in tools offered to the model; `disallowed_tools` removes tools and keeps the rest, including tools added to the platform after your SDK version was released. Both are local agents only for now, and neither persists on the agent: pass them again on resume to keep the restriction.
+
+- Omitting `tools` offers the standard toolset for the selected model; `tools=[]` offers no built-in tools, so the model can only respond with text.
+- Both fields accept public names (`"read"`, `"edit"`, `"task"`, `"webSearch"`, ...) and the capability groups `"shell"` and `"mcp"`. Unknown names raise `BadRequestError` at creation.
+- Deny wins: a tool must be in `tools` (when set) and not in `disallowed_tools` to be offered.
+- Disallowing `"mcp"` also removes custom tools. Disallowing `"task"` prevents subagents; otherwise subagents keep their own curated toolsets.
 
 ## Custom tools
 
@@ -132,7 +145,7 @@ with Agent.create(
     agent.send("Is the checkout service healthy?").wait()
 ```
 
-`execute` receives the parsed arguments and a `CustomToolContext` with `tool_call_id` when available. It can return a string, a JSON-compatible value, or a mapping with a `content` list. Custom tools are local agents only.
+`execute` receives the parsed arguments and a `CustomToolContext` with `tool_call_id` when available. It can return a string, a JSON-compatible value, or a mapping with a `content` list. `output_schema` declares a JSON Schema for the tool's structured result, advertised to the model as the tool's MCP `outputSchema`; results are not validated against it. Custom tools are local agents only.
 
 ## Hooks
 
@@ -141,26 +154,29 @@ Hooks are file-based only. There is no programmatic hook callback. Hooks are a p
 - **Local:** Add `.cursor/hooks.json` to the repo passed as `local.cwd`, or add `~/.cursor/hooks.json` for user-level hooks.
 - **Cloud:** Commit `.cursor/hooks.json` and its scripts to the repo passed in `cloud.repos`. SDK-created cloud agents load project hooks automatically. On Enterprise plans, they also run team hooks and enterprise-managed hooks.
 
-See [Hooks](https://cursor.com/docs/hooks.md) for the configuration format and [Cloud Agents hooks support](https://cursor.com/docs/cloud-agent.md#hooks-support) for cloud behavior.
+See [Hooks](https://docs.grok.com/build/agents-window/hooks.md) for the configuration format and [Cloud Agents hooks support](https://docs.grok.com/build/agents-window/cloud-agent.md#hooks-support) for cloud behavior.
 
 ## Agent / Local / definition fields (excerpt)
 
 ### AgentOptions (selected)
 
-| Property      | Type                                                 | Description                    |
-| ------------- | ---------------------------------------------------- | ------------------------------ |
-| `mcp_servers` | `Mapping[str, McpServerConfig]`                      | Inline MCP server definitions. |
-| `agents`      | `Mapping[str, AgentDefinition \| Mapping[str, Any]]` | Subagent definitions.          |
+| Property           | Type                                                 | Description                                                      |
+| ------------------ | ---------------------------------------------------- | ---------------------------------------------------------------- |
+| `mcp_servers`      | `Mapping[str, McpServerConfig]`                      | Inline MCP server definitions.                                   |
+| `agents`           | `Mapping[str, AgentDefinition \| Mapping[str, Any]]` | Subagent definitions.                                            |
+| `tools`            | `Sequence[str]`                                      | Only the listed built-in tools are offered. Local agents only.   |
+| `disallowed_tools` | `Sequence[str]`                                      | Removes the listed built-in tools. Deny wins. Local agents only. |
 
 ### LocalAgentOptions (selected)
 
-| Property          | Type                                  | Description                                                        |
-| ----------------- | ------------------------------------- | ------------------------------------------------------------------ |
-| `cwd`             | path(s)                               | Workspace path or paths.                                           |
-| `setting_sources` | `Sequence[SettingSource]`             | `"project"`, `"user"`, `"team"`, `"mdm"`, `"plugins"`, or `"all"`. |
-| `sandbox_options` | `SandboxOptions \| Mapping`           | Local sandbox options.                                             |
-| `auto_review`     | `bool`                                | Route local tool calls through Auto-review when supported.         |
-| `custom_tools`    | `Mapping[str, CustomTool \| Mapping]` | Custom tools for local agents.                                     |
+| Property          | Type                                  | Description                                                                           |
+| ----------------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `cwd`             | `str \| os.PathLike`                  | Primary working directory. Multi-entry lists are rejected; use `dirs` for multi-root. |
+| `dirs`            | `Sequence[str \| os.PathLike]`        | Additional workspace folders for multi-root setups.                                   |
+| `setting_sources` | `Sequence[SettingSource]`             | `"project"`, `"user"`, `"team"`, `"mdm"`, `"plugins"`, or `"all"`.                    |
+| `sandbox_options` | `SandboxOptions \| Mapping`           | Local sandbox options.                                                                |
+| `auto_review`     | `bool`                                | Route local tool calls through Auto-review when supported.                            |
+| `custom_tools`    | `Mapping[str, CustomTool \| Mapping]` | Custom tools for local agents.                                                        |
 
 ### AgentDefinition
 
@@ -179,6 +195,7 @@ class CustomTool:
     execute: Callable[[Mapping[str, Any], CustomToolContext], Any]
     description: str | None = None
     input_schema: Mapping[str, Any] | None = None
+    output_schema: Mapping[str, Any] | None = None
 
 class CustomToolContext:
     tool_call_id: str | None = None
@@ -191,6 +208,6 @@ class CustomToolContext:
 ## Known limitations (excerpt)
 
 - Inline MCP servers are not persisted across `Agent.resume()`. Pass them again on resume if needed.
-- Custom tools (`local.custom_tools`) are local agents only.
+- Custom tools (`local.custom_tools`) and toolset restrictions (`tools`, `disallowed_tools`) are local agents only. The restrictions don't persist on the agent; pass them again on resume.
 - `local.setting_sources` (and the file-based MCP and subagent paths it gates) does not apply to cloud agents. Cloud always loads `project`, `team`, and `plugins`.
 - Hooks are file-based only (`.cursor/hooks.json`). No programmatic callbacks.

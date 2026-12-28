@@ -1,6 +1,6 @@
 # MCP を Python SDK から使う
 
-<!-- 2026-07-29 時点の https://cursor.com/docs/sdk/python.md#mcp-servers に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
+<!-- 2026-12-28 時点の https://docs.grok.com/build/agents-window/sdk/python.md#mcp-servers に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
 
 MCP サーバーは inline 定義、プロジェクト/ユーザー設定、プラグイン、ダッシュボード設定から載る。ランタイム（local / cloud）で読み込み元が違う。
 
@@ -68,7 +68,7 @@ with Agent.create(
     agent.send("Use project MCP tools to inspect the issue tracker").wait()
 ```
 
-OAuth 必須の local MCP は、SDK がブラウザログインを開けない。Cursor アプリで保存済みの資格情報に依存する。
+OAuth 必須の local MCP は、SDK がブラウザログインを開けない。Grok Build アプリで保存済みの資格情報に依存する。
 
 ### Cloud
 
@@ -112,7 +112,7 @@ with Agent.create(
 
 秘密情報の扱い:
 
-- HTTP の `headers` / `auth` → Cursor バックエンドが処理し、機密は VM に入る前に redact
+- HTTP の `headers` / `auth` → Grok Build のバックエンドが処理し、機密は VM に入る前に redact
 - stdio の `env` → **VM に渡る**。ランタイム秘密情報として扱う
 - Service account キーは、ユーザー個人の OAuth フォールバックに使えない
 

@@ -1,25 +1,29 @@
+---
+source: https://docs.grok.com/build/agents-window/rules.md
+fetched_at: 2026-12-28
+---
+
+#### Customize
+
 # Rules
+
+> [!NOTE]
+> On the other surface
+>
+> This page covers the Agents Window. For the Terminal UI, see [AGENTS.md and rules in the Terminal UI](/build/features/project-rules).
 
 Rules provide system-level instructions to Agent. They bundle prompts, scripts, and more together, making it easy to manage and share workflows across your team.
 
-Cursor supports four types of rules:
+Grok Build supports four types of rules:
 
-### Project Rules
+**Project Rules** — Stored in .cursor/rules, version-controlled and scoped to your codebase.
 
-Stored in `.cursor/rules`, version-controlled and scoped to your codebase.
+**User Rules** — Global to your Grok Build environment. Used by Agent (Chat).
 
-### User Rules
+**Team Rules** — Team-wide rules managed from the dashboard. Available on Team and Enterprise plans.
 
-Global to your Cursor environment. Used by Agent (Chat).
-
-### Team Rules
-
-Team-wide rules managed from the dashboard. Available on Team and [Enterprise](https://cursor.com/docs/enterprise.md) plans.
-
-### AGENTS.md
-
-Agent instructions in markdown format. Simple alternative to
-`.cursor/rules`.
+**AGENTS.md** — Agent instructions in markdown format. Simple alternative to
+.cursor/rules.
 
 ## How rules work
 
@@ -39,7 +43,7 @@ Use project rules to:
 
 ### Rule file structure
 
-Each rule is an `.mdc` file that you can name anything you want. Project rules must use the `.mdc` extension. A plain `.md` file in `.cursor/rules` is ignored by the rules system because it has no frontmatter to specify `description`, `globs`, and `alwaysApply`. If you prefer plain markdown, use [AGENTS.md](https://cursor.com/docs/rules.md#agentsmd) instead.
+Each rule is an `.mdc` file that you can name anything you want. Project rules must use the `.mdc` extension. A plain `.md` file in `.cursor/rules` is ignored by the rules system because it has no frontmatter to specify `description`, `globs`, and `alwaysApply`. The Terminal UI treats the same directory differently: it reads every `*.md` file in `.grok/rules/`, and reads the `*.md` files in `.cursor/rules/` and `.claude/rules/` for compatibility, loading each one in full every session. So a `.md` file you put in `.cursor/rules` is ignored in the Agents Window and loaded in the Terminal UI. The Terminal UI also reads the `.mdc` rules on this page, except those in subfolders. If you prefer plain markdown, use [AGENTS.md](#agentsmd) instead.
 
 ```bash
 .cursor/rules/
@@ -69,7 +73,9 @@ Under the hood, the three frontmatter fields interact to determine when a rule i
 | `false`       | provided      | omitted  | Agent reads the description and pulls the rule in when relevant. |
 | `false`       | omitted       | omitted  | Included only when you `@`-mention the rule in chat.             |
 
-```md title="Always applied"
+Always applied
+
+```text
 ---
 alwaysApply: true
 ---
@@ -80,7 +86,9 @@ alwaysApply: true
 - Never modify generated files in the `dist/` or `build/` directories
 ```
 
-```md title="Auto-attached by file pattern"
+Auto-attached by file pattern
+
+```text
 ---
 globs: src/components/**/*.tsx
 alwaysApply: false
@@ -94,7 +102,9 @@ alwaysApply: false
   instead of threading data through multiple layers
 ```
 
-```md title="Agent-selected based on description"
+Agent-selected based on description
+
+```text
 ---
 description: RPC service conventions and patterns for the backend
 alwaysApply: false
@@ -109,7 +119,9 @@ alwaysApply: false
   creating a new service
 ```
 
-```md title="Manual — only via @-mention"
+Manual—only via @-mention
+
+```text
 ---
 alwaysApply: false
 ---
@@ -124,7 +136,7 @@ alwaysApply: false
 
 ### Referencing files from a rule
 
-Rule content reaches Agent as written. A file mention like `@migration-template.sql` tells Agent where to look, and Agent reads the file with its tools when it needs the content. The file's contents are not inlined into the prompt, and this is the same in the editor, the CLI, and Cloud Agents. Put anything that must always be in context directly in the rule body.
+Rule content reaches Agent as written. A file mention like `@migration-template.sql` tells Agent where to look, and Agent reads the file with its tools when it needs the content. The file's contents are not inlined into the prompt, and this is the same in the editor, the Grok Build TUI, and Cloud Agents. Put anything that must always be in context directly in the rule body.
 
 ### Glob pattern examples
 
@@ -146,7 +158,18 @@ Use `globs` to scope a rule to specific files or directories. Separate multiple 
 There are two ways to create rules:
 
 - **`/create-rule` in chat**: Type `/create-rule` in Agent and describe what you want. Agent generates the rule file with proper frontmatter and saves it to `.cursor/rules`.
-- **From Customize**: Open **Customize** in the sidebar, go to **Rules**, and click **Add Rule**. This creates a new rule file in `.cursor/rules`. From Customize you can see all rules and their status.
+- **From Customize**: Open **Customize** in the sidebar, go to **Rules**, and click **New** next to your project. This creates a new rule file in `.cursor/rules`. From Customize you can see all rules and their status.
+
+## How rules differ on the two surfaces
+
+Rules work differently on each surface. These are real per-surface differences, not documentation drift.
+
+|                                | Agents Window                                                                                  | Terminal UI                                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Files read                     | `.mdc` files in `.cursor/rules`                                                                | `*.md` files in `.grok/rules/`, plus `*.md` and `.mdc` files in `.cursor/rules/` and `*.md` files in `.claude/rules/` for compatibility                             |
+| Plain `.md` in `.cursor/rules` | Ignored: no frontmatter to carry `description`, `globs`, or `alwaysApply`                      | Read                                                                                                                                                                |
+| `.mdc` in `.cursor/rules`      | Read                                                                                           | Read, except in subfolders                                                                                                                                          |
+| Activation                     | Four rule types: always, auto-attached by `globs`, agent-requested by `description`, or manual | `.md` and always-apply `.mdc` rules load every session, in full. `.mdc` rules with `globs` or a `description` load as a pointer to the file; manual ones don't load |
 
 ## Best practices
 
@@ -166,7 +189,9 @@ Good rules are focused, actionable, and scoped.
 - **Adding instructions for edge cases that rarely apply**: Keep rules focused on patterns you use frequently.
 - **Duplicating what's already in your codebase**: Point to canonical examples instead of copying code.
 
-Start simple. Add rules only when you notice Agent making the same mistake repeatedly. Don't over-optimize before you understand your patterns.
+> [!TIP]
+>
+> Start simple. Add rules only when you notice Agent making the same mistake repeatedly. Don't over-optimize before you understand your patterns.
 
 Check your rules into git so your whole team benefits. When you see Agent make a mistake, update the rule. You can even tag `@cursor` on a GitHub issue or PR to have Agent update the rule for you.
 
@@ -174,7 +199,7 @@ Check your rules into git so your whole team benefits. When you see Agent make a
 
 Each rule is a markdown file with frontmatter metadata and content. The frontmatter metadata is used to control how the rule is applied. The content is the rule itself.
 
-```markdown
+```text
 ---
 description: "This rule provides standards for frontend components and API validation"
 alwaysApply: false
@@ -183,11 +208,11 @@ alwaysApply: false
 ...rest of the rule content
 ```
 
-If alwaysApply is true, the rule will be applied to every chat session. Otherwise, the description of the rule will be presented to the Cursor Agent to decide if it should be applied.
+If alwaysApply is true, the rule will be applied to every chat session. Otherwise, the description of the rule will be presented to the Grok Build Agent to decide if it should be applied.
 
 ## Examples
 
-### Standards for frontend components and API validation
+**Standards for frontend components and API validation**
 
 This rule provides standards for frontend components:
 
@@ -205,7 +230,7 @@ In API directory:
 - Define return types with zod schemas
 - Export types generated from schemas
 
-### Templates for Express services and React components
+**Templates for Express services and React components**
 
 This rule provides a template for Express services:
 
@@ -223,7 +248,7 @@ React components should follow the layout in `@component-template.tsx`:
 - Component as named export
 - Styles at bottom
 
-### Automating development workflows and documentation generation
+**Automating development workflows and documentation generation**
 
 This rule automates app analysis:
 
@@ -241,7 +266,7 @@ Help draft documentation by:
 - Analyzing README.md
 - Generating markdown documentation
 
-### Adding a new setting in Cursor
+**Adding a new setting in Grok Build**
 
 First create a property to toggle in `@reactiveStorageTypes.ts`.
 
@@ -249,7 +274,7 @@ Add default value in `INIT_APPLICATION_USER_PERSISTENT_STORAGE` in `@reactiveSto
 
 For beta features, add toggle in `@settingsBetaTab.tsx`, otherwise add in `@settingsGeneralTab.tsx`. Toggles can be added as `<SettingsSubSection>` for general checkboxes. Look at the rest of the file for examples.
 
-```jsx
+```text
 <SettingsSubSection
   label="Your feature name"
   description="Your feature description"
@@ -268,7 +293,7 @@ For beta features, add toggle in `@settingsBetaTab.tsx`, otherwise add in `@sett
 
 To use in the app, import reactiveStorageService and use the property:
 
-```js
+```javascript customLanguage="javascriptWithoutSDK"
 const flagIsEnabled =
   vsContext.reactiveStorageService.applicationUserPersistentStorage
     .myNewProperty;
@@ -276,41 +301,45 @@ const flagIsEnabled =
 
 Examples are available from providers and frameworks. Community-contributed rules are found across crowdsourced collections and repositories online.
 
-## Team Rules
+## Team rules
 
-Team and [Enterprise](https://cursor.com/docs/enterprise.md) plans can create and enforce rules across their entire organization from the [Cursor dashboard](https://cursor.com/dashboard/team-content). Admins can configure whether or not each rule is required for team members.
+Team and [Enterprise](/build/agents-window/enterprise) plans can create and enforce rules across their entire organization from the [Grok Dashboard](https://grok.com/dashboard/rules). Admins can configure whether or not each rule is required for team members.
 
 Team Rules work alongside other rule types and take precedence to ensure organizational standards are maintained across all projects. They provide a powerful way to ensure consistent coding standards, practices, and workflows across your entire team without requiring individual setup or configuration.
 
-### Managing Team Rules
+### Managing team rules
 
-Team administrators can create and manage rules directly from the Cursor dashboard:
+Team administrators can create and manage rules directly from the Grok Dashboard:
 
-![Empty team rules dashboard where team administrators can add new rules](/docs-static/images/context/rules/team-rules-empty.png)
+\[Figure: Empty team rules dashboard where team administrators can add new rules]
 
 Once team rules are created, they automatically apply to all team members and are visible in the dashboard:
 
-![Team rules dashboard showing a single team rule that will be enforced for all team members](/docs-static/images/context/rules/team-rules-1.png)
+\[Figure: Team rules dashboard showing a single team rule, React + GraphQL, enforced for all team members]
 
 ### Activation and enforcement
 
 - **Enable this rule immediately**: When checked, the rule is active as soon as you create it. When unchecked, the rule is saved as a draft and does not apply until you enable it later.
 - **Enforce this rule**: When enabled, the rule is required for all team members and cannot be disabled in Customize. When not enforced, team members can toggle the rule off under **Team Rules** in Customize.
 
-By default, non‑enforced Team Rules can be disabled by users. Use Enforce this rule to prevent that.
+> [!NOTE]
+>
+> By default, non‑enforced Team Rules can be disabled by users. Use **Enforce this rule** to prevent that.
 
-### Format and how Team Rules are applied
+### Format and how team rules are applied
 
 - **Content**: Team Rules are free‑form text. They do not use the folder structure of Project Rules.
 - **Glob patterns**: Team Rules support glob patterns for file-scoped application. When a glob pattern is set (e.g., `**/*.py`), the rule only applies when matching files are in context. Rules without a glob pattern apply to every conversation.
 - **Where they apply**: When a Team Rule is enabled (and not disabled by the user, unless enforced), it is included in the model context for Agent (Chat) across all repositories and projects for that team.
 - **Precedence**: Rules are applied in this order: **Team Rules → Project Rules → User Rules**. All applicable rules are merged; earlier sources take precedence when guidance conflicts.
 
-Some teams use enforced rules as part of internal compliance workflows. While this is supported, AI guidance should not be your only security control.
+> [!NOTE]
+>
+> Some teams use enforced rules as part of internal compliance workflows. While this is supported, AI guidance should not be your only security control.
 
 ## Importing rules from a repository
 
-Rules aren't imported on their own. To bring rules in from a GitHub repository, package them in a [plugin](https://cursor.com/docs/plugins.md) and publish that plugin through a marketplace: import the repository in **Customize** with **From GitHub Repository** (the repository needs a `.cursor-plugin/marketplace.json`), or add it as a [team marketplace](https://cursor.com/docs/plugins.md#add-a-team-marketplace), then [install the plugin](https://cursor.com/docs/plugins.md#installing-plugins). The rules arrive with the plugin and appear in Customize alongside your other rules.
+Rules aren't imported on their own. To bring rules in from a GitHub repository, package them in a [plugin](/build/agents-window/plugins) and publish that plugin through a marketplace: import the repository in **Customize** with **From GitHub Repository** (the repository needs a `.cursor-plugin/marketplace.json`), or add it as a [team marketplace](/build/agents-window/plugins#add-a-team-marketplace), then [install the plugin](/build/agents-window/plugins#installing-plugins). The rules arrive with the plugin and appear in Customize alongside your other rules.
 
 ## AGENTS.md
 
@@ -318,9 +347,9 @@ Rules aren't imported on their own. To bring rules in from a GitHub repository, 
 
 Unlike Project Rules, `AGENTS.md` is a plain markdown file without metadata or complex configurations. It's perfect for projects that need simple, readable instructions without the overhead of structured rules.
 
-Cursor supports AGENTS.md in the project root and subdirectories.
+Grok Build supports AGENTS.md in the project root and subdirectories.
 
-```markdown
+```text
 # Project Instructions
 
 ## Code Style
@@ -337,7 +366,7 @@ Cursor supports AGENTS.md in the project root and subdirectories.
 
 ### Improvements
 
-### Nested AGENTS.md support
+**Nested AGENTS.md support**
 
 Nested `AGENTS.md` support in subdirectories is now available. You can place `AGENTS.md` files in any subdirectory of your project, and they will be automatically applied when working with files in that directory or its children.
 
@@ -356,38 +385,32 @@ project/
 
 Instructions from nested `AGENTS.md` files are combined with parent directories, with more specific instructions taking precedence.
 
-## User Rules
+## User rules
 
 User Rules are global preferences defined in **Customize → Rules** that apply across all projects. They are used by Agent (Chat) and are perfect for setting preferred communication style or coding conventions:
 
-```md
+```text
 Please reply in a concise style. Avoid unnecessary repetition or filler language.
 ```
 
 ## FAQ
 
-### Why isn't my rule being applied?
+**Why isn't my rule being applied?**
 
 Check the rule type. For `Apply Intelligently`, ensure a description is defined. For `Apply to Specific Files`, ensure the file pattern matches referenced files.
 
-### Can rules reference other rules or files?
+**Can rules reference other rules or files?**
 
-Yes. Mention a file by path, for example `@service-template.ts`, and Agent reads it with its tools when the rule applies and it needs the content. The file is not inlined into the prompt, so if something must always be in context, paste it into the rule body. See [Referencing files from a rule](https://cursor.com/docs/rules.md#referencing-files-from-a-rule). You can also @mention rules in chat to apply them manually.
+Yes. Mention a file by path, for example `@service-template.ts`, and Agent reads it with its tools when the rule applies and it needs the content. The file is not inlined into the prompt, so if something must always be in context, paste it into the rule body. See [Referencing files from a rule](#referencing-files-from-a-rule). You can also @mention rules in chat to apply them manually.
 
-### Can I create a rule from chat?
+**Can I create a rule from chat?**
 
 Yes, you can ask the agent to create a new rule for you.
 
-### Do rules impact Cursor Tab or other AI features?
+**Do rules impact Tab or other AI features?**
 
-No. Rules do not impact Cursor Tab or other AI features.
+No. Rules do not impact Tab or other AI features.
 
 ## Related
 
-- [Rules help](https://cursor.com/help/customization/rules.md)
-
----
-
-## Sitemap
-
-[Overview of all docs pages](/llms.txt)
+- [Rules help](/build/agents-window/help/customization/rules)

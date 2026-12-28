@@ -1,6 +1,6 @@
 # Cursorスキル機構リファレンス
 
-> 出典: https://cursor.com/docs/skills.md （2026-07-20取得。原文スナップショットは [references/skills.md](references/skills.md)）/ プラグイン関連は https://cursor.com/docs/plugins.md
+> 出典: https://docs.grok.com/build/agents-window/skills.md （2026-12-28取得。原文スナップショットは [references/skills.md](references/skills.md)）/ プラグイン関連は https://docs.grok.com/build/agents-window/plugins.md
 
 ## 目次
 
@@ -20,7 +20,7 @@ Agent Skills は、AIエージェントをドメイン固有の能力で拡張�
 4つの特性:
 
 - **Portable**: Agent Skills標準をサポートする任意のエージェントで動く
-- **Version-controlled**: ファイルとして保持され、リポジトリで追跡したりGitHubリンクからインストールできる
+- **Version-controlled**: ファイルとして保持され、リポジトリで追跡できる
 - **Actionable**: エージェントがツールを使って実行できるスクリプト等を含められる
 - **Progressive**: リソースを必要時にオンデマンドでロードし、コンテキスト使用を効率化する
 
@@ -36,6 +36,10 @@ Cursor起動時に以下の場所からスキルが自動ロードされる:
 | `~/.cursor/skills/` | ユーザー（グローバル） |
 
 互換目的で、Claude・Codexのディレクトリからもロードされる: `.claude/skills/`、`.codex/skills/`、`~/.claude/skills/`、`~/.codex/skills/`。
+
+新しい端末版の `grok` が公式に挙げる場所は `./.grok/skills/`・`~/.grok/skills/`・`~/.agents/skills/` など。公式の表で両方に共通するのは `~/.agents/skills/` だけなので、両方で使うスキルはそこに置く。
+
+`~/.cursor/skills/` のスキルを Cloud Agents で使うには、**Settings → Agents** の **Sync Skills for Cloud Agents** を有効にする。有効にすると中身が同期用の保存先へ移る。`~/.agents/skills/` とプロジェクトのスキルは同期の対象外。
 
 ## ディレクトリ構成
 
@@ -106,6 +110,8 @@ YAMLフロントマター付きのMarkdown。フロントマターフィール�
 | `description`              | Yes  | 何をするか・いつ使うか。エージェントが関連性の判断に使う                                                                     |
 | `paths`                    | No   | スキルをマッチするファイルにスコープするglob。カンマ区切り文字列またはリスト。設定時はマッチするファイルを扱うときのみ表面化 |
 | `disable-model-invocation` | No   | `true` の場合、`/skill-name` で明示呼び出しされたときのみコンテキストに含まれる。コンテキストに基づく自動適用はされない      |
+| `icon`                     | No   | Custom Mode として使うときのバッジのアイコン。既定は稲妻                                                                     |
+| `color`                    | No   | Custom Mode のバッジの色（`default`・`green`・`cyan`・`blue`・`purple`・`magenta`・`orange`・`yellow`・`red`・`brand`）      |
 | `metadata`                 | No   | 追加メタデータの任意キーバリューマッピング                                                                                   |
 
 ## ファイルへのスコーピング（paths）

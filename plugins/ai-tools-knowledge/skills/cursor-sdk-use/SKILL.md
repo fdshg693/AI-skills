@@ -1,7 +1,7 @@
 ---
 # 同梱ファイル: hooks.md / subagents.md / custom-tools.md / mcp.md（Python SDK での実践パターン）/ references/（公式ドキュメント抜粋スナップショット）
 name: cursor-sdk-use
-description: Use when building, reviewing, or troubleshooting Python applications that call Cursor agents through the Cursor SDK (`cursor-sdk`) — including local or cloud agents, sync or async clients, streaming, multi-turn sessions, MCP, custom tools, subagents, hooks, sandboxing, persistence, artifacts, and retries. Use the official Cursor Python SDK documentation through the cursor-docs workflow because the SDK API, models, and runtime behavior can change.
+description: Use when building, reviewing, or troubleshooting Python applications that call Cursor (now Grok Build) agents through the Grok Build SDK, still published as `cursor-sdk` — including local or cloud agents, sync or async clients, streaming, multi-turn sessions, MCP, custom tools, subagents, hooks, sandboxing, persistence, artifacts, and retries. Use the official Python SDK documentation through the cursor-docs workflow because the SDK API, models, and runtime behavior can change.
 meta:
   tag: []
   requires_repo_tools: none
@@ -12,12 +12,12 @@ meta:
   requires_skills: cursor-docs
   status: stable
   description: no description
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 # Cursor Python SDK
 
-Cursor の Agent を Python アプリケーション、CI、Bot、オーケストレーターから呼び出すときに使う。対象は PyPI パッケージ `cursor-sdk` のみとし、Cursor CLI、Cloud Agents REST API、Cursor 拡張機能 API と混同しない。
+Grok Build（旧 Cursor）の Agent を Python アプリケーション、CI、Bot、オーケストレーターから呼び出すときに使う。対象は PyPI パッケージ `cursor-sdk` のみとし、旧 Cursor CLI、`grok`、Cloud Agents REST API、Cursor 拡張機能 API と混同しない。製品名は Grok Build に変わったが、`cursor-sdk`・`cursor_sdk`・`CursorClient`・`CURSOR_API_KEY`・`.cursor/` の名前は公式にそのまま残っている。
 
 方針・ライフサイクル・デバッグは本ファイル。**Hooks / Subagents / Custom tools / MCP を実際にどう配線するか**は同梱の実践ファイルへ進む。
 
@@ -26,13 +26,13 @@ Cursor の Agent を Python アプリケーション、CI、Bot、オーケス�
 実装、レビュー、デバッグの開始時に、必ず `cursor-docs` スキルを使って最新情報を確認する。
 
 1. `cursor-docs` スキルの `output/llms.txt` から SDK ページを確認する。
-2. Python の本文ページ `https://cursor.com/docs/sdk/python.md` を取得して、該当する節を読む。
+2. Python の本文ページ `https://docs.grok.com/build/agents-window/sdk/python.md` を取得して、該当する節を読む。
 3. 認証、MCP、Hooks、Cloud Agents、権限、料金などが関係する場合は、それぞれの公式ページも取得する。
 4. ローカルの記憶や古いサンプルだけで、パッケージ名、モデル ID、引数名、戻り値の形を決めない。公式ページの取得に失敗した場合は、失敗を明示して同梱のスナップショットを使い、変動しうる点を断定しない。
 
 公式ページにない推測で SDK の内部実装を補わない。型、例外、ストリームイベントのフィールドは、現在の公式ドキュメントとインストール済みパッケージの型・ソースを優先する。
 
-このスキルの実践ファイル・`references/` は 2026-07-29 時点の公式ドキュメントに基づく。陳腐化しうるため、実装前は **cursor-docs** で最新を取りに行く。
+このスキルの実践ファイル・`references/` は 2026-12-28 時点の公式ドキュメントに基づく。陳腐化しうるため、実装前は **cursor-docs** で最新を取りに行く。
 
 ## 目的別の参照先
 
@@ -118,6 +118,7 @@ tool call の引数・結果は内部ツールの変更で形が変わりうる�
 ### Custom tools と subagents → [custom-tools.md](custom-tools.md) / [subagents.md](subagents.md)
 
 - `custom_tools` は呼び出し元プロセスの関数。**local のみ**。Cloud では MCP へ
+- 組み込みツールを絞るには `AgentOptions.tools`（許可）と `disallowed_tools`（除外。優先）。**local のみ**で、resume 後は渡し直す。`"mcp"` を外すと custom tools も、`"task"` を外すと subagent も使えない
 - 名前付き subagent は `AgentOptions.agents`（inline）または `.cursor/agents/*.md`。同名は inline 優先
 - Local のファイル定義 subagent も `setting_sources` でゲートされる。Cloud は project/team/plugins を常読込
 - description / prompt を狭くし、subagent の `mcp_servers` は必要な名前だけ渡す
@@ -147,8 +148,8 @@ tool call の引数・結果は内部ツールの変更で形が変わりうる�
 
 ## 関連ドキュメント
 
-- [Cursor Python SDK](https://cursor.com/docs/sdk/python.md) — SDK 本文・API・例
-- [Cursor SDK のドキュメント一覧](https://cursor.com/llms.txt) — `cursor-docs` が使う索引
-- [MCP](https://cursor.com/docs/mcp.md) — MCP 設定の詳細
-- [Hooks](https://cursor.com/docs/hooks.md) — Hooks の設定とポリシー
-- [Cloud Agents API](https://cursor.com/docs/cloud-agent/api/endpoints.md) — SDK ではなく REST API が必要な場合
+- [Grok Build Python SDK](https://docs.grok.com/build/agents-window/sdk/python.md) — SDK 本文・API・例
+- [公式ドキュメントの索引](https://docs.grok.com/llms.txt) — `cursor-docs` が使う索引
+- [MCP](https://docs.grok.com/build/agents-window/mcp.md) — MCP 設定の詳細
+- [Hooks](https://docs.grok.com/build/agents-window/hooks.md) — Hooks の設定とポリシー
+- [Cloud Agents API](https://docs.grok.com/build/agents-window/cloud-agent/api/endpoints.md) — SDK ではなく REST API が必要な場合

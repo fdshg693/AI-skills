@@ -571,7 +571,7 @@ meta:
 - cursor-cli-docs
 ---
 name: cursor-cli-docs
-description: Use when answering questions about the Cursor CLI (`agent` command, formerly `cursor-agent`) — options, subcommands, sandbox/approval flags, MCP config, worktrees, etc. Grounds answers in the CLI's own `--help` output instead of training-data memory, which may be stale.
+description: Use when answering questions about the legacy Cursor CLI (`agent` command, also `cursor-agent`; not the newer `grok`) — options, subcommands, sandbox/approval flags, MCP config, worktrees, etc. Grounds answers in the CLI's own `--help` output instead of training-data memory, which may be stale.
 allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
@@ -584,18 +584,18 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.8
 ---
 
 - cursor-cli-use
 ---
 name: cursor-cli-use
-description: Use when delegating a coding or analysis task to the Cursor CLI (`agent`, formerly `cursor-agent`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
+description: Use when delegating a coding or analysis task to the legacy Cursor CLI (`agent`, also `cursor-agent`; not the newer `grok`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
 argument-hint: <agentに委譲したいタスクの説明>
 disable-model-invocation: true
 allowed-tools: Bash(agent *), PowerShell(agent *), Write, Agent
 # 前提: Cursor CLI（`agent`コマンド）がインストール・認証済みであること。`agent status` で確認し、未認証なら `agent login` または `CURSOR_API_KEY` 環境変数を設定する
-# 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（cursor.com/docs最新情報）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
+# 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（docs.grok.com/build の最新情報。旧 CLI のページは無い）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
 # disable-model-invocation: --force による書き込み・シェル実行や外部API課金という副作用があるため、Claudeの自動判断ではなくユーザーの明示呼び出し（/cursor-cli-use）に限定する
 meta:
   tag: []
@@ -607,7 +607,7 @@ meta:
   requires_skills: cursor-cli-docs, cursor-docs
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - cursor-docs
@@ -634,7 +634,7 @@ meta:
 # 同梱ファイル: format.md（B: CLI store.db と C: IDE state.vscdb の詳細）
 name: cursor-logs
 description: >-
-  Cursor（IDE と CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
+  Cursor（現 Grok Build の Agents Window・IDE と、旧 CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
   （projects/*/agent-transcripts の JSONL、CLI の chats/store.db、IDE の state.vscdb）の
   所在・保存系統・レコード構造・プロジェクトとの対応・安全な読み方・秘密情報の扱いを説明する。
   「Cursor の過去の会話を探したい」「Cursor のログを集計・解析したい」「Cursor の会話履歴が
@@ -650,7 +650,7 @@ meta:
   requires_skills: cursor-docs
   status: experimental
   description: Cursorのローカルログ（3系統）の所在と形式
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - cursor-memory
@@ -658,7 +658,8 @@ meta:
 # 同梱ファイル: memory.md（配置判断・書き方の詳細）/ references/（公式ドキュメント原文スナップショット）
 name: cursor-memory
 description: >-
-  Guides placement and authoring of Cursor persistent Agent guidance — project
+  Guides placement and authoring of persistent Agent guidance for Cursor, now the
+  Agents Window of Grok Build — project
   rules (.cursor/rules/*.mdc), AGENTS.md, CLAUDE.md, User Rules, and Team Rules.
   Use when deciding what belongs in each mechanism, writing or editing rule
   files, configuring alwaysApply/globs/description, setting up nested AGENTS.md,
@@ -675,13 +676,13 @@ meta:
   requires_skills: cursor-skill-use, cursor-docs, claude-code-memory
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - cursor-plugin-use
 ---
 name: cursor-plugin-use
-description: Use when installing, creating, managing, or distributing Cursor plugins (the AI code editor) — plugin structure, the `.cursor-plugin/plugin.json` manifest, bundled components (rules, skills, agents, commands, MCP servers, hooks), local testing from `~/.cursor/plugins/local`, publishing to the Cursor Marketplace, team and Enterprise marketplaces, plugin installation modes, and managing installed plugins from Customize. Not for Agent Skills authoring details (use cursor-skill-use) or general Cursor features (use cursor-docs).
+description: Use when installing, creating, managing, or distributing plugins for Cursor, now the Agents Window of Grok Build — plugin structure, the `.cursor-plugin/plugin.json` manifest, the Agent Plugins open standard (root `plugin.json`), bundled components (rules, skills, agents, commands, MCP servers, hooks), local testing from `~/.cursor/plugins/local`, publishing to the Cursor Marketplace, team and Enterprise marketplaces, plugin installation modes, and managing installed plugins from Customize. Not for Agent Skills authoring details (use cursor-skill-use) or general Cursor features (use cursor-docs).
 meta:
   tag: []
   requires_repo_tools: none
@@ -692,14 +693,14 @@ meta:
   requires_skills: cursor-docs, cursor-skill-use
   status: experimental
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - cursor-sdk-use
 ---
 # 同梱ファイル: hooks.md / subagents.md / custom-tools.md / mcp.md（Python SDK での実践パターン）/ references/（公式ドキュメント抜粋スナップショット）
 name: cursor-sdk-use
-description: Use when building, reviewing, or troubleshooting Python applications that call Cursor agents through the Cursor SDK (`cursor-sdk`) — including local or cloud agents, sync or async clients, streaming, multi-turn sessions, MCP, custom tools, subagents, hooks, sandboxing, persistence, artifacts, and retries. Use the official Cursor Python SDK documentation through the cursor-docs workflow because the SDK API, models, and runtime behavior can change.
+description: Use when building, reviewing, or troubleshooting Python applications that call Cursor (now Grok Build) agents through the Grok Build SDK, still published as `cursor-sdk` — including local or cloud agents, sync or async clients, streaming, multi-turn sessions, MCP, custom tools, subagents, hooks, sandboxing, persistence, artifacts, and retries. Use the official Python SDK documentation through the cursor-docs workflow because the SDK API, models, and runtime behavior can change.
 meta:
   tag: []
   requires_repo_tools: none
@@ -710,14 +711,14 @@ meta:
   requires_skills: cursor-docs
   status: stable
   description: no description
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 - cursor-skill-use
 ---
 # 同梱ファイル: using.md（スキルを使う側: 呼び出し・組み込み・管理・インストール・移行）/ authoring.md（スキルを作る側: 配置・記述・スコーピング・配布）/ reference.md（スキル機構の詳細リファレンス）/ references/（公式ドキュメント原文スナップショット）
 name: cursor-skill-use
-description: Use when using, creating, or managing Agent Skills in Cursor (the AI code editor) — invoking skills, placing and writing SKILL.md, frontmatter fields (name/description/paths/disable-model-invocation/metadata), skill discovery locations, scoping skills to files, built-in skills, installing from GitHub, migrating rules or slash commands to skills, and bundling skills into plugins. Not for Cursor CLI flags (use cursor-cli-docs) or general Cursor features (use cursor-docs).
+description: Use when using, creating, or managing Agent Skills in Cursor, now the Agents Window of Grok Build — invoking skills, placing and writing SKILL.md, frontmatter fields (name/description/paths/disable-model-invocation/metadata), skill discovery locations, scoping skills to files, built-in skills, installing via plugins, migrating rules or slash commands to skills, and bundling skills into plugins. Not for Cursor CLI flags (use cursor-cli-docs) or general Cursor features (use cursor-docs).
 meta:
   tag: []
   requires_repo_tools: none
@@ -728,7 +729,7 @@ meta:
   requires_skills: none
   status: experimental
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - github-copilot-docs

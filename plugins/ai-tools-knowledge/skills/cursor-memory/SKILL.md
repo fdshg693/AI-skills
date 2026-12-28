@@ -2,7 +2,8 @@
 # 同梱ファイル: memory.md（配置判断・書き方の詳細）/ references/（公式ドキュメント原文スナップショット）
 name: cursor-memory
 description: >-
-  Guides placement and authoring of Cursor persistent Agent guidance — project
+  Guides placement and authoring of persistent Agent guidance for Cursor, now the
+  Agents Window of Grok Build — project
   rules (.cursor/rules/*.mdc), AGENTS.md, CLAUDE.md, User Rules, and Team Rules.
   Use when deciding what belongs in each mechanism, writing or editing rule
   files, configuring alwaysApply/globs/description, setting up nested AGENTS.md,
@@ -19,16 +20,18 @@ meta:
   requires_skills: cursor-skill-use, cursor-docs, claude-code-memory
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 # Cursorのメモリ設計（Rules / AGENTS.md）
+
+対象は Grok Build（旧 Cursor）の Agents Window。旧 CLI（`agent`・`cursor-agent`）も同じ `.cursor/rules/` を使う。新しい端末版の `grok` は別の製品で、`.cursor/rules/` の読み方が違う（[memory.md](memory.md) の「`grok` で開いたときの違い」）。
 
 Project Rules・`AGENTS.md`/`CLAUDE.md`・User Rules・Team Rulesのうち**どれに何を書くか**を判断し、実際に配置するためのスキル。各機構の詳細（frontmatter対応表・優先順位・ネスト挙動・FAQ）は同梱の [memory.md](memory.md) を参照。
 
 Cursorでは LLM が補完間で記憶を持たないため、Rules / `AGENTS.md` が「永続コンテキスト」としてプロンプト先頭に注入される。強制力のある設定ではない（Agentが従わない可能性がある）。強制したい処理は **Hooks** を検討する。
 
-このスキルの内容は 2026-11-19 時点の公式ドキュメント（https://cursor.com/docs/rules.md 他）に基づく。原文スナップショットは [references/](references/) に同梱している。
+このスキルの内容は 2026-12-28 時点の公式ドキュメント（https://docs.grok.com/build/agents-window/rules.md 他）に基づく。原文スナップショットは [references/](references/) に同梱している。
 
 ## 判断手順
 
@@ -38,7 +41,7 @@ Cursorでは LLM が補完間で記憶を持たないため、Rules / `AGENTS.md
    - 組織全体で強制したい → **Team Rules**（ダッシュボード。Team/Enterprise。ユーザーがファイルを手書きする対象ではない）
 2. **シンプルな指示か、適用条件が要るか決める**
    - 常時適用の短い指示で十分 → ルートの `AGENTS.md`（または互換の `CLAUDE.md`）
-   - パス限定・Agent判断・手動 `@` 言及が要る → `.cursor/rules/<name>.mdc`（拡張子は必ず `.mdc`。`.md` は rules として無視される）
+   - パス限定・Agent判断・手動 `@` 言及が要る → `.cursor/rules/<name>.mdc`（拡張子は必ず `.mdc`。`.md` は Agents Window では無視され、`grok` では毎回全文が読まれるので、説明用の `README.md` も置かない）
 3. **`.mdc` の適用タイプを決める**（frontmatter の組み合わせ）
 
    | 欲しい挙動                                 | `alwaysApply` | `description` | `globs`  |
@@ -61,7 +64,7 @@ Cursorでは LLM が補完間で記憶を持たないため、Rules / `AGENTS.md
 ## チェックリスト
 
 - [ ] Cursor向けであり、Claude Codeの `.claude/rules`（`paths` frontmatter）や Codex 固有の仕組みと混同していない
-- [ ] Project Rules は `.cursor/rules/**/*.mdc`（`.md` ではない）
+- [ ] Project Rules は `.cursor/rules/**/*.mdc`（`.md` ではない。README などの `.md` も置いていない）
 - [ ] `alwaysApply` / `description` / `globs` の組み合わせが意図した適用タイプと一致している
 - [ ] `Apply Intelligently` なら `description` がある。`Apply to Specific Files` なら `globs` が実ファイルにマッチする
 - [ ] `AGENTS.md` / `CLAUDE.md` は常時適用前提（条件付きなら `.mdc` へ）

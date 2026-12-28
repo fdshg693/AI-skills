@@ -2,6 +2,13 @@
 
 `SKILL.md` はエージェントが実行時に読む判断・手順のみを書いており、設計意図や理由は書いていない（`writing-skill`スキルの方針: 判断根拠を本文に書くとClaudeがその理屈に固執したり、逆に本文を読み飛ばして理屈だけで独自判断したりする揺れが出るため、実行手順とは分離する）。このファイルは人間のメンテナ・および理由を知りたい場合向けの設計ドキュメント。
 
+## 対象の製品と契約
+
+- 対象は旧 CLI（`agent`・`cursor-agent`）。Cursor は Grok Build になり、公式文書は新しい `grok` の説明に置き換わった。旧 CLI の仕様は `cursor-cli-docs` のヘルプの写しを正本にする。
+- 料金の記録（[memos/02-pricing-billing.md](memos/02-pricing-billing.md)）と、下の「モデル選択の理由」は、旧 Cursor プランのもの。旧プランは続いていて、他社モデルの枠も含む。X のサブスクリプションへの切り替えは任意で、元に戻せない。切り替えると他社モデルは枠の外の従量になるので、モデルの選び方を見直す。
+- 旧プランの今の説明は [Legacy Grok Build plans](https://docs.grok.com/build/agents-window/account/pricing/legacy-cursor-plans.md)。
+- `memos/` は日付付きの記録なので書き換えない。中の `cursor.com/docs/cli/*` は、今は `grok` の文書に転送される。
+
 ## スコープ
 
 - **非対話（`-p`/`--print`）の単発実行のみ**を対象にした。対話的なREPL利用（`agent`をそのまま起動して会話する使い方）は別物として意図的に除外している。理由: このスキルはClaude Codeが「他のCLIエージェントに一撃タスクを委譲する」ためのものであり、対話セッションの管理（履歴・`/model`切り替え等）はスコープが異なるため。対話的な利用（複数ターンの文脈を保った会話、スラッシュコマンド操作等）が必要な場合は、汎用の対話CLI駆動ラッパーである**interactive-cli-wrapper**スキル（[SKILL.md](../../../../../tools/_plugin/my-tools/skills/interactive-cli-wrapper/SKILL.md)）を使う。
@@ -9,7 +16,7 @@
 
 ## モデル選択の理由（`SKILL.md`には書かない部分）
 
-`SKILL.md`のモデル選択表は以下の理屈で決めている。根拠は [cursor.com/docs/models-and-pricing](https://cursor.com/ja/docs/models-and-pricing)（[memos/02-pricing-billing.md](memos/02-pricing-billing.md)にも要約あり）。
+`SKILL.md`のモデル選択表は以下の理屈で決めている。根拠は 2026-07-09 時点の `cursor.com/docs/models-and-pricing`（要約は [memos/02-pricing-billing.md](memos/02-pricing-billing.md)）。今の同じページは X のサブスクリプションの説明なので、旧プランの根拠にしない。
 
 Cursorの個人プランには毎月リセットされる独立した2つの使用量プールがある:
 
@@ -23,7 +30,7 @@ Cursorの個人プランには毎月リセットされる独立した2つの使�
 
 この理屈自体は`SKILL.md`には書いていない。`SKILL.md`は「タスクの性質→使うモデル／委譲先」という結果だけのトップダウンな表にして、エージェントが実行のたびに料金構造を再考しなくて済むようにしている。
 
-**メンテナンス注意**: モデルの価格・ラインナップは変わりやすい。上記の理屈が古くなっていないか、`models-and-pricing.md`を再取得して定期的に見直すこと（[memos/README.md](memos/README.md)の未解決事項も参照）。モデル一覧が変わったら`SKILL.md`のモデル選択表も合わせて更新する。
+**メンテナンス注意**: モデルの価格・ラインナップは変わりやすい。上記の理屈が古くなっていないか、上の Legacy Grok Build plans のページを再取得して定期的に見直すこと（[memos/README.md](memos/README.md)の未解決事項も参照）。モデル一覧が変わったら`SKILL.md`のモデル選択表も合わせて更新する。
 
 ## `--model`に渡すIDの確度とメンテ手順
 

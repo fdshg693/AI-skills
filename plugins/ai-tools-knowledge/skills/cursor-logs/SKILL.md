@@ -2,7 +2,7 @@
 # 同梱ファイル: format.md（B: CLI store.db と C: IDE state.vscdb の詳細）
 name: cursor-logs
 description: >-
-  Cursor（IDE と CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
+  Cursor（現 Grok Build の Agents Window・IDE と、旧 CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
   （projects/*/agent-transcripts の JSONL、CLI の chats/store.db、IDE の state.vscdb）の
   所在・保存系統・レコード構造・プロジェクトとの対応・安全な読み方・秘密情報の扱いを説明する。
   「Cursor の過去の会話を探したい」「Cursor のログを集計・解析したい」「Cursor の会話履歴が
@@ -18,12 +18,12 @@ meta:
   requires_skills: cursor-docs
   status: experimental
   description: Cursorのローカルログ（3系統）の所在と形式
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # Cursor のローカルログ（3 系統）
 
-Cursor IDE と CLI（`cursor-agent`／`agent`）がローカルに残す会話ログの所在と形式をまとめる。保存先は 3 系統あり、**A（agent-transcripts の JSONL）を正本**、B（CLI の `store.db`）と C（IDE の `state.vscdb`）を補完として扱う。B・C の内部構造は同梱の [format.md](format.md) にある。
+Cursor IDE（現 Grok Build の Agents Window）と旧 CLI（`cursor-agent`／`agent`）がローカルに残す会話ログの所在と形式をまとめる。新しい端末版の `grok` のログ（`~/.grok/`）は対象外。保存先は 3 系統あり、**A（agent-transcripts の JSONL）を正本**、B（CLI の `store.db`）と C（IDE の `state.vscdb`）を補完として扱う。B・C の内部構造は同梱の [format.md](format.md) にある。
 
 > Cursor の公式文書にはローカル保存形式の記載が見つからない。本スキルの内容は**ほぼすべて実データからの推定で、バージョン依存・未保証**（確認した版と日付は「公式記載と推定の区別」を参照）。
 
@@ -160,7 +160,7 @@ A の本文自体も機密を含みうる。会話本文をそのまま外部へ
 
 ## 公式記載と推定の区別
 
-- **公式に記載あり**: なし。cursor.com/docs（2026-12 に Grok Build の文書へ転送されるようになった）にはローカル保存先・形式の記述が見つからない（関連は shared transcripts と privacy のページ程度）。CLI の help に `--resume [chatId]`・`ls`・`resume`・`create-chat` があることだけは確認できる（保存先の記述は無い）。
+- **公式に記載あり**: なし。docs.grok.com/build（旧 cursor.com/docs）にはローカル保存先・形式の記述が見つからない（関連は shared transcripts と privacy のページ程度）。CLI の help に `--resume [chatId]`・`ls`・`resume`・`create-chat` があることだけは確認できる（保存先の記述は無い）。
 - **実データからの推定（バージョン依存・未保証）**: 本スキルのパス・フィールド・エンコード規則・ID の対応・件数に関する記述すべて。
   - 確認した版: **Cursor IDE 3.30 系 / CLI（cursor-agent）2026.10 系、2026-11-17**、Windows 上で読み取り専用で確認。**CLI 2026.12.23、2026-12-28**、macOS で A と B の場所と「スキル・サブエージェント・フックの記録」を確認。
   - Linux のパス、macOS の C のパスの細部、`CURSOR_CONFIG_DIR`、`~/.config/cursor/chats` は forum とサードパーティ文書による傍証のみ。
@@ -173,7 +173,7 @@ A の本文自体も機密を含みうる。会話本文をそのまま外部へ
 - IDE と CLI の対話モードでの、フックとスキルの記録。
 - C の `tokenCount` が常に 0 なのは仕様か。ローカルで usage・cost を取れる場所は ai-tracking.db の model 列以外に見つかっていない。
 - Linux での実パス（`~/.cursor` か `~/.config/cursor` か）と、CLI の版ごとの移行。
-- 後継の `grok` CLI のログの場所と形式。
+- Agents Window に変わった後の版で、C の場所と形式が同じか（確認した版は IDE 3.30 系まで）。
 - `blobEncryptionKey` がある `store.db` で一部の blob が暗号化されるか（確認範囲ではメッセージは平文 JSON）。
 - C の `agentKv:blob:*` の中身と、4 分割 `bubbleId` キーの第 3 要素の意味（[format.md](format.md)）。
 

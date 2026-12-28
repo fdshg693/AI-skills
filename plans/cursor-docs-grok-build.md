@@ -3,9 +3,9 @@ type: Plan
 status: implementing-in-progress
 steps: # 上から実行順
   update-cursor-docs: done # 取得元と cursor-docs の説明を、今の公式文書に合わせる
-  update-cursor-skills: in-progress # 残りの cursor-* を、Agents Window と旧 CLI の説明に直す
-  refresh-memory-references: todo # 公式文書の写しを取り直す
-  wrap-up: todo
+  update-cursor-skills: done # 残りの cursor-* を、Agents Window と旧 CLI の説明に直す
+  refresh-memory-references: done # 公式文書の写しを取り直す
+  wrap-up: paused
 ---
 
 # cursor-* スキルを Grok Build の公式文書に合わせる 実装プラン
@@ -73,4 +73,11 @@ Cursor の公式文書は `docs.grok.com/build/` に置き換わった。`cursor
 
 ## 報告事項
 
+- [x] `agent-compat` の `hooks/REFERENCES.md` に、古い `cursor.com/docs/hooks.md` が残っている → アンブレラの `cline-cursor-transition` の Step 4
+- [x] `cursor-cli-use/README.md` のモデルの説明は 2026-07 の Grok 4.5 のまま。`SKILL.md` の表は Grok 4.7 → アンブレラの `cline-cursor-transition` の報告事項
+- [x] `cursor-cli-use` の `SKILL.md` に足した `agent --version` の確認を、`grok` に切り替わった端末では試していない → アンブレラの `cline-cursor-transition` の報告事項
+
 ## 完了記録
+
+- 2026-12-28 完了。取得元を `docs.grok.com/llms.txt` の `/build/`（384 ページ）に替え、`cursor-*` の 8 スキルを Agents Window と旧 CLI の説明に直した。写し 4 つを取り直し、SDK の抜粋 2 つを更新した。
+- 写しとの食い違いで直した主な点: ローカルのプラグインは外へのシンボリックリンクを読まない、スキルの GitHub からの直接の取り込みは無い、`/babysit` は `/autopilot`、権限のフックは不正な応答で止まる、Agent Plugins の形式が増えた。
