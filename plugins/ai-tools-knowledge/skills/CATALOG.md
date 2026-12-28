@@ -22,29 +22,6 @@ meta:
   version: 1.0.2
 ---
 
-- ai-chat-apps
----
-# ChatGPT・Gemini・Claude の利用者向けチャットアプリ（WEB 版とデスクトップアプリ）の知識スキル。
-# 機能マップ（chatgpt.md / gemini.md / claude-ai.md / desktop.md / comparison.md）で公式ページを引き、具体値は都度取得する 2 層構成。
-# 索引（output/*-index.md）は起動時に取らず、search が古い索引だけ取り直す（3 情報源を毎回取ると重いため）。
-# 情報源・スクリプトの出自・索引の更新手順は同階層の README.md（メンテナ向け）。
-name: ai-chat-apps
-description: Use when answering questions about the consumer chat apps ChatGPT (chatgpt.com), Gemini (gemini.google.com) and Claude (claude.ai), including their Windows/macOS desktop apps — features, settings, how-to steps, plan limits and availability, or how equivalent features map across the three (projects/notebooks, custom GPTs/Gems/skills/plugins, connectors/apps/custom MCP, memory, deep research, canvas/artifacts, agents). Grounds answers in the official help centers and release notes instead of training-data memory, which goes stale quickly here (features are renamed and retired often). Not for the OpenAI, Gemini or Claude APIs, Claude Code, Codex or Gemini CLI.
-allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/webref_cli.py" *) Read Grep
-meta:
-  tag: []
-  requires_repo_tools: none
-  requires_env: none
-  dependencies: requests, typer, uv
-  requires_install: uv
-  requires_hooks: none
-  needs_skills: web-lookup
-  requires_skills: web-lookup
-  status: experimental
-  description: Official-source answers about the ChatGPT, Gemini and Claude web and desktop apps, with a cross-app feature map
-  version: 0.2.2
----
-
 - antigravity-docs
 ---
 name: antigravity-docs
@@ -83,7 +60,7 @@ meta:
   requires_skills: antigravity-docs, agy-cli-docs
   status: experimental
   description: Antigravityのローカル会話ログ（3ルート）の所在と形式
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - antigravity-memory
@@ -240,7 +217,7 @@ meta:
   requires_skills: cline-docs
   status: experimental
   description: Clineのローカル履歴（SDKセッション形式・レガシータスク形式）の所在と形式
-  version: 1.0.1
+  version: 1.0.3
 ---
 
 - cline-memory
@@ -334,7 +311,7 @@ meta:
   requires_skills: cline-docs, cline-rule-writer
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - codex-cli-docs
@@ -370,7 +347,7 @@ meta:
   requires_skills: codex-cli-docs, codex-docs
   status: stable
   description: no description
-  version: 1.1.3
+  version: 1.1.5
 ---
 
 - codex-docs
@@ -404,7 +381,7 @@ meta:
   requires_skills: codex-docs, codex-settings
   status: stable
   description: no description
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 - codex-logs
@@ -416,7 +393,7 @@ description: >-
   state_5.sqlite の threads 索引）の所在とレコード形式を説明する。「Codex の過去の
   セッションを探したい」「Codex のトークン使用量を集計したい」「rollout ファイルの
   形式・圧縮（.jsonl.zst）を知りたい」「セッションとプロジェクトを対応付けたい」
-  ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
+  「Codex のどのスレッドがいま開いているか・動作中か知りたい」ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
 meta:
   tag: []
   requires_repo_tools: none
@@ -426,8 +403,8 @@ meta:
   requires_hooks: none
   requires_skills: codex-docs
   status: experimental
-  description: Codexのローカルセッションログ（rollout）の所在と形式。実データ未確認、公式とソースが根拠
-  version: 1.0.1
+  description: Codexのローカルセッションログ（rollout）の所在と形式、開いているスレッドの見分け方。形式は公式とソースが根拠
+  version: 1.0.4
 ---
 
 - codex-memory
@@ -444,7 +421,7 @@ meta:
   requires_skills: codex-docs, codex-settings, codex-hooks
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - codex-sdk-use
@@ -478,7 +455,7 @@ meta:
   requires_skills: codex-docs, codex-cli-docs, codex-hooks, codex-memory, codex-skill-authoring
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 - codex-skill-authoring
@@ -541,7 +518,7 @@ description: >-
   （~/.copilot/session-state/<id>/ の events.jsonl と workspace.yaml、VS Code の workspaceStorage の
   chatSessions）の所在・保存系統・レコード構造・プロジェクトとの対応・トークンの数え方・安全な読み方・
   秘密情報の扱いを説明する。「Copilot の過去の会話を探したい」「Copilot のログを集計・解析したい」
-  「Copilot CLI と VS Code のセッションを区別したい」「Copilot のトークン使用量をローカルで数えたい」
+  「Copilot CLI と VS Code のセッションを区別したい」「Copilot のどのセッションがいま開いているか知りたい」「Copilot のトークン使用量をローカルで数えたい」
   ときに使う。OpenTelemetry・診断ログ・監査ログ・usage metrics は対象外（github-copilot-observability-docs を使う）。
   hooks の書き方は copilot-hooks を使う。
 meta:
@@ -554,7 +531,7 @@ meta:
   requires_skills: github-copilot-observability-docs
   status: experimental
   description: GitHub Copilot（CLI・VS Code）のローカル会話ログの所在と形式
-  version: 1.0.1
+  version: 1.0.4
 ---
 
 - copilot-writing-plugins
@@ -571,7 +548,7 @@ meta:
   requires_skills: github-copilot-docs, vscode-copilot-docs
   status: stable
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - copilot-writing-skills
@@ -594,7 +571,7 @@ meta:
 - cursor-cli-docs
 ---
 name: cursor-cli-docs
-description: Use when answering questions about the Cursor CLI (`agent` command, formerly `cursor-agent`) — options, subcommands, sandbox/approval flags, MCP config, worktrees, etc. Grounds answers in the CLI's own `--help` output instead of training-data memory, which may be stale.
+description: Use when answering questions about the legacy Cursor CLI (`agent` command, also `cursor-agent`; not the newer `grok`) — options, subcommands, sandbox/approval flags, MCP config, worktrees, etc. Grounds answers in the CLI's own `--help` output instead of training-data memory, which may be stale.
 allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
@@ -607,18 +584,18 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.8
 ---
 
 - cursor-cli-use
 ---
 name: cursor-cli-use
-description: Use when delegating a coding or analysis task to the Cursor CLI (`agent`, formerly `cursor-agent`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
+description: Use when delegating a coding or analysis task to the legacy Cursor CLI (`agent`, also `cursor-agent`; not the newer `grok`) as a one-shot, non-interactive worker — for example offloading bulk/mechanical work to a cheaper Cursor model, or restricting a task to read-only exploration. Not for interactive/REPL agent sessions, and not for looking up CLI flags or docs (use cursor-cli-docs / cursor-docs for that).
 argument-hint: <agentに委譲したいタスクの説明>
 disable-model-invocation: true
 allowed-tools: Bash(agent *), PowerShell(agent *), Write, Agent
 # 前提: Cursor CLI（`agent`コマンド）がインストール・認証済みであること。`agent status` で確認し、未認証なら `agent login` または `CURSOR_API_KEY` 環境変数を設定する
-# 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（cursor.com/docs最新情報）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
+# 依存: cursor-cli-docs（フラグの一次情報）／cursor-docs（docs.grok.com/build の最新情報。旧 CLI のページは無い）。モデル選択の理由は README.md、CLI全般の一次調査は memos/ を参照
 # disable-model-invocation: --force による書き込み・シェル実行や外部API課金という副作用があるため、Claudeの自動判断ではなくユーザーの明示呼び出し（/cursor-cli-use）に限定する
 meta:
   tag: []
@@ -630,13 +607,13 @@ meta:
   requires_skills: cursor-cli-docs, cursor-docs
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.4
 ---
 
 - cursor-docs
 ---
 name: cursor-docs
-description: Use when answering questions about Cursor (the AI code editor) — features, settings, Agent mode, Plan mode, rules, skills, subagents, hooks, MCP, cloud agents, models & pricing, integrations, etc. Grounds answers in the latest official docs (cursor.com/docs) instead of training-data memory, which may be stale.
+description: Use when answering questions about Cursor, now called Grok Build — the desktop Agents Window (`.cursor/`) and what its official docs say about features, settings, Agent mode, Plan mode, rules, skills, subagents, hooks, MCP, cloud agents, SDK, models & pricing, integrations, etc. Grounds answers in the latest official docs (docs.grok.com/build, formerly cursor.com/docs) instead of training-data memory, which may be stale. Not for the flags of the legacy CLI (`agent` / `cursor-agent`; use cursor-cli-docs).
 allowed-tools: Bash(uv run "${CLAUDE_SKILL_DIR}/*.py" *) PowerShell(uv run "${CLAUDE_SKILL_DIR}/*.py" *)
 # !`<command>`を使ってスクリプトを実行することで、確実にコマンドを実行できるようにする。
 meta:
@@ -649,7 +626,7 @@ meta:
   requires_skills: none
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 - cursor-logs
@@ -657,7 +634,7 @@ meta:
 # 同梱ファイル: format.md（B: CLI store.db と C: IDE state.vscdb の詳細）
 name: cursor-logs
 description: >-
-  Cursor（IDE と CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
+  Cursor（現 Grok Build の Agents Window・IDE と、旧 CLI の cursor-agent/agent）のローカルに残るチャット・エージェント会話ログ
   （projects/*/agent-transcripts の JSONL、CLI の chats/store.db、IDE の state.vscdb）の
   所在・保存系統・レコード構造・プロジェクトとの対応・安全な読み方・秘密情報の扱いを説明する。
   「Cursor の過去の会話を探したい」「Cursor のログを集計・解析したい」「Cursor の会話履歴が
@@ -673,7 +650,7 @@ meta:
   requires_skills: cursor-docs
   status: experimental
   description: Cursorのローカルログ（3系統）の所在と形式
-  version: 1.0.1
+  version: 1.0.3
 ---
 
 - cursor-memory
@@ -681,7 +658,8 @@ meta:
 # 同梱ファイル: memory.md（配置判断・書き方の詳細）/ references/（公式ドキュメント原文スナップショット）
 name: cursor-memory
 description: >-
-  Guides placement and authoring of Cursor persistent Agent guidance — project
+  Guides placement and authoring of persistent Agent guidance for Cursor, now the
+  Agents Window of Grok Build — project
   rules (.cursor/rules/*.mdc), AGENTS.md, CLAUDE.md, User Rules, and Team Rules.
   Use when deciding what belongs in each mechanism, writing or editing rule
   files, configuring alwaysApply/globs/description, setting up nested AGENTS.md,
@@ -698,13 +676,13 @@ meta:
   requires_skills: cursor-skill-use, cursor-docs, claude-code-memory
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - cursor-plugin-use
 ---
 name: cursor-plugin-use
-description: Use when installing, creating, managing, or distributing Cursor plugins (the AI code editor) — plugin structure, the `.cursor-plugin/plugin.json` manifest, bundled components (rules, skills, agents, commands, MCP servers, hooks), local testing from `~/.cursor/plugins/local`, publishing to the Cursor Marketplace, team and Enterprise marketplaces, plugin installation modes, and managing installed plugins from Customize. Not for Agent Skills authoring details (use cursor-skill-use) or general Cursor features (use cursor-docs).
+description: Use when installing, creating, managing, or distributing plugins for Cursor, now the Agents Window of Grok Build — plugin structure, the `.cursor-plugin/plugin.json` manifest, the Agent Plugins open standard (root `plugin.json`), bundled components (rules, skills, agents, commands, MCP servers, hooks), local testing from `~/.cursor/plugins/local`, publishing to the Cursor Marketplace, team and Enterprise marketplaces, plugin installation modes, and managing installed plugins from Customize. Not for Agent Skills authoring details (use cursor-skill-use) or general Cursor features (use cursor-docs).
 meta:
   tag: []
   requires_repo_tools: none
@@ -715,14 +693,14 @@ meta:
   requires_skills: cursor-docs, cursor-skill-use
   status: experimental
   description: no description
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 - cursor-sdk-use
 ---
 # 同梱ファイル: hooks.md / subagents.md / custom-tools.md / mcp.md（Python SDK での実践パターン）/ references/（公式ドキュメント抜粋スナップショット）
 name: cursor-sdk-use
-description: Use when building, reviewing, or troubleshooting Python applications that call Cursor agents through the Cursor SDK (`cursor-sdk`) — including local or cloud agents, sync or async clients, streaming, multi-turn sessions, MCP, custom tools, subagents, hooks, sandboxing, persistence, artifacts, and retries. Use the official Cursor Python SDK documentation through the cursor-docs workflow because the SDK API, models, and runtime behavior can change.
+description: Use when building, reviewing, or troubleshooting Python applications that call Cursor (now Grok Build) agents through the Grok Build SDK, still published as `cursor-sdk` — including local or cloud agents, sync or async clients, streaming, multi-turn sessions, MCP, custom tools, subagents, hooks, sandboxing, persistence, artifacts, and retries. Use the official Python SDK documentation through the cursor-docs workflow because the SDK API, models, and runtime behavior can change.
 meta:
   tag: []
   requires_repo_tools: none
@@ -733,14 +711,14 @@ meta:
   requires_skills: cursor-docs
   status: stable
   description: no description
-  version: 1.1.2
+  version: 1.1.3
 ---
 
 - cursor-skill-use
 ---
 # 同梱ファイル: using.md（スキルを使う側: 呼び出し・組み込み・管理・インストール・移行）/ authoring.md（スキルを作る側: 配置・記述・スコーピング・配布）/ reference.md（スキル機構の詳細リファレンス）/ references/（公式ドキュメント原文スナップショット）
 name: cursor-skill-use
-description: Use when using, creating, or managing Agent Skills in Cursor (the AI code editor) — invoking skills, placing and writing SKILL.md, frontmatter fields (name/description/paths/disable-model-invocation/metadata), skill discovery locations, scoping skills to files, built-in skills, installing from GitHub, migrating rules or slash commands to skills, and bundling skills into plugins. Not for Cursor CLI flags (use cursor-cli-docs) or general Cursor features (use cursor-docs).
+description: Use when using, creating, or managing Agent Skills in Cursor, now the Agents Window of Grok Build — invoking skills, placing and writing SKILL.md, frontmatter fields (name/description/paths/disable-model-invocation/metadata), skill discovery locations, scoping skills to files, built-in skills, installing via plugins, migrating rules or slash commands to skills, and bundling skills into plugins. Not for Cursor CLI flags (use cursor-cli-docs) or general Cursor features (use cursor-docs).
 meta:
   tag: []
   requires_repo_tools: none
@@ -751,7 +729,7 @@ meta:
   requires_skills: none
   status: experimental
   description: no description
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 - github-copilot-docs
@@ -852,18 +830,18 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: aim-cli
   status: stable
   description: no description
-  version: 1.0.2
+  version: 1.0.4
 ---
 
 - kilo-logs
 ---
 name: kilo-logs
-description: Kilo Code（CLI/TUI・VS Code 拡張、opencode 由来の v7 系）がローカルに残すセッション履歴（~/.local/share/kilo/kilo.db の session/message/part/project 表）の所在・スキーマ・読み取り時の注意と、読んではいけない秘密情報の表を説明する。「Kilo の過去のセッションを探したい」「Kilo のトークン・コストを集計したい」「kilo.db の中身を知りたい」ときに使う。Kilo の一般的な機能・設定は kilo-code-docs を使う。
+description: Kilo Code（CLI/TUI・VS Code 拡張、opencode 由来の v7 系）がローカルに残すセッション履歴（~/.local/share/kilo/kilo.db の session/message/part/project 表）の所在・スキーマ・読み取り時の注意と、読んではいけない秘密情報の表を説明する。「Kilo の過去のセッションを探したい」「Kilo のトークン・コストを集計したい」「kilo.db の中身を知りたい」「Kilo のどのセッションがいま動いているか知りたい」ときに使う。Kilo の一般的な機能・設定は kilo-code-docs を使う。
 meta:
   tag: []
   requires_repo_tools: none
@@ -874,7 +852,7 @@ meta:
   requires_skills: kilo-code-docs, cline-logs
   status: experimental
   description: Kilo Codeのローカル履歴（kilo.db）の所在とスキーマ
-  version: 1.0.1
+  version: 1.0.4
 ---
 
 - kilo-memory-guide
@@ -940,12 +918,12 @@ meta:
   requires_repo_tools: aim
   requires_env: OPENROUTER_API_KEY
   dependencies: pyyaml
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: vscode-docs,github-copilot-docs,aim-cli
   status: stable
   description: no description
-  version: 1.0.9
+  version: 1.0.11
 ---
 
 - writing-copilot-instructions

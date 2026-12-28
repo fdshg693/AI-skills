@@ -62,7 +62,7 @@ meta:
   requires_skills: claude-cli-docs, claude-code-docs
   status: stable
   description: no description
-  version: 1.0.5
+  version: 1.0.6
 ---
 
 - claude-code-debugging
@@ -84,7 +84,7 @@ meta:
   requires_skills: claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.7
+  version: 1.0.8
 ---
 
 - claude-code-docs
@@ -121,7 +121,7 @@ meta:
   requires_skills: claude-code-docs, writing-rules, writing-hooks, claude-settings
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.5
 ---
 
 - claude-code-openai-gateway
@@ -162,7 +162,7 @@ meta:
   requires_skills: writing-hooks, claude-code-docs, claude-cli-docs
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.9
 ---
 
 - claude-mechanisms
@@ -199,7 +199,7 @@ meta:
   requires_skills: claude-code-docs, writing-hooks, writing-skill
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.4
 ---
 
 - writing-hooks
@@ -217,7 +217,7 @@ meta:
   requires_skills: claude-code-docs
   status: stable
   description: no description
-  version: 1.0.10
+  version: 1.0.11
 ---
 
 - writing-output-styles
@@ -341,12 +341,12 @@ meta:
   requires_repo_tools: aim, tav
   requires_env: OPENROUTER_API_KEY
   dependencies: requests, typer, uv, gh
-  requires_install: uv, uv tool install --editable tools/llm/aim
+  requires_install: uv, cd tools/llm/aim && pnpm install && pnpm build && pnpm add -g .
   requires_hooks: none
   requires_skills: writing-skill, tav-cli, web-lookup, aim-cli
   status: stable
   description: no description
-  version: 1.2.7
+  version: 1.2.10
 ---
 
 - writing-subagents

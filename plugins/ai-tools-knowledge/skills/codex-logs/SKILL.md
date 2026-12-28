@@ -6,7 +6,7 @@ description: >-
   state_5.sqlite の threads 索引）の所在とレコード形式を説明する。「Codex の過去の
   セッションを探したい」「Codex のトークン使用量を集計したい」「rollout ファイルの
   形式・圧縮（.jsonl.zst）を知りたい」「セッションとプロジェクトを対応付けたい」
-  ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
+  「Codex のどのスレッドがいま開いているか・動作中か知りたい」ときに使う。Codex の機能全般・設定は対象外（codex-docs を使う）。
 meta:
   tag: []
   requires_repo_tools: none
@@ -16,15 +16,15 @@ meta:
   requires_hooks: none
   requires_skills: codex-docs
   status: experimental
-  description: Codexのローカルセッションログ（rollout）の所在と形式。実データ未確認、公式とソースが根拠
-  version: 1.0.1
+  description: Codexのローカルセッションログ（rollout）の所在と形式、開いているスレッドの見分け方。形式は公式とソースが根拠
+  version: 1.0.4
 ---
 
 # Codex のローカルセッションログ（rollout）
 
 OpenAI Codex がローカルに残すセッションログの所在・形式・読み方の注意をまとめたスキル。CLI・IDE 拡張（VS Code 等）・app-server は同じ `CODEX_HOME` を共有する。
 
-**このスキルは実データで確かめていない。** 内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
+**実データで確かめたのは、「[起動元（`originator` と `source`）](#起動元originator-と-source)」と「[スキル・サブエージェント・フックの記録](#スキルサブエージェントフックの記録)」と「[開いているスレッドと状態](#開いているスレッドと状態)」の節だけ。** ほかの内容は公式ドキュメントと openai/codex のソース（`main` のコミット `885a1df`）から読み取ったもので、各項目の根拠の種類は「[根拠と確認バージョン](#根拠と確認バージョン)」で区別している。公式ドキュメントに書かれていない形式はリリースで予告なく変わる。公式も hooks の `transcript_path` の形式は安定インターフェースではないとしている。
 
 ## 所在
 
@@ -41,20 +41,20 @@ OpenAI Codex がローカルに残すセッションログの所在・形式・�
 
 ルート配下の主なファイル（公式文書が挙げるのは `config.toml`・`auth.json`・`history.jsonl` だけで、残りはソース由来）:
 
-| パス                                                                    | 内容                                                                 |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `sessions/YYYY/MM/DD/rollout-YYYY-MM-DDThh-mm-ss-<thread_uuid>.jsonl`   | セッション本体（rollout）                                            |
-| 同上 `rollout-<ts>-<thread_uuid>_<rollout_uuid>.jsonl`                  | revert（巻き戻し）したスレッドの別 rollout                           |
-| 同上 `*.jsonl.zst`                                                      | 7 日以上前の rollout を zstd 圧縮したもの                            |
-| `archived_sessions/rollout-*.jsonl[.zst]`                               | アーカイブ済み。日付ディレクトリは無く平置き                         |
-| `history.jsonl`                                                         | ユーザー入力だけの履歴                                               |
-| `session_index.jsonl`（+`.lock`）                                       | スレッド名の索引                                                     |
-| `state_5.sqlite`                                                        | スレッドのメタデータ索引（`threads` 表）                             |
-| `thread_history_1.sqlite`                                               | paginated モードの turn/item の投影                                  |
-| `logs_2.sqlite`                                                         | 診断ログ（tracing）                                                  |
-| `log/codex-tui.log`                                                     | 平文の TUI ログ。`log_dir` を明示したときだけ書く opt-in（公式記載） |
-| `thread-writer-locks/<thread_id>.lock`、`.tmp/rollout-compression.lock` | ロックファイル                                                       |
-| `auth.json`                                                             | 認証情報。**読まない**                                               |
+| パス                                                                    | 内容                                                                    |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `sessions/YYYY/MM/DD/rollout-YYYY-MM-DDThh-mm-ss-<thread_uuid>.jsonl`   | セッション本体（rollout）                                               |
+| 同上 `rollout-<ts>-<thread_uuid>_<rollout_uuid>.jsonl`                  | revert（巻き戻し）したスレッドの別 rollout                              |
+| 同上 `*.jsonl.zst`                                                      | 7 日以上前の rollout を zstd 圧縮したもの                               |
+| `archived_sessions/rollout-*.jsonl[.zst]`                               | アーカイブ済み。日付ディレクトリは無く平置き                            |
+| `history.jsonl`                                                         | ユーザー入力だけの履歴                                                  |
+| `session_index.jsonl`（+`.lock`）                                       | スレッド名の索引                                                        |
+| `state_5.sqlite`                                                        | スレッドのメタデータ索引（`threads` 表）                                |
+| `thread_history_1.sqlite`                                               | paginated モードの turn/item の投影                                     |
+| `logs_2.sqlite`                                                         | 診断ログ（tracing）                                                     |
+| `log/codex-tui.log`                                                     | 平文の TUI ログ。`log_dir` を明示したときだけ書く opt-in（公式記載）    |
+| `thread-writer-locks/<thread_id>.lock`、`.tmp/rollout-compression.lock` | ロックファイル（[開いているスレッドと状態](#開いているスレッドと状態)） |
+| `auth.json`                                                             | 認証情報。**読まない**                                                  |
 
 `codex exec --ephemeral` で動かしたセッションは rollout を書かない（公式記載）。
 
@@ -152,6 +152,22 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 - **`input_tokens` は `cached_input_tokens` を含む**と推定する（OpenAI API の `prompt_tokens` と同じ数え方）。キャッシュを除いた入力は `input_tokens − cached_input_tokens`。実データでは未確認。
 - **金額（コスト）のフィールドは無い。** 料金表から自分で計算する。
 
+### 起動元（`originator` と `source`）
+
+どこから起動したかは、`session_meta` の `originator` で見分ける。Codex 0.77〜0.180 の実ログ（macOS、2026-12-28）で確認した値:
+
+| `originator`    | 起動元                         | 一緒に付いていた `source` |
+| --------------- | ------------------------------ | ------------------------- |
+| `codex_vscode`  | VS Code 拡張                   | `vscode`                  |
+| `Codex Desktop` | デスクトップアプリ             | `vscode`                  |
+| `codex-tui`     | 対話 CLI                       | `cli` か `vscode`         |
+| `codex_cli_rs`  | 対話 CLI（0.77.0 の 1 件だけ） | `cli`                     |
+| `codex_exec`    | `codex exec`                   | `exec`                    |
+
+- **`source` で VS Code と判断しない**。デスクトップアプリや、対話 CLI の一部（0.167.0 以降で確認）にも `vscode` と付く。
+- サブエージェントの `source` は文字列ではなく、`{"subagent":{"thread_spawn":{…}}}` のオブジェクトになる（中のキーは `parent_thread_id`・`depth`・`agent_path`・`agent_nickname`・`agent_role`）。`originator` には上の表と同じ値が入る。
+- `originator` には、表に無い独自の値が入ることもある。未知の値はそのまま扱う。
+
 ### 架空値の最小例（legacy モード）
 
 ```jsonl
@@ -167,7 +183,7 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 {"timestamp":"2026-01-02T03:04:09.200Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"<text>"}}
 ```
 
-4・5 行目が legacy モードの二重記録の例。`sandbox_policy`・`source`・`originator` の具体的な表現は推定（サブエージェントの `source` は `{"subagent":{"thread_spawn":{"parent_thread_id":"…","depth":1}}}` の形と推定）。
+4・5 行目が legacy モードの二重記録の例。`sandbox_policy` の具体的な表現は推定。
 
 ### 補助ファイル
 
@@ -188,6 +204,67 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 - 親子関係は `parent_thread_id`、`source.subagent.thread_spawn.parent_thread_id`、`forked_from_id`、または `thread_spawn_edges`。
 - **時刻の注意**: 日付ディレクトリとファイル名の時刻は**ローカル時刻**で、行の `timestamp` は UTC。ソース内のファイル名パーサーは UTC と仮定しているので、ファイル名を開始時刻の正本にせず `session_meta.payload.timestamp` を使う。
 
+## スキル・サブエージェント・フックの記録
+
+Codex 0.77〜0.180 の実ログ（macOS）の構造を、2026-12-28 に確認した。
+
+### スキル
+
+- **人が明示して使ったとき**: `role=user` の `message` に、`<skill>` で始まり `<name>`・`<path>` が続くブロックが入る。
+- **モデルが自分で使ったとき**: 専用の記録は無い。`SKILL.md` を読むコマンドから推定するしかない。0.180 系では、ほとんどが `custom_tool_call` の `exec`（入力は JavaScript で、中から `tools.exec_command` を呼ぶ）に入り、1 回の `exec` に検索や一覧のコマンドが混ざる。`SKILL.md` という文字列だけで数えると、編集（`apply_patch`）や検索（`rg`）も入る。
+- 候補の一覧は、`role=developer` の `<skills_instructions>` にある。
+
+### サブエージェント
+
+- 起動は `function_call` の `spawn_agent`。種類の `agent_type` は古い版の呼び出しにだけあり、新しい版は `task_name` と `message` だけ。`task_name` は作業の名前で、種類ではない。
+- 呼び出しと子の結び付け方（この順に試す）:
+  1. `item_completed` の `SubAgentActivity`（`kind: "started"`）。`id` が `spawn_agent` の `call_id`、`agent_thread_id` が子の ID
+  2. 古い版は、`function_call_output` の JSON の `agent_id`
+  3. 親に `spawn_agent` の呼び出しが無い子もある（`exec` の中から起動したためと推定。`SubAgentActivity` だけが残ることもある）。子の `session_meta` の `parent_thread_id` か `source.subagent.thread_spawn.parent_thread_id` で親だけが分かる
+- `SubAgentActivity` の `kind` は `started`・`interacted`・`completed`・`interrupted`。再開や追加の指示（`followup_task`・`send_message`）は `interacted` になり、`spawn_agent` は増えない。
+
+### 写された履歴
+
+`forked_from_id` のある rollout（fork と、親の文脈を引き継いだサブエージェント）は、**先頭に元の履歴が写される**。`spawn_agent` を含む呼び出しがそのまま入るので、足すと何倍にもなる。
+
+- `call_id` は元と同じ。`timestamp` は写した時刻に書き換わり、ほとんどのファイルでは全部が作成と同じ秒になる。
+- 重複は `call_id` で除く。`session_meta.subagent_history_start_ordinal` は写しの終わりと一致しないファイルが多く、境界に使えない。
+- 写しに `spawn_agent` の結果が `You are the newly spawned agent.` で始まる文で入ることがある。子から見た自分の起動で、別の起動ではない。
+
+### フックとツールの成否
+
+- **フックの実行の記録は無い。** まれに `item_completed` の `HookPrompt`（`fragments[]` の `hookRunId`・`text`）があるだけで、イベント名・成否・時間は分からない。
+- 成否の専用フィールドは無く、出力の文字列で判断する。`exec_command` は `Process exited with code <n>`、`exec` は先頭の `Script completed`・`Script failed`。`exec` の `completed` は、中のコマンドの成功を意味しない。
+
+## 開いているスレッドと状態
+
+Codex CLI 0.179.0・常駐サーバー 0.180.0・VS Code 拡張 26.1218、macOS、2026-12-27 に使い捨てのスレッドで確認した。公式の記載は無い。
+
+### 開いているか
+
+**`thread-writer-locks/<thread_id>.lock` を、どれかのプロセスがロック（`flock`）している間だけ、そのスレッドは開いている。** 応答を終えて待機中のときも持ち続ける。
+
+- **ファイルの有無では判断できない。** 強制終了や、`SIGTERM` で止めた端末では、ファイルだけが残る。
+- 調べるときにロックを取らない（Codex の書き込みを邪魔する）。macOS では `fcntl(F_GETLK)` で取らずに問い合わせられる。持ち主の PID は `lsof -- <ファイル>` で分かる。Linux の `/proc/locks` は未確認。
+- まだ何も送っていない画面の分もロックがあり、その間は rollout が無い。
+- サブエージェントも自分のロックを持つ。
+
+### どのプロセスが持っているか
+
+| 起動のしかた    | ロックの持ち主                                                                   |
+| --------------- | -------------------------------------------------------------------------------- |
+| `codex exec`    | 自分。1 プロセス 1 スレッド（サブエージェントを除く）                            |
+| 端末（`codex`） | 自分か、**常駐サーバー（app-server）**。常駐サーバーなら複数のスレッドが同居する |
+| VS Code 拡張    | 拡張が起動した app-server。1 つが複数のスレッドを持つ                            |
+
+常駐サーバーが動いているとき、`codex "<文>"`・`codex -m`・`codex -s`・`codex resume` のスレッドはサーバーの中で動き、`-c` を付けた端末だけが自分のプロセスで動いた（各 1 回の確認）。**1 つのプロセスを止めると無関係なスレッドまで止まりうる**ので、PID だけを見て止めない。端末を閉じた後も、しばらくはサーバーがロックを持つ。
+
+### 動作中か待機中か
+
+rollout の最後の `task_started`・`task_complete`・`turn_aborted` で分かる。`task_started` なら動作中、ほかの 2 つなら待機中。強制終了では `task_started` のまま残るので、必ずロックと組み合わせる。
+
+**許可待ちは rollout に出ず、長いコマンドの実行中と見分けられない。**
+
 ## 読み取り安全性・保持期間
 
 - 読むだけにする。rollout・DB を書き換えたり消したりしない。
@@ -196,7 +273,7 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 - **圧縮**: 圧縮ワーカーが 7 日以上前の rollout を `.jsonl.zst` に置き換え、元の `.jsonl` を消す（起動時、6 時間ごとのマーカー付き）。走査中に元ファイルが消えることがあるので、見つからなければ `.zst` 側を開き直す。
 - **zstd の読み込み**: Python の標準ライブラリで zstd が読めるのは 3.14 の `compression.zstd` から。それより前は `zstandard` などの外部パッケージが要る。読めない環境では `.zst` をスキップして警告する。
 - 走査は `sessions/` と `archived_sessions/` の両方。圧縮・移行の一時ファイル（`.tmp`・`.pending`・staged）は除外する。
-- SQLite は Codex 側が WAL・`busy_timeout` 5 秒で開いている。読むときは `mode=ro` の URI で開き、失敗したら `immutable=1`。ただし immutable では WAL 内の未チェックポイント分が見えない。
+- SQLite は Codex 側が WAL・`busy_timeout` 5 秒で開いている。読むときは `mode=ro` の URI で開き、失敗したら `immutable=1`。ただし immutable では WAL 内の未チェックポイント分が見えない。`-wal` が無いときに `mode=ro` で開くと、空の `-wal` と `-shm` が `~/.codex/` にできる（macOS で確認。害は無い）。避けるなら、`-wal` が無いときだけ `immutable=1` で開く。
 - **保持期間**: rollout に自動削除は無く、圧縮されるだけ。削除は app-server の `thread/delete` などの明示操作のみ（公式記載: rollout ファイルと関連メタデータを消す）。`history.jsonl` は `history.max_bytes` を超えると古い行から落とされる（公式記載。ソースでは上限の 80% まで縮める）。`[history] persistence = "none"` で無効化できる。`logs_2.sqlite` には剪定があるが閾値は未確認。
 
 ## 秘密情報
@@ -218,7 +295,7 @@ TokenUsage は `{input_tokens, cached_input_tokens, cache_write_input_tokens（�
 
 ## 根拠と確認バージョン
 
-- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。最小例の値はすべて架空。
+- 確認日: 2026-11-17。**実データは確認していない**（調査した PC に Codex の実ログが無かった）。例外は「起動元」と「スキル・サブエージェント・フックの記録」の節（2026-12-28）と、「開いているスレッドと状態」の節・`-wal` の記述（2026-12-27）で、いずれも実機で確認した。最小例の値はすべて架空。
 
 ### 公式ドキュメントに記載あり
 
@@ -253,8 +330,9 @@ openai/codex `main` の `885a1df5ee5f18172233b12d6c94544a24e7b338`（2026-11-17�
 
 - 新規スレッドの既定が legacy か paginated か（feature/config の切り替え条件）と、自動移行がいつ走るか。
 - 圧縮ワーカーが既定で有効か（`compression_enabled` の出どころ）。main とリリース版の差。
-- `SessionSource`・`sandbox_policy`・`originator` の JSON 上の実際の表現（実ログ、または `codex-rs/app-server-protocol/schema/json` の生成スキーマで確かめる）。
+- `sandbox_policy` の JSON 上の実際の表現（実ログ、または `codex-rs/app-server-protocol/schema/json` の生成スキーマで確かめる）。
 - 環境注入用の user メッセージを見分けるタグ名の一覧（`<environment_context>`、`<user_instructions>` 等）。
+- revert の rollout に元の履歴が写されるか（確認した端末に revert の rollout が無かった）。
 - `logs_2.sqlite` の保持期間と剪定の閾値。`log/` 配下に既定で書かれるもの（TUI ログ以外）。
 - WSL 上で IDE 拡張が動く場合の所在（Linux 側の `~/.codex` か）。
 - rollout ファイルが作られるタイミング（最初のユーザー入力まで遅延するか）。

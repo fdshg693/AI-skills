@@ -11,7 +11,7 @@ meta:
   requires_skills: codex-cli-docs, codex-docs
   status: stable
   description: no description
-  version: 1.1.3
+  version: 1.1.5
 ---
 
 # Codex CLI 非対話実行
@@ -24,7 +24,7 @@ OpenAI Codex CLI（`codex`）へ、単発のコーディング・レビュー・
 
 次を実行して、CLIのインストールと認証状態を確認する。
 
-```powershell
+```sh
 codex --version
 codex login status
 ```
@@ -44,7 +44,7 @@ codex login status
 
 通常は `gpt-6.1-terra` を使い、`gpt-6.2-sol` は本当に高度な推論が必要な場合だけ使う。モデルIDが利用できないエラーになった場合だけ、次で現在のモデルカタログを確認して、利用可能なIDへ置き換える。
 
-```powershell
+```sh
 codex debug models
 ```
 
@@ -58,7 +58,7 @@ codex debug models
 
 非対話実行で承認待ちにしない場合は、グローバルオプションをサブコマンドより前に置いて `-a never` を指定する。
 
-```powershell
+```sh
 codex -a never exec -s read-only -m gpt-6.1-terra "リポジトリを調査し、問題点と修正案だけを報告してください。ファイルは変更しないでください。"
 ```
 
@@ -72,31 +72,35 @@ Codex自身も、`-a never -s workspace-write` 下であっても、外部サー
 
 ### 読み取り専用の調査
 
-```powershell
-codex -a never exec `
-  -C . `
-  -m gpt-6.1-terra `
-  -s read-only `
-  --ephemeral `
-  "対象コードを調査してください。ファイルを変更せず、根拠となるファイルパスと行番号、推奨対応を簡潔に報告してください。"
+```sh
+codex -a never exec -C . -m gpt-6.1-terra -s read-only --ephemeral "対象コードを調査してください。ファイルを変更せず、根拠となるファイルパスと行番号、推奨対応を簡潔に報告してください。"
 ```
 
 `--ephemeral` はセッションファイルを保存しない。機密性や再開不要の一回限りの調査で使う。
 
 ### ワークスペース内の実装
 
-```powershell
-codex -a never exec `
-  -C . `
-  -m gpt-6.1-terra `
-  -s workspace-write `
-  -o $env:TEMP\codex-last-message.txt `
-  "要求を実装してください。変更はこのワークスペース内に限定し、既存のルールを確認してください。完了後に変更ファイル、実行した検証、未解決事項を報告してください。デプロイは実行しないでください。"
+```sh
+codex -a never exec -C . -m gpt-6.1-terra -s workspace-write -o "<一時フォルダ>/codex-last-message.txt" "要求を実装してください。変更はこのワークスペース内に限定し、既存のルールを確認してください。完了後に変更ファイル、実行した検証、未解決事項を報告してください。デプロイは実行しないでください。"
 ```
 
 `-o`（`--output-last-message`）の出力先は、作業対象リポジトリの直下ではなくスクラッチ領域（一時ディレクトリ等）にする。リポジトリ直下に書くと、タスク完了後に `git status` へ未追跡ファイルとして残り、後片付けが1手間増える。
 
-長いプロンプトやPowerShellの引用符が複雑な場合は、標準入力から渡す。
+長いプロンプトや引用符が複雑な場合は、標準入力から渡す。
+
+bash・zsh:
+
+```sh
+cat <<'EOF' | codex -a never exec -C . -m gpt-6.1-terra -s workspace-write -
+次のタスクを実装してください。
+- 変更範囲: src/ 配下のみ
+- 検証: 既存のテストを実行する
+- 禁止: デプロイ、秘密情報の表示、src/ 外の変更
+- 最後に変更ファイルと検証結果を要約する
+EOF
+```
+
+PowerShell:
 
 ```powershell
 $prompt = @'
@@ -118,11 +122,13 @@ $prompt | codex -a never exec -C . -m gpt-6.1-terra -s workspace-write -
 - 最終回答だけをファイルへ保存するなら `-o, --output-last-message <FILE>` を使う
 - CIでは `--json` と `--output-last-message` を併用し、進捗イベントと最終要約を分離する
 
-```powershell
-codex -a never exec -C . -m gpt-6.1-terra -s read-only --json -o $env:TEMP\codex-last-message.txt "テスト結果を調査し、失敗原因を報告してください。"
+```sh
+codex -a never exec -C . -m gpt-6.1-terra -s read-only --json -o "<一時フォルダ>/codex-last-message.txt" "テスト結果を調査し、失敗原因を報告してください。"
 ```
 
-同一タスクを続きから実行する必要がある場合は `codex exec resume` のヘルプを確認してから使う。単発委譲を繰り返すだけなら、呼び出し元で必要な回数だけ `codex exec` を実行し、プロンプトに入力・出力契約を明示する。
+同一タスクを続きから実行する必要がある場合は `codex exec resume <スレッドID> "<続きの指示>"` を使う（オプションはヘルプで確認する）。ほかの画面で開いているスレッドには「already has an active writer」で断られる。単発委譲を繰り返すだけなら、呼び出し元で必要な回数だけ `codex exec` を実行し、プロンプトに入力・出力契約を明示する。
+
+**`codex exec` で動かしているスレッドや、閉じたスレッドへの追加の指示に `codex queue` を使わない。** どちらも「Queued message」と表示されて終了コードは 0 だが、文が返事の無いまま失われることがある（0.179.0、macOS で確認）。`exec` には終わるのを待ってから `codex exec resume` で送る。`codex queue` が届くのは、端末か VS Code 拡張で開いているスレッドで、いまの応答が終わった後に始まる。
 
 ## 実行時間とバックグラウンド実行
 

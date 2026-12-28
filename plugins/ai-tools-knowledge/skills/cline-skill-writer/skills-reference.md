@@ -102,7 +102,7 @@ Follow these task-specific instructions...
 
 ## frontmatter
 
-Cline 公式 docs の基本は `name` と `description`。この環境の既存スキルでは `user-invocable` や `disable-model-invocation` も使われているが、Cline 公式仕様として利用可否が不明な項目は cline-docs で確認してから使う。
+Cline 公式 docs の基本は `name` と `description`。`user-invocable` や `disable-model-invocation` など、Cline 公式仕様として利用可否が不明な項目は cline-docs で確認してから使う。
 
 推奨:
 

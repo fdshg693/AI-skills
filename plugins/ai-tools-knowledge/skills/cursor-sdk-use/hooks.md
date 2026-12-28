@@ -1,6 +1,6 @@
 # Hooks を Python SDK から使う
 
-<!-- 2026-07-29 時点の https://cursor.com/docs/sdk/python.md#hooks および https://cursor.com/docs/hooks.md に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
+<!-- 2026-12-28 時点の https://docs.grok.com/build/agents-window/sdk/python.md#hooks および https://docs.grok.com/build/agents-window/hooks.md に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
 
 Hooks は **プログラムの callback ではない**。`.cursor/hooks.json`（とスクリプト）によるファイルベースのポリシー境界であり、SDK の `Agent.create()` / `agent.send()` にフック関数を渡す API はない。
 
@@ -18,6 +18,8 @@ Python SDK でやることは次の2点だけ:
 
 - Cloud は **command-based hooks のみ**（prompt-based は不可）
 - Cloud で動かないイベントもある（`sessionStart` / `sessionEnd` / MCP hooks / Tab / `workspaceOpen` など）。対応表は [references/hooks.md](references/hooks.md)
+- Cloud の HTTP MCP サーバーでは、`preToolUse` で拒否はできるが `updated_input` は無視され、`postToolUse` には結果の代わりに `{"redacted": true}` が渡る
+- 自分で動かすワーカー（Self-Hosted Machines）では、ワーカーのマシンの `~/.cursor/hooks.json` も動く
 - Cloud の初期 read-only ターンでは hooks は走らない。書き込み可能な環境になってから開始する
 
 ## 最小構成（プロジェクト hooks）
@@ -135,10 +137,12 @@ agent.reload()
 3. **Cloud でユーザー hooks を期待する** — `~/.cursor/hooks.json` は Cloud VM に無い。
 4. **Cloud で prompt-based hook を使う** — 非対応。command-based に書き換える。
 5. **スクリプトのパスを間違える** — プロジェクト hooks はプロジェクトルートから実行される。`.cursor/hooks/...` を使う。
-6. **fail-open** — 多くの hook は exit code が 0/2 以外だとアクションが通る。ブロックしたいなら exit `2` か JSON の `permission: "deny"` を明示する。
+6. **失敗したときの扱いが 2 通りある** — 異常終了（exit code が 0/2 以外）と時間切れは、既定ではアクションが通る。止めたいなら `failClosed: true` を付ける。一方、権限を決める hook（`preToolUse`・`beforeShellExecution`・`beforeMCPExecution`・`beforeReadFile`・`subagentStart` など）が exit `0` で不正な JSON や形の違う応答を返すと、`failClosed` に関係なくアクションが止まる。デバッグ出力を stdout に混ぜない。
+7. **`preToolUse` で `ask` を返す** — 受け付けられるが、今は効かない。止めるなら `deny` を返す。
+8. **`grok` 用の hook と混同する** — 端末版の `grok` は `.grok/hooks/*.json`・PascalCase のイベント名・既定 5 秒の時間切れで、`.cursor/hooks.json` の書き方はそのままでは動かない。
 
 ## 関連
 
 - 公式スナップショット: [references/hooks.md](references/hooks.md)、SDK 側の一文: [references/python-sdk.md](references/python-sdk.md) の Hooks 節
-- Hooks のイベント一覧・入出力スキーマの最新は **cursor-docs**（https://cursor.com/docs/hooks.md）
+- Hooks のイベント一覧・入出力スキーマの最新は **cursor-docs**（https://docs.grok.com/build/agents-window/hooks.md）
 - Subagents と組み合わせる場合は [subagents.md](subagents.md)（`subagentStart` / `subagentStop` も hooks 側で観測できる）

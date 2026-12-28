@@ -3,7 +3,7 @@
 `cursor-cli-use`（Cursor CLI 利用特化スキル）を作成するための事前調査メモ。このメモをもとに [../SKILL.md](../SKILL.md) と [../README.md](../README.md)（モデル選択の理由など）を作成済み。
 `cursor-cli-docs`（`agent --help` の実出力）と `cursor-docs`（`cursor.com/docs` の `.md` エンドポイント）を情報源として、2026-07-09 時点の内容を調査した。
 
-各メモの根拠となった生の `.md` 本文は `C:\Users\xingw\AppData\Local\Temp\claude\...\scratchpad\cursor_docs\*.txt`（セッション一時ディレクトリ、リポジトリには含まれない）に保存済み。再取得する場合は `cursor-docs` スキルの `download_cursor_reference.py` の要領で該当 URL を直接 `requests.get()` すればよい（`WebFetch` ツールは cursor.com に対して原因不明の 404 を返したため、今回は Python `requests` で直接取得した）。
+各メモの根拠となった生の `.md` 本文はリポジトリに含めていない。再取得する場合は `cursor-docs` スキルの `download_cursor_reference.py` の要領で該当 URL を直接 `requests.get()` すればよい（`WebFetch` ツールは cursor.com に対して原因不明の 404 を返したため、今回は Python `requests` で直接取得した）。
 
 ## メモ一覧
 

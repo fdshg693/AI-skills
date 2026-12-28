@@ -10,3 +10,9 @@ exclude = [
 ]
 # textgraph: skip test fixtures (string literals like "index.md") in check --scripts.
 scripts_exclude = ["**/tests/**"]
+ignore_urls = [
+  # Retired asset URLs that docs_url_map.md keeps as a record, marked "do not use".
+  "https://antigravity.google/assets/docs/**",
+  # Fictional example.
+  "https://github.com/OWNER/REPO/**",
+]

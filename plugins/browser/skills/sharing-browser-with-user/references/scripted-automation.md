@@ -51,9 +51,9 @@ playwright-cli -s=<site> run-code --filename=<スクリプトのパス>
 - **`-s=<site>` は必須。** 省略すると `default` セッションを探して失敗し、開いている窓には落ちない
 - 実行先は `open --profile=...` で開いた**既存のタブ**。ログイン状態・Cookie・localStorage を
   そのまま引き継ぐので、認証を再現する必要がない
-- 独立した `@playwright/test` ファイルにするのは、**CI に載せる場合だけ**。この環境では
-  `playwright` モジュールが無いため追加インストールが要り、さらに同じ `--profile` を
-  別プロセスで掴むと「1 プロファイル = 1 インスタンス」に当たる（[profiles.md](profiles.md)）
+- 独立した `@playwright/test` ファイルにするのは、**CI に載せる場合だけ**。同じ `--profile` を
+  別プロセスで掴むと「1 プロファイル = 1 インスタンス」に当たる（[profiles.md](profiles.md)）。
+  `playwright-cli` とは別に `@playwright/test` のインストールも要る
 
 ### `run-code` のサンドボックスは狭い
 

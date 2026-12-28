@@ -12,7 +12,7 @@ meta:
   requires_skills: claude-code-docs, writing-rules, writing-hooks, claude-settings
   status: stable
   description: no description
-  version: 1.0.3
+  version: 1.0.5
 ---
 
 # Claude Codeのメモリ設計
@@ -50,10 +50,10 @@ CLAUDE.md・`.claude/rules/*.md`・auto memoryの3つのうち**どれに何を�
 - [ ] 複数の`CLAUDE.md`/rulesファイルで矛盾する指示がないか定期的に見直す（矛盾するとClaudeが恣意的にどちらかを選ぶ）
 - [ ] モノレポで他チームの`CLAUDE.md`が無関係なら`claudeMdExcludes`で除外する
 - [ ] auto memoryの保存先変更（`autoMemoryDirectory`）をプロジェクト設定に書く場合、ワークスペース信頼ダイアログの承認が必要な点をユーザーに伝える
-- [ ] Windows環境（このマシン）では`CLAUDE.md`のシンボリックリンク運用（`AGENTS.md`共有等）は管理者権限が要るため、`@AGENTS.md`インポートを使う
+- [ ] `CLAUDE.md`をWindowsでも使う場合、シンボリックリンク運用（`AGENTS.md`共有等）は管理者権限か開発者モードが要るため、`@AGENTS.md`インポートを使う
 
 ## 困ったときは
 
 1. まず同梱の [memory.md](memory.md)（CLAUDE.md/rulesのスコープ表・auto memoryの保存構造・`/memory`コマンド・トラブルシューティングの詳細）を確認する。
 2. それでも解決しない、載っていない設定キーを使いたい、または仕様が変わっている可能性がある場合は**claude-code-docsスキル**で最新の公式ドキュメント（`code.claude.com`）を参照する（CLAUDE.mdのルールで必須）。
-3. `.claude/rules/`のfrontmatter仕様や実際のファイル配置作業そのものは**writing-rulesスキル**、hooksの作成は**writing-hooksスキル**、settings.jsonの`autoMemoryEnabled`以外の項目は**configuring-settingsスキル**を使う。
+3. `.claude/rules/`のfrontmatter仕様や実際のファイル配置作業そのものは**writing-rulesスキル**、hooksの作成は**writing-hooksスキル**、settings.jsonの`autoMemoryEnabled`以外の項目は**claude-settingsスキル**を使う。

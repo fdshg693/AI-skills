@@ -1,6 +1,6 @@
 # AGENTS.md discovery / memories 詳細リファレンス
 
-出典: `developers.openai.com/codex` 配下（[Custom instructions with AGENTS.md](https://developers.openai.com/codex/agents-md)、[Project instructions discovery](https://developers.openai.com/codex/config-file/config-advanced#project-instructions-discovery)、[Memories](https://developers.openai.com/codex/customization/memories)、Configuration Reference）。2026-08時点の内容。最新版は本ページまたは`codex-docs`スキルで確認する。
+出典: `developers.openai.com/codex` 配下（[Custom instructions with AGENTS.md](https://developers.openai.com/codex/guides/agents-md)、[Project instructions discovery](https://developers.openai.com/codex/config-file/config-advanced#project-instructions-discovery)、[Memories](https://developers.openai.com/codex/customization/memories)、Configuration Reference）。2026-08時点の内容。最新版は本ページまたは`codex-docs`スキルで確認する。
 
 ## 目次
 
@@ -150,7 +150,7 @@ memories = true
 
 ## 参考文献
 
-- Custom instructions with AGENTS.md: https://developers.openai.com/codex/agents-md
+- Custom instructions with AGENTS.md: https://developers.openai.com/codex/guides/agents-md
 - Project instructions discovery（config-advanced内）: https://developers.openai.com/codex/config-file/config-advanced#project-instructions-discovery
 - Memories: https://developers.openai.com/codex/customization/memories
 - Configuration Reference: https://developers.openai.com/codex/config-file/config-reference

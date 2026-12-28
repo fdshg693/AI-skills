@@ -1,6 +1,6 @@
 # Subagents を Python SDK から使う
 
-<!-- 2026-07-29 時点の https://cursor.com/docs/sdk/python.md#subagents に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
+<!-- 2026-12-28 時点の https://docs.grok.com/build/agents-window/sdk/python.md#subagents に基づく。更新時は references/ も差し替え、cursor-docs で最新を確認すること -->
 
 親 Agent が `Agent` ツール経由で名前付き subagent を spawn できる。定義手段は2つ:
 
@@ -140,6 +140,8 @@ Inline とファイルを併用する場合、同じ名前は inline が勝つ�
 - 親と、親が直接起動した subagent は、さらに別の名前付き subagent を起動できる
 - **subagent が起動した subagent** は、さらに下へは起動できない（ネスト上限）
 - 各レベルから見える名前付き subagent の集合は同じ（親の `agents` セット）
+
+バックグラウンドで動かした subagent の結果は、同じ run の続きのターンとして親に戻る（local のみ）。`run.messages()` はそのターンも流し、`run.wait()` はそれが終わってから返る。
 
 深いツリーを前提にしない。委譲は1段か2段までに留める。
 

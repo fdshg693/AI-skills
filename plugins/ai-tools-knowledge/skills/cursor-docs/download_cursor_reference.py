@@ -4,15 +4,14 @@
 #     "requests",
 # ]
 # ///
-"""Download the Cursor docs index (llms.txt).
+"""Download the Grok Build (formerly Cursor) part of the official docs index.
 
-cursor.com/llms.txt is a hierarchical index of documentation page URLs
-grouped under section headings (Get Started, Agent, Customizing, ...).
-It has no descriptions per line and there is no llms-full.txt (it renders
-the marketing homepage instead of a text dump) -- full page content must be
-fetched per-URL with WebFetch. Each indexed URL already ends in `.md`
-(e.g. https://cursor.com/docs/agent/overview.md), so WebFetch gets clean
-markdown directly without needing to strip HTML chrome.
+cursor.com/docs moved to docs.grok.com/build. docs.grok.com/llms.txt indexes every
+product on that site (Grok API, Grok apps, ...), so only the entries whose URL is
+under /build/ are kept, together with the headings above them. Entries are matched
+by URL, not by heading, because headings get renamed more often. Each indexed URL
+ends in `.md`, so WebFetch gets clean markdown directly. The site also publishes
+llms-full.txt, but it covers every product and is too large to be useful here.
 
 Standalone copy-and-adapt of skills/plugins/cc-knowledge/skills/writing-skill-web/scripts/download_web_reference.py's
 freshness-check contract (source + fetched_at frontmatter, 24h default
@@ -30,7 +29,8 @@ from pathlib import Path
 import requests
 
 SKILL_DIR = Path(__file__).resolve().parent
-DEFAULT_URL = "https://cursor.com/llms.txt"
+DEFAULT_URL = "https://docs.grok.com/llms.txt"
+BUILD_URL_PREFIX = "https://docs.grok.com/build"
 DEFAULT_OUTPUT = SKILL_DIR / "output" / "llms.txt"
 
 DEFAULT_FRESHNESS_DAYS = 1.0  # docs sites are rarely updated more often than daily
@@ -62,6 +62,34 @@ def fetch(url: str) -> str:
         print(f"ERROR: failed to fetch {url}: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
     return response.text
+
+
+def keep_build_entries(body: str) -> str:
+    """Keep the /build pages and their headings; fail if there are none."""
+    entry_re = re.compile(rf"^\s*- .*\]\({re.escape(BUILD_URL_PREFIX)}(?:[/.)#?])")
+    blocks: list[str] = []
+    heading = ""
+    entries: list[str] = []
+
+    def flush() -> None:
+        if entries:
+            blocks.append("\n".join(([heading, ""] if heading else []) + entries))
+
+    for line in body.splitlines():
+        if line.startswith("#"):
+            flush()
+            heading, entries = line, []
+        elif entry_re.match(line):
+            entries.append(line)
+    flush()
+
+    if not blocks:
+        print(
+            f"ERROR: no {BUILD_URL_PREFIX} entries in the index; keeping the previous output",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+    return "\n\n".join(blocks) + "\n"
 
 
 def write_output(path: Path, url: str, body: str) -> None:
@@ -101,7 +129,7 @@ def main() -> None:
                 )
                 return
 
-    body = fetch(args.url)
+    body = keep_build_entries(fetch(args.url))
     write_output(args.output, args.url, body)
     print(f"Wrote {args.output}")
 

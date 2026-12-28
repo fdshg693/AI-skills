@@ -21,7 +21,7 @@
 
 - `projects/<project>/<session-id>.jsonl` — セッショントランスクリプト本体。`<project>` は作業ディレクトリの絶対パスの非英数字を `-` に置換したもの。1行1JSONで、会話・ツール呼び出し・thinking・添付ファイル等が記録される（実体は内部形式でバージョン間に差異があるため、jqやgrepで特定フィールドを拾う使い方が安全）
   - 巨大なツール出力は同名の `<session-id>/tool-results/` ディレクトリに退避され、jsonl側には参照のみが残ることがある
-  - > 実地検証: ドライブレターが小文字化される場合がある（`C:\CodeRoot\AI` → `c--CodeRoot-AI`）。一方で生成元によっては大文字始まり（`C--CodeRoot-AI-*`）のディレクトリも同居しており、表記揺れが実在する。`<project>`名で決め打ち検索する場合は大文字・小文字両方を候補に入れること
+  - > 実地検証: ドライブレターが小文字化される場合がある（`C:\work\demo` → `c--work-demo`）。一方で生成元によっては大文字始まり（`C--work-demo-*`）のディレクトリも同居しており、表記揺れが実在する。`<project>`名で決め打ち検索する場合は大文字・小文字両方を候補に入れること
 - `sessions/<pid>.json` — 実行中セッションのプロセスレジストリ。ドキュメント上の主要フィールドは `pid`, `sessionId`, `cwd`, `startedAt`, `version`, `entrypoint`, `name`
   - > 実地検証: 実際には上記に加え `procStart`, `peerProtocol`, `kind`（`interactive`等）, `nameSource`（`derived`等）, `status`（`busy`等）, `updatedAt`, `statusUpdatedAt` も入っている。今動いているセッションの生死・busy状態を機械的に知りたい時は`status`/`updatedAt`が使える
 - `shell-snapshots/snapshot-bash-<timestamp>-<rand>.sh` — Bashツール起動時のシェル環境（関数・エイリアス・PATH等）のスナップショット。関数定義は`eval "$(echo '<base64>' | base64 -d)"`形式で埋め込まれている（実地検証で確認済み）
@@ -192,7 +192,7 @@ Bashコマンドをファイルシステム・ネットワークから隔離す�
 
 こちらも全変数一覧（300以上）は公式ドキュメント参照。
 
-- > **実地検証**: このマシン・このセッションのプロセス環境には、既に `CLAUDE_CODE_ENABLE_TELEMETRY=1` が設定されていた（`CLAUDECODE=1` / `CLAUDE_CODE_CHILD_SESSION=1` / `CLAUDE_CODE_ENTRYPOINT=cli` も同時に確認）。OTelを新規に有効化する検証を行う際は、「まっさらな状態から有効化する」のではなく「既に有効化されている前提でエンドポイント等の追加設定を確認する」ことになる点に注意（詳細は[otel-reference.md](otel-reference.md)）
+- > **実地検証**: Claude Codeから起動したプロセスには `CLAUDECODE=1` / `CLAUDE_CODE_CHILD_SESSION=1` / `CLAUDE_CODE_ENTRYPOINT=cli` が設定されていた。OTelを新規に有効化する検証の前に、`CLAUDE_CODE_ENABLE_TELEMETRY` や `OTEL_*` が既に設定されていないかを確かめる。設定済みなら、まっさらな状態からの検証にはならない（詳細は[otel-reference.md](otel-reference.md)）
 
 ## 参照
 

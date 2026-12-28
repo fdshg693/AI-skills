@@ -6,6 +6,23 @@ import extract_doc_section as eds
 
 BASE_URL = "https://example.com/docs/"
 
+# What aim prints to stderr for each cause (exit code 1).
+AIM_UNKNOWN_NICKNAME = "未知のモデル略記です: 'nope'\n利用可能な略記: model-a, model-b\n"
+AIM_DISABLED_NICKNAME = (
+    "モデル略記 'model-b' (vendor/model-b) は無効化 (enable: false) されています\n"
+)
+AIM_MISSING_KEY = (
+    "session_id: s0000000000000-0123456789abcdef\n"
+    "エラー: [openrouter] OPENROUTER_API_KEY が解決できません。\n"
+    "環境変数 OPENROUTER_API_KEY は未設定です。\n"
+    "想定した .env は /path/to/aim/.env ですが、ファイルがありません。\n"
+)
+AIM_API_MODEL_ERROR = (
+    "session_id: s0000000000000-0123456789abcdef\n"
+    "エラー: [openrouter] モデルエラー: 指定されたモデルが存在しないかアクセス権がありません"
+    " (No endpoints found for vendor/model-a.)\n"
+)
+
 
 def test_parse_sections_splits_on_heading_source_pairs(fixtures_dir):
     text = (fixtures_dir / "sample_llms_full.txt").read_text(encoding="utf-8")
@@ -219,21 +236,23 @@ def test_aim_argv_omits_model_unless_set():
     assert eds.aim_argv("caller-picked") == ["aim", "--model", "caller-picked"]
 
 
-def test_aim_failure_line_distinguishes_causes_without_usage():
-    usage = (
-        "usage: aim [-h] [--model {a,b}]\n"
-        "aim: error: argument --model: invalid choice: 'nope' (choose from 'a', 'b')\n"
-    )
-    invalid = eds.aim_failure_line(usage)
-    assert "aim --list-models" in invalid
-    assert "usage:" not in invalid
-    assert "choose from" not in invalid
+def test_aim_failure_line_distinguishes_causes_without_pasting_stderr():
+    for stderr in (AIM_UNKNOWN_NICKNAME, AIM_DISABLED_NICKNAME):
+        rejected = eds.aim_failure_line(stderr)
+        assert "aim --list-models" in rejected
+        assert "略記" not in rejected
+        assert "model-b" not in rejected
 
-    missing_key = eds.aim_failure_line("OPENROUTER_API_KEY が解決できません。\n")
+    missing_key = eds.aim_failure_line(AIM_MISSING_KEY)
     assert "OPENROUTER_API_KEY" in missing_key
     assert "Set it" in missing_key
+    assert "session_id" not in missing_key
 
-    assert "aim README" in eds.aim_failure_line("some other failure")
+    # An API-side model error is not a bad nickname.
+    for stderr in (AIM_API_MODEL_ERROR, "some other failure", ""):
+        other = eds.aim_failure_line(stderr)
+        assert "aim README" in other
+        assert "--list-models" not in other
 
 
 def test_summarize_via_aim_maps_missing_binary_and_hides_stderr(monkeypatch):
@@ -250,9 +269,9 @@ def test_summarize_via_aim_maps_missing_binary_and_hides_stderr(monkeypatch):
         raise AssertionError("expected RuntimeError")
 
     class Result:
-        returncode = 2
+        returncode = 1
         stdout = ""
-        stderr = "usage: aim\naim: error: argument --model: invalid choice: 'x' (choose from 'a')\n"
+        stderr = AIM_UNKNOWN_NICKNAME
 
     monkeypatch.setattr(eds.subprocess, "run", lambda *args, **kwargs: Result())
     try:
@@ -260,6 +279,17 @@ def test_summarize_via_aim_maps_missing_binary_and_hides_stderr(monkeypatch):
     except RuntimeError as exc:
         message = str(exc)
         assert "aim --list-models" in message
-        assert "usage:" not in message
+        assert "略記" not in message
     else:
         raise AssertionError("expected RuntimeError")
+
+
+def test_summarize_via_aim_ignores_stderr_on_success(monkeypatch):
+    class Result:
+        returncode = 0
+        stdout = "the summary\n"
+        stderr = "session_id: s0000000000000-0123456789abcdef\n"
+
+    monkeypatch.setattr(eds.subprocess, "run", lambda *args, **kwargs: Result())
+    summary = eds.summarize_via_aim(None, "t", "https://example.com", "body")
+    assert summary.strip() == "the summary"

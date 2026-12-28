@@ -11,7 +11,7 @@ meta:
   requires_skills: codex-docs, codex-cli-docs, codex-hooks, codex-memory, codex-skill-authoring
   status: stable
   description: no description
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 # Codex設定ファイルの編集
@@ -51,7 +51,7 @@ AGENTS.md（プロジェクト向け指示ファイル）の中身を書く作�
 - [ ] `default_permissions` と `sandbox_mode`/`[sandbox_workspace_write]` を同時に設定していないか確認する
 - [ ] サンドボックス・承認ポリシー・hooks・rulesなどセキュリティに関わる設定は、変更前にユーザーに意図を確認する
 - [ ] 秘密情報を`config.toml`や`hooks.json`に直書きしていないか確認する
-- [ ] Windows環境（このマシン）向けにhooksやコマンドを書く場合、`commandWindows`やパス区切り・クオートに注意する
+- [ ] Windows向けにhooksやコマンドを書く場合、`commandWindows`やパス区切り・クオートに注意する
 - [ ] `requirements.toml`（管理者強制設定）に触れる場合は、管理者権限の範囲であることをユーザーに確認する
 
 ## 困ったときは
